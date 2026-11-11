@@ -1,0 +1,8 @@
+---
+inclusion: always
+---
+# Project Structure
+- `src/core/`: Pure TypeScript puzzle engine, grid math, and validation rules. Must remain 100% framework-agnostic (no React or Three.js imports) for fast unit testing with Vitest.
+- `src/store/`: Zustand store bridging `src/core/` logic with the 3D scene and 2D UI.
+- `src/scene/`: React Three Fiber (`@react-three/fiber` & `@react-three/drei`) 3D scene and mesh components.
+- `src/ui/`: Standard 2D React overlay components for HUD, menus, and controls.

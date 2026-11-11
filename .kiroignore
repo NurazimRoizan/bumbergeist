@@ -1,0 +1,35 @@
+# Git & OS internals
+.git/
+.DS_Store
+
+# Dependencies & Build artifacts
+node_modules/
+dist/
+build/
+.vite/
+coverage/
+
+# Lockfiles
+package-lock.json
+pnpm-lock.yaml
+yarn.lock
+
+# Editor / IDE directories
+.vscode/
+.idea/
+
+# 3D binary assets & media
+*.glb
+*.gltf
+*.bin
+*.fbx
+*.obj
+*.hdr
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.mp3
+*.ogg
+*.wav
+*.log
