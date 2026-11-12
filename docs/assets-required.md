@@ -1,0 +1,155 @@
+# Required Art & Audio Assets (Chomp & Clone)
+
+Everything below is currently a placeholder (an emoji, a plain colored box, or nothing). Replace each with your own asset. Items marked **P1** are needed for the first playable look (board + controls), **P2** for the full toybox feel, **P3** for polish.
+
+## 0. Global specs
+
+- **Format:** SVG preferred (crisp on iPad at any size). If raster, PNG with transparency at **@2x minimum (128×128 for a 64×64 slot)**; @3x is better for large pieces.
+- **Style:** playful tactile neobrutalism: `3px` near-black outlines (`#111111`), flat fills, hard offset shadows. Chunky, rounded, readable at 64 px.
+- **Palette:** Warm Cream `#FFFDF7` (or dark slate `#121316`), empty tile `#E8ECEF`, Blue Blobs `#00E5FF` head / `#00B8D4` body, Orange Spikes `#FF5252` head / `#FF1744` body, radar yellow `#FFEA00`, target-lock magenta `#FF0055`, Play green `#3DDC84`.
+- **Touch targets:** any tappable icon sits in a slot of at least `64×64 px`.
+- **No text baked into art** (zero-text for a 5-year-old); the only exceptions are the cartoon words `BONK!`, `Zzz`, `?`, `!`, which may be drawn.
+- **Suggested folder:** `public/assets/` with the sub-folders and file names below. File names match the code IDs so wiring is mechanical.
+
+## 1. Stickers (7) - P1
+
+Used in the Sticker Toybox palette and on the Sticker Belt slots (next spec). Currently each is an emoji stored in `src/core/stickers.ts`. Deliver one icon per sticker, optionally with a pressed state. Square, 64×64 design grid.
+
+| File name | Sticker | Placeholder | What it should communicate |
+|---|---|---|---|
+| `stickers/peek_hop.svg` | Frog Peek | 👀 | Short peek, 2 tiles ahead |
+| `stickers/peek_far.svg` | Far Scope | 🔭 | Long-range peek, 5 tiles ahead |
+| `stickers/peek_spin.svg` | Dizzy Peek | 🌀 | Checks the 4 touching tiles |
+| `stickers/bonk_hammer.svg` | Mega Bonk | 🔨 | Smashes a spotted bad guy |
+| `stickers/clone_egg.svg` | Clone Egg | 🥚 | Hatches a baby copy |
+| `stickers/shell_hide.svg` | Hidey Shell | 🛡️ | Hides and wipes the `!` mark |
+| `stickers/boot_slide.svg` | Rocket Hop | 🚀 | Slides 1 tile to dodge |
+
+Optional extras: an "empty belt slot" outline, and a "belt slot active" glow frame.
+
+## 2. Critters - P1 (basic) / P2 (full state set)
+
+Two species. Each needs to look like one segmented creature when tiles connect.
+
+**Placeholder today (3D primitives in `src/scene/CritterSegment.tsx`):** rounded boxes in the palette colors (head slightly bigger and taller), plain boxes as joints, white sphere eyes with black pupils (flattened when sleeping), and black box eyebrows for the Orange Spikes. The camera views them from above and slightly in front, so art should read well from a top-front angle.
+
+| File name | Needed for |
+|---|---|
+| `critters/blob_head.svg` | Blue Blobs head tile (round, friendly) |
+| `critters/blob_body.svg` | Blue Blobs body segment |
+| `critters/blob_joint.svg` | Connector between two adjacent segments |
+| `critters/spike_head.svg` | Orange Spikes head tile (spiky, cheeky) |
+| `critters/spike_body.svg` | Orange Spikes body segment |
+| `critters/spike_joint.svg` | Connector |
+| `critters/eyes_awake.svg` | Eyes for awake (Blue: wide-eyed; Orange: angry brows) |
+| `critters/eyes_sleeping.svg` | Closed/sleepy eyes |
+| `critters/eyes_shielded.svg` | Eyes peeking from a shell (optional) |
+
+Notes: segments must tile edge-to-edge on a square cell (a pure square works; rounded outer corners are applied in-engine). Heads need the four orientations or be rotation-safe. Bodies that wrap a row end are drawn as separate pieces, so each segment must also look good alone.
+
+## 3. Status badges and callouts - P1
+
+**Placeholder today:** three pills drawn with the 2D canvas API in `src/scene/badgeTextures.ts` (`!` on magenta, a shield on yellow, `Zzz` on white). They float above the head as camera-facing sprites; the `!` pulse is done in code. The other callouts below do not exist yet and arrive with the effect animations (group 5).
+
+| File name | Where | Notes |
+|---|---|---|
+| `badges/target_lock.svg` | Spotted Critter's head, header lock chip | Magenta `!`, pulsing scale is done in code |
+| `badges/sleeping_zzz.svg` | Head of sleeping Critter, end of every turn | `Zzz` bubble |
+| `badges/shielded.svg` | Head of shielded Critter | Shell/shield |
+| `badges/miss_question.svg` | Peek miss | `?` |
+| `badges/bonk_text.svg` | Hammer hit | Cartoon `BONK!` burst |
+| `badges/fizzle.svg` | Bonk with no target | Squeaky-toy puff (optional) |
+| `badges/cramped.svg` | Clone with no room | Sweat drop/"squeeze" (optional) |
+
+## 4. Board and arena - P1
+
+**Placeholder today:** 64 light-grey rounded boxes (`#E8ECEF`, 0.94 wide, 0.2 thick) on a plain cream page, lit by one ambient and one directional light. The board is a 3D scene viewed from a fixed camera tilted 35 degrees from straight-down.
+
+| File name | Needed for |
+|---|---|
+| `board/tile_empty.svg` or `.png` | The `#E8ECEF` empty tile with a subtle recessed inner border (64 of them) |
+| `board/tile_ring.svg` | Yellow `#FFEA00` radar ring shown on a Peeked tile |
+| `board/arena_frame.svg` | Optional frame/trim around the 8×8 grid |
+| `board/background.svg` | Optional cream backdrop/pattern behind the board |
+
+(The board is a 3D scene. If you prefer 3D models for tiles/segments, provide `.glb` files with the same names instead.)
+
+## 5. Effect sprites - P2
+
+Short, cartoony; the code animates scale/position, so these can be static.
+
+| File name | Effect |
+|---|---|
+| `fx/peek_ping.svg` | Radar pulse (the yellow ring may be reused) |
+| `fx/hammer_smash.svg` | Impact star + debris for popped tiles |
+| `fx/egg_hatch.svg` | Egg cracking / sparkle |
+| `fx/shell_pop.svg` | Shell appearing over the head |
+| `fx/slide_dust.svg` | Dust puff for Rocket Hop |
+| `fx/stolen_lock.svg` | `!` getting crossed out (enemy lock revoked) |
+| `fx/confetti_*.svg` | 3-5 confetti pieces for the victory burst (P3) |
+
+## 6. UI icons - P1
+
+Replace the Phosphor placeholder icons currently used on buttons and the end-of-match banner. Phosphor (`@phosphor-icons/react` 2.1.10, MIT) is the library in use for now; custom drawings should follow section 0.
+
+| File name | Used for | Placeholder (Phosphor Icons, bold weight, MIT) |
+|---|---|---|
+| `ui/play.svg` | Play (button is large and green) | `Play` |
+| `ui/pause.svg` | Pause | `Pause` |
+| `ui/step.svg` | Step 1 action | `SkipForward` |
+| `ui/speed.svg` | Speed (plus 1x / 2x / 4x indicators) | `Lightning` |
+| `ui/reset.svg` | Reset | `ArrowCounterClockwise` |
+| `ui/trophy.svg` | Winner banner | `Trophy` |
+| `ui/handshake.svg` | Draw banner | `Handshake` |
+| `ui/knockout.svg` | "Knockout" reason | `BoxingGlove` |
+| `ui/time_up.svg` | "Time's up" reason | `Alarm` |
+
+## 7. Opponent portraits - P2
+
+Currently the dropdown shows text only. For the future visual opponent picker:
+
+| File name | Opponent |
+|---|---|
+| `opponents/sleepy_blob.svg` | Level 1 - Sleepy Blob (tutorial dummy) |
+| `opponents/bunny_swarm.svg` | Level 2 - Bunny Swarm |
+| `opponents/lil_bonker.svg` | Level 3 - Lil' Bonker ("tiny and tricky") |
+| `opponents/sneaky_fox.svg` | Level 4 - Sneaky Fox |
+| `opponents/custom_sandbox.svg` | Custom Sandbox |
+
+## 8. Audio - P3 (no audio system exists yet)
+
+Short one-shots, `.mp3`/`.ogg`, normalized, under about 1 s unless noted.
+
+| File name | Trigger |
+|---|---|
+| `audio/peek_ping.ogg` | Peek (hit and miss versions welcome) |
+| `audio/lock_on.ogg` | Target locked |
+| `audio/hammer_smash.ogg` | Bonk hit |
+| `audio/fizzle_squeak.ogg` | Bonk with no target |
+| `audio/egg_hatch.ogg` | Clone success |
+| `audio/cramped.ogg` | Clone fails |
+| `audio/shell_up.ogg` | Hidey Shell |
+| `audio/slide.ogg` | Rocket Hop |
+| `audio/sleep_zzz.ogg` | Turn ends |
+| `audio/ui_tap.ogg` | Any button press |
+| `audio/win.ogg` (about 2 s) | Victory fanfare |
+| `audio/draw.ogg` | Draw |
+| `audio/music_loop.ogg` (optional) | Background loop |
+
+## 9. Typography - P3
+
+One chunky, rounded, kid-friendly display font (for the cartoon words, the round counter and numbers), plus a readable fallback. Provide `.woff2`; the code currently uses the system font.
+
+## 10. Hand-off checklist
+
+- [ ] Section 0 specs followed (size, outline, palette)
+- [ ] File names match this document
+- [ ] Each asset has a transparent background
+- [ ] Source files (Figma/AI/PSD) kept separately for later edits
+- [ ] Credit/licence noted for anything not drawn by you (required for Game-icons.net CC BY 3.0)
+
+## 11. Code that will change when assets arrive
+
+- `src/core/stickers.ts`: the `emoji` field on each sticker becomes an icon reference.
+- `src/ui/Controls.tsx`, `WinnerBanner.tsx`: Phosphor icon components become your images/SVG components.
+- `src/scene/` (next tasks): Critter segments, eyes, badges and effects will load the files above instead of drawing emoji.
