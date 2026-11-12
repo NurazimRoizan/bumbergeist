@@ -1,13 +1,7 @@
-import { GameCanvas } from './scene/GameCanvas';
-import { HudOverlay } from './ui/HudOverlay';
+import { AppLayout } from './ui/AppLayout';
 
 export function App() {
-  return (
-    <div style={{ position: 'relative', width: '100vw', height: '100vh', overflow: 'hidden' }}>
-      <GameCanvas />
-      <HudOverlay />
-    </div>
-  );
+  return <AppLayout />;
 }
 
 export default App;

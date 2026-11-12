@@ -1,3 +1,22 @@
+/* Design tokens: keep in sync with src/ui/tokens.ts */
+:root {
+  --ink: #111111;
+  --canvas: #fffdf7;
+  --tile-empty: #e8ecef;
+  --player: #00e5ff;
+  --player-body: #00b8d4;
+  --enemy: #ff5252;
+  --enemy-body: #ff1744;
+  --peek: #ffea00;
+  --lock: #ff0055;
+  --go: #3ddc84;
+
+  --border: 3px solid var(--ink);
+  --shadow: 4px 4px 0 var(--ink);
+  --shadow-pressed: 2px 2px 0 var(--ink);
+  --touch: 64px;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -5,10 +24,551 @@
 html,
 body,
 #root {
-  width: 100vw;
-  height: 100vh;
+  width: 100%;
+  height: 100%;
   margin: 0;
   padding: 0;
   overflow: hidden;
-  background-color: #0d0d0d;
+}
+
+body {
+  background-color: var(--canvas);
+  color: var(--ink);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#root {
+  height: 100dvh;
+}
+
+/* ---------- Page layout: header 10% / arena 55% / dock 35% ---------- */
+.app-layout {
+  display: grid;
+  grid-template-rows: 10% 55% 35%;
+  height: 100dvh;
+  width: 100%;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 12px;
+  min-height: 0;
+  overflow: hidden;
+  border-bottom: var(--border);
+  background: var(--canvas);
+}
+
+.arena {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.dock {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  justify-items: center;
+  gap: 8px;
+  min-height: 0;
+  padding: 8px 20px;
+  overflow: hidden;
+  border-top: var(--border);
+  background: var(--canvas);
+}
+
+/* Landscape: sticker area on the left, playback controls on the right. */
+@media (min-aspect-ratio: 1/1) {
+  .dock {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 24px;
+  }
+
+  .dock .controls {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+  }
+}
+
+/* ---------- Sticker belt & toybox ---------- */
+.sticker-dock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  width: 100%;
+}
+
+.dock__status {
+  width: 100%;
+  text-align: center;
+  /* Reserve both lines so the layout never jumps. */
+  min-height: 2.6em;
+  font-size: 0.8rem;
+  line-height: 1.3;
+}
+
+.dock__status p {
+  margin: 0;
+  min-height: 1.3em;
+}
+
+.dock__hint {
+  color: var(--lock);
+  font-weight: 800;
+}
+
+.dock__caption {
+  font-weight: 600;
+}
+
+.belt-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px 14px;
+}
+
+.belt {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.belt__item {
+  display: block;
+}
+
+.slot {
+  position: relative;
+  width: var(--touch);
+  height: var(--touch);
+  padding: 0;
+}
+
+.slot--empty {
+  display: inline-flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  border: 3px dashed var(--ink);
+  border-radius: 16px;
+  background: transparent;
+  opacity: 0.55;
+}
+
+.slot__number {
+  position: absolute;
+  top: 3px;
+  left: 7px;
+  font-size: 0.7rem;
+  font-weight: 900;
+}
+
+.slot__icon {
+  font-size: 1.9rem;
+  line-height: 1;
+}
+
+.slot__next {
+  position: absolute;
+  top: 1px;
+  right: 6px;
+  font-size: 0.75rem;
+}
+
+.slot--next {
+  outline: 5px solid var(--peek);
+  outline-offset: 0;
+  border-width: 5px;
+}
+
+.critter-size {
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.slot--selected {
+  border-width: 5px;
+  transform: translate(-2px, -3px);
+  box-shadow: 6px 7px 0 var(--ink);
+  background: #fff7c2;
+}
+
+.slot--selected:active:not(:disabled) {
+  transform: translate(0, 0);
+}
+
+.slot__arrow {
+  position: absolute;
+  bottom: 0;
+  left: 6px;
+  font-size: 1.05rem;
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+.slot__check {
+  position: absolute;
+  bottom: 1px;
+  right: 6px;
+  font-size: 0.85rem;
+  font-weight: 900;
+}
+
+.slot-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--touch);
+}
+
+.slot-actions__button {
+  min-width: 96px;
+  height: var(--touch);
+  padding: 4px 8px;
+  gap: 0;
+}
+
+.species-switch {
+  display: flex;
+  gap: 8px;
+}
+
+.species-switch__button {
+  min-width: 112px;
+  height: var(--touch);
+  padding: 4px 8px;
+  gap: 0;
+}
+
+.species-switch__button--player.species-switch__button--on {
+  background: var(--player);
+}
+
+.species-switch__button--enemy.species-switch__button--on {
+  background: var(--enemy);
+}
+
+.species-switch__button--on {
+  border-width: 5px;
+}
+
+.species-switch__name {
+  font-size: 0.8rem;
+  font-weight: 900;
+}
+
+.species-switch__size {
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+/* ---------- Confetti ---------- */
+.confetti {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 50;
+}
+
+.confetti__piece {
+  position: absolute;
+  top: 0;
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+}
+
+.toybox {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.sticker-button {
+  width: 88px;
+  height: var(--touch);
+  padding: 4px 2px;
+  gap: 0;
+}
+
+.sticker-button__icon {
+  font-size: 1.6rem;
+  line-height: 1.1;
+}
+
+.sticker-button__name {
+  font-size: 0.62rem;
+  font-weight: 800;
+  line-height: 1.1;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.restart-warning {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px 12px;
+  min-height: var(--touch);
+}
+
+.restart-warning__text {
+  font-weight: 900;
+}
+
+.restart-warning__button {
+  flex-direction: row;
+  font-size: 0.9rem;
+}
+
+/* ---------- Tactile controls ---------- */
+.nb-button {
+  min-width: var(--touch);
+  min-height: var(--touch);
+  padding: 8px 16px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: var(--border);
+  border-radius: 16px;
+  background: #ffffff;
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.nb-button__icon {
+  font-size: 1.8rem;
+  line-height: 1;
+}
+
+.nb-button__label {
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.nb-button:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: var(--shadow-pressed);
+}
+
+.nb-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: var(--shadow-pressed);
+}
+
+.nb-button:focus-visible,
+.opponent-select:focus-visible {
+  outline: 4px solid var(--peek);
+  outline-offset: 2px;
+}
+
+.nb-button--go {
+  min-width: 128px;
+  min-height: 80px;
+  background: var(--go);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+}
+
+/* ---------- Header widgets ---------- */
+.opponent-select {
+  min-height: 44px;
+  padding: 4px 10px;
+  border: var(--border);
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: var(--shadow);
+  font: inherit;
+  font-weight: 700;
+}
+
+.round {
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.territory {
+  display: flex;
+  flex: 1;
+  min-width: 80px;
+  height: 32px;
+  border: var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--tile-empty);
+}
+
+.territory__side {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  font-weight: 800;
+  font-size: 0.85rem;
+  transition: flex-grow 200ms ease-out;
+}
+
+.territory__side--player {
+  background: var(--player);
+}
+
+.territory__side--enemy {
+  background: var(--enemy);
+}
+
+.lock-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: var(--border);
+  border-radius: 50%;
+  background: var(--tile-empty);
+  color: var(--lock);
+  font-weight: 900;
+  font-size: 1.4rem;
+  opacity: 0.5;
+}
+
+.lock-chip--player {
+  background: var(--player);
+  opacity: 1;
+}
+
+.lock-chip--enemy {
+  background: var(--enemy);
+  opacity: 1;
+}
+
+.lock-chip--player,
+.lock-chip--enemy {
+  animation: lock-pulse 900ms ease-in-out infinite;
+}
+
+@keyframes lock-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.15);
+  }
+}
+
+/* ---------- Winner banner ---------- */
+.winner-banner {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 16px 28px;
+  border: var(--border);
+  border-radius: 20px;
+  background: var(--peek);
+  box-shadow: var(--shadow);
+  text-align: center;
+  pointer-events: none;
+  z-index: 100;
+}
+
+.winner-banner__icon {
+  font-size: 3rem;
+  line-height: 1;
+}
+
+.winner-banner__name {
+  font-size: 1.4rem;
+  font-weight: 900;
+}
+
+.winner-banner__reason {
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lock-chip--player,
+  .lock-chip--enemy {
+    animation: none;
+  }
+
+  .territory__side {
+    transition: none;
+  }
+}
+
+/* ---------- Directions (core v2) ---------- */
+.slot-actions__button--icon {
+  min-width: var(--touch);
+  width: var(--touch);
+  padding: 4px;
+}
+
+.slot-actions__directions {
+  display: flex;
+  gap: 8px;
+  margin-left: 6px;
+  padding-left: 14px;
+  border-left: 3px solid var(--ink);
+}
+
+.slot-actions__dir--on {
+  background: var(--peek);
+  border-width: 5px;
+}
+
+.facing-switch {
+  width: 84px;
+  height: var(--touch);
+  padding: 4px;
+  gap: 0;
+}
+
+.facing-switch__arrow {
+  font-size: 1.7rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.facing-switch__label {
+  font-size: 0.65rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.facing-switch--down {
+  background: var(--peek);
 }
