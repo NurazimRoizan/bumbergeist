@@ -14,6 +14,7 @@ Captured before any v2 change.
 
 | Opponent | Player belt | Winner | Rounds | How | Tiles (P/E) |
 |---|---|---|---|---|---|
+| L1 Sleepy Blob | HOP, BONK, EGG (starter) | PLAYER | 57 | knockout | 18/0 |
 | L1 Sleepy Blob | HOP, BONK, EGG (default) | PLAYER | 21 | knockout | 6/0 |
 | L1 Sleepy Blob | FAR, BONK | PLAYER | 20 | knockout | 2/0 |
 | L1 Sleepy Blob | HOP, FAR, SPIN, BONK, EGG, SHELL | PLAYER | 60 | time | 24/18 |
@@ -171,3 +172,61 @@ Other candidates are possible; the search is quick to repeat if Level 2 should f
 | L4 Sneaky Fox | HOP down, BONK, EGG down | DOWN | PLAYER | 5 | knockout | 3/0 |
 | L4 Sneaky Fox | FAR up, BONK | LEFT | PLAYER | 6 | knockout | 2/0 |
 | L4 Sneaky Fox | FAR up, BONK | DOWN | ENEMY | 5 | knockout | 0/4 |
+
+---
+
+## Core v2.1: Bonk range, Chase Hop, give-up Peeks (current)
+
+Everything above this line is the history of the v1 to v2 migration. This section describes the rules as they are now.
+
+### What changed in the rules
+
+- **Bonk range 3.** Bonk only hits when the target's nearest tile is within 3 tiles of the hammer's head, counting rows plus columns the short way round the torus. Peeks still spot an enemy anywhere (Darwin lets a program read any cell; only the kill is limited). An out-of-range Bonk is a *whiff*: the turn ends, the lock is kept, and the belt moves on.
+- **Chase Hop (new sticker).** Walks the Critter one tile toward the spotted enemy (or the nearest enemy when nothing is spotted), never away from it, preferring free tiles.
+- **Peeks give up.** A missed Peek repeats only while nothing is spotted *and* fewer than 8 misses in a row. Otherwise the belt moves on, so a belt can walk after a Peek.
+- **Fair opening.** The Enemy's default row moved from 6 to 5. With rows 1 and 5 exactly 4 apart on the torus, neither side starts within reach of the other. (With the old row 6 the Enemy's head was 3 tiles from the Player's second tile while the Player's head was 4 from the Enemy, so L3 and L4 could Bonk on turn 1.)
+- **Presets.** L3 is now Far Scope, Chase Hop, Bonk; L4 is Far Scope, Chase Hop, Bonk, Clone Egg. L1 and L2 are unchanged. Presets always use the default layout (both facing left), so facing is not a column here.
+
+### Results (one deterministic game per row)
+
+| Opponent | Player belt | Winner | Rounds | How | Tiles (P/E) |
+|---|---|---|---|---|---|
+| L1 Sleepy Blob | HOP, BONK, EGG (starter) | PLAYER | 57 | knockout | 18/0 |
+| L1 Sleepy Blob | FAR, BONK | ENEMY | 60 | time | 2/18 |
+| L1 Sleepy Blob | HOP, CHASE, BONK | ENEMY | 60 | time | 3/18 |
+| L1 Sleepy Blob | FAR, CHASE, BONK | ENEMY | 60 | time | 3/18 |
+| L1 Sleepy Blob | HOP, CHASE, BONK, EGG | PLAYER | 60 | time | 24/18 |
+| L1 Sleepy Blob | HOP, FAR, SPIN, BONK, EGG, SHELL | PLAYER | 60 | time | 24/18 |
+| L1 Sleepy Blob | SHELL, SLIDE | ENEMY | 60 | time | 2/18 |
+| L1 Sleepy Blob | SPIN, CHASE, BONK, SHELL | ENEMY | 60 | time | 4/18 |
+| L2 Bunny Swarm | HOP, BONK, EGG (starter) | PLAYER | 60 | time | 18/16 |
+| L2 Bunny Swarm | FAR, BONK | ENEMY | 17 | knockout | 0/24 |
+| L2 Bunny Swarm | HOP, CHASE, BONK | ENEMY | 25 | knockout | 0/24 |
+| L2 Bunny Swarm | FAR, CHASE, BONK | PLAYER | 10 | knockout | 3/0 |
+| L2 Bunny Swarm | HOP, CHASE, BONK, EGG | ENEMY | 49 | knockout | 0/24 |
+| L2 Bunny Swarm | HOP, FAR, SPIN, BONK, EGG, SHELL | DRAW | 60 | time | 24/24 |
+| L2 Bunny Swarm | SHELL, SLIDE | ENEMY | 60 | time | 2/24 |
+| L2 Bunny Swarm | SPIN, CHASE, BONK, SHELL | ENEMY | 34 | knockout | 0/20 |
+| L3 Lil' Bonker | HOP, BONK, EGG (starter) | PLAYER | 22 | knockout | 12/0 |
+| L3 Lil' Bonker | FAR, BONK | PLAYER | 20 | knockout | 2/0 |
+| L3 Lil' Bonker | HOP, CHASE, BONK | ENEMY | 23 | knockout | 0/3 |
+| L3 Lil' Bonker | FAR, CHASE, BONK | PLAYER | 10 | knockout | 3/0 |
+| L3 Lil' Bonker | HOP, CHASE, BONK, EGG | ENEMY | 29 | knockout | 0/3 |
+| L3 Lil' Bonker | HOP, FAR, SPIN, BONK, EGG, SHELL | ENEMY | 7 | knockout | 0/3 |
+| L3 Lil' Bonker | SHELL, SLIDE | ENEMY | 60 | time | 2/3 |
+| L3 Lil' Bonker | SPIN, CHASE, BONK, SHELL | ENEMY | 23 | knockout | 0/3 |
+| L4 Sneaky Fox | HOP, BONK, EGG (starter) | ENEMY | 60 | time | 12/24 |
+| L4 Sneaky Fox | FAR, BONK | ENEMY | 31 | knockout | 0/16 |
+| L4 Sneaky Fox | HOP, CHASE, BONK | ENEMY | 17 | knockout | 0/12 |
+| L4 Sneaky Fox | FAR, CHASE, BONK | PLAYER | 10 | knockout | 3/0 |
+| L4 Sneaky Fox | HOP, CHASE, BONK, EGG | ENEMY | 52 | knockout | 0/24 |
+| L4 Sneaky Fox | HOP, FAR, SPIN, BONK, EGG, SHELL | ENEMY | 7 | knockout | 0/4 |
+| L4 Sneaky Fox | SHELL, SLIDE | ENEMY | 60 | time | 2/24 |
+| L4 Sneaky Fox | SPIN, CHASE, BONK, SHELL | ENEMY | 17 | knockout | 0/12 |
+
+### Reading the table
+
+- The unchanged **starter belt (Frog Peek, Bonk, Clone Egg) still wins L1, L2 and L3** and loses to L4. Clone Egg babies spread toward the enemy, so Clone is also a way to get into reach.
+- **L4 is beatable:** Far Scope, Chase Hop, Bonk wins in 10 rounds (it moves first and mirrors L4's plan). Belts without a Chase Hop or a spreading Clone rarely close the gap.
+- Defensive belts (Hidey Shell, Rocket Hop) still cannot win.
+- Strong-first-mover note: mirror belts are decided by who moves first, which is the Player.

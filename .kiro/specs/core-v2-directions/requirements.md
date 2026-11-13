@@ -194,3 +194,24 @@ So free choice of direction is closer to Darwin than v1's forward-only scanning.
 | Q5 | Should the Enemy (in Custom Sandbox) also choose a facing? | Yes (Requirement 6.5). |
 | Q6 | Should `PEEK_SPIN` get a direction? | No: it already covers all four. |
 | Q7 | Should every directional sticker be added with its default, or should the player pick a direction before adding? | Default on add, change by selecting (Requirement 9.4). |
+
+## Amendment: umpire-placed starts, four facings, sandbox start cell
+
+Decided after the first polish pass; supersedes Requirement 6 and the facing parts of Requirements 8 and 9 where they differ.
+
+1. **The umpire places the Critters.** In Darwin 1961 the umpire placed organisms; players did not choose. Against the L1 to L4 presets both Critters always start in the default layout facing `LEFT`, and no start control is shown.
+2. **Four facings in the Custom Sandbox.** `StartFacing` is any `Direction`. The head is the end of the line the Critter faces (LEFT: head at the left end, body trails right; RIGHT: mirror; UP: head at the top; DOWN: head at the bottom). Each species owns an L-shaped default region (Player: row 1 cols 0..5 or column 0 rows 0..5; Enemy: row 6 cols 1..6 or column 7 rows 2..7), so all 16 facing pairs are collision-free for lengths 2 to 6.
+3. **Sandbox start cell.** In Custom Sandbox, before the first turn, tapping a tile makes it the head of the edit target (`placeStart`). The body trails opposite to the facing on the torus (it may wrap). A tap that would overlap the other Critter is ignored. `SimulationState.startHead` stores the choice (`null` = default layout) and `reset` keeps it.
+4. **Belt edits that cause an overlap** (a longer body running into the other Critter) fall back to the default layout for both Critters instead of refusing the edit.
+5. **Not Darwin:** the fixed default cells are our own choice; the paper has the umpire place organisms pseudo-randomly.
+## Amendment 2: Bonk range, Chase Hop, give-up Peeks
+
+1. **Bonk range.** `BONK_RANGE = 3`: Bonk hits only when `torusDistance(attacker head, nearest target tile) <= 3` (rows plus columns, each the short way round). Peeks stay global (the 1961 rules let a program read any cell; the limit on killing is our own). An out-of-range Bonk is a whiff: `BONK_FIZZLE` with `reason: 'OUT_OF_RANGE'`, the lock is kept, the turn ends, and the belt moves on.
+2. **Chase Hop** (`BOOT_CHASE`, not directional). One snake step toward the locked enemy, or the nearest enemy without a lock; only directions that shorten the walk, free tiles preferred, ties UP, RIGHT, DOWN, LEFT; blocked otherwise (reported as a `SLIDE` with `moved: false`).
+3. **Peeks give up.** A missed Peek rewinds the belt only while no enemy is spotted and `missStreak < MAX_PEEK_MISSES (8)`; otherwise the belt moves on and the streak resets.
+4. **Fair opening.** Enemy default row is 5 (head 41), so the default heads are exactly 4 rows apart and neither side starts in reach. Supersedes "LEFT equals v1" in Requirement 6.2.
+5. **Animation.** A hit throws the hammer from the attacker's head to the nearest target tile, then BONK! and the pop-out play; a whiff throws it short and shows TOO FAR. In the sandbox, tiles within reach of the edit target's head are tinted before the first turn.
+## Amendment 3: visible searching cue and adjustable Peek patience
+
+1. **Searching cue.** While a species' next Critter is parked on a Peek because its last Peek missed, that belt slot pulses (no animation under reduced motion) and shows a pill with the miss count, for example `2/8`. The slot's accessible name adds "Searching: 2 of 8 misses so far." The pill is hidden while the slot is selected, and it leaves the direction arrow visible.
+2. **Patience.** `SpeciesState.maxPeekMisses` (1 to 16, default 8) replaces the global constant. Only the Custom Sandbox can change it (a `-` / `+` stepper beside the facing switch, for the edit target); presets always use 8 so the balance report stays valid. Changing it restarts the match and goes through the restart warning like any other edit. Reset and belt edits keep it.

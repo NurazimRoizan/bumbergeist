@@ -11,7 +11,7 @@ Everything below is currently a placeholder (an emoji, a plain colored box, or n
 - **No text baked into art** (zero-text for a 5-year-old); the only exceptions are the cartoon words `BONK!`, `Zzz`, `?`, `!`, which may be drawn.
 - **Suggested folder:** `public/assets/` with the sub-folders and file names below. File names match the code IDs so wiring is mechanical.
 
-## 1. Stickers (7) - P1
+## 1. Stickers (8) - P1
 
 Used in the Sticker Toybox palette and on the Sticker Belt slots (next spec). Currently each is an emoji stored in `src/core/stickers.ts`. Deliver one icon per sticker, optionally with a pressed state. Square, 64×64 design grid.
 
@@ -20,12 +20,13 @@ Used in the Sticker Toybox palette and on the Sticker Belt slots (next spec). Cu
 | `stickers/peek_hop.svg` | Frog Peek | 👀 | Short peek, 2 tiles ahead |
 | `stickers/peek_far.svg` | Far Scope | 🔭 | Long-range peek, 5 tiles ahead |
 | `stickers/peek_spin.svg` | Dizzy Peek | 🌀 | Checks the 4 touching tiles |
-| `stickers/bonk_hammer.svg` | Mega Bonk | 🔨 | Smashes a spotted bad guy |
+| `stickers/bonk_hammer.svg` | Mega Bonk | 🔨 | Smashes a spotted bad guy, if it is within 3 tiles |
 | `stickers/clone_egg.svg` | Clone Egg | 🥚 | Hatches a baby copy |
 | `stickers/shell_hide.svg` | Hidey Shell | 🛡️ | Hides and wipes the `!` mark |
-| `stickers/boot_slide.svg` | Rocket Hop | 🚀 | Slides 1 tile to dodge |
+| `stickers/boot_slide.svg` | Rocket Hop | 🚀 | Walks 1 tile in the direction picked on the belt |
+| `stickers/boot_chase.svg` | Chase Hop | 🦘 | Hops 1 tile closer to the spotted bad guy (no direction to pick) |
 
-Optional extras: an "empty belt slot" outline, and a "belt slot active" glow frame.
+Optional extras: an "empty belt slot" outline, a "belt slot active" glow frame, and a "searching" state for a Peek slot that keeps missing (today a pulsing outline plus a small yellow pill with the miss count, for example `2/8`). The direction arrow in the slot's bottom-left corner must stay visible next to it.
 
 ## 2. Critters - P1 (basic) / P2 (full state set)
 
@@ -59,6 +60,8 @@ Notes: segments must tile edge-to-edge on a square cell (a pure square works; ro
 | `badges/miss_question.svg` | Peek miss | `?` |
 | `badges/bonk_text.svg` | Hammer hit | Cartoon `BONK!` burst |
 | `badges/fizzle.svg` | Bonk with no target | Squeaky-toy puff (optional) |
+| `badges/too_far.svg` | Bonk whiffs because the target is more than 3 tiles away | Short "TOO FAR" tag over the attacker; today a white pill with the words (the words may be drawn) |
+| `badges/search_count.svg` | Peek slot on the belt while it keeps missing | Small pill with a magnifier and the miss count |
 | `badges/cramped.svg` | Clone with no room | Sweat drop/"squeeze" (optional) |
 
 ## 4. Board and arena - P1
@@ -82,9 +85,10 @@ Short, cartoony; the code animates scale/position, so these can be static.
 |---|---|
 | `fx/peek_ping.svg` | Radar pulse (the yellow ring may be reused) |
 | `fx/hammer_smash.svg` | Impact star + debris for popped tiles |
+| `fx/hammer_fly.svg` | The hammer thrown from the attacker's head to the target (spins as it flies; falls short when the target is too far). Today the hammer emoji drawn on a canvas |
 | `fx/egg_hatch.svg` | Egg cracking / sparkle |
 | `fx/shell_pop.svg` | Shell appearing over the head |
-| `fx/slide_dust.svg` | Dust puff for Rocket Hop |
+| `fx/slide_dust.svg` | Dust puff for Rocket Hop and Chase Hop |
 | `fx/stolen_lock.svg` | `!` getting crossed out (enemy lock revoked) |
 | `fx/confetti_*.svg` | 3-5 confetti pieces for the victory burst (P3) |
 
@@ -129,7 +133,8 @@ Short one-shots, `.mp3`/`.ogg`, normalized, under about 1 s unless noted.
 | `audio/egg_hatch.ogg` | Clone success |
 | `audio/cramped.ogg` | Clone fails |
 | `audio/shell_up.ogg` | Hidey Shell |
-| `audio/slide.ogg` | Rocket Hop |
+| `audio/slide.ogg` | Rocket Hop and Chase Hop |
+| `audio/hammer_throw.ogg` | The hammer flying to its target (a hit and a short "whiff" version) |
 | `audio/sleep_zzz.ogg` | Turn ends |
 | `audio/ui_tap.ogg` | Any button press |
 | `audio/win.ogg` (about 2 s) | Victory fanfare |
