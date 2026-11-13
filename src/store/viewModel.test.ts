@@ -38,8 +38,8 @@ describe('buildCellViews', () => {
     expect(v[8]).toMatchObject({ kind: 'HEAD', species: 'PLAYER', critterId: 'P-0', segment: 0, jointNext: 9, jointPrev: null });
     expect(v[9]).toMatchObject({ kind: 'BODY', species: 'PLAYER', segment: 1, jointNext: 10, jointPrev: 8, badge: null });
     expect(v[10]).toMatchObject({ kind: 'BODY', segment: 2, jointNext: null, jointPrev: 9 });
-    expect(v[49]).toMatchObject({ kind: 'HEAD', species: 'ENEMY', critterId: 'E-0', jointNext: 50 });
-    expect(v[50]).toMatchObject({ kind: 'BODY', species: 'ENEMY', jointNext: null, jointPrev: 49 });
+    expect(v[41]).toMatchObject({ kind: 'HEAD', species: 'ENEMY', critterId: 'E-0', jointNext: 42 });
+    expect(v[42]).toMatchObject({ kind: 'BODY', species: 'ENEMY', jointNext: null, jointPrev: 41 });
     const occupied = v.filter((c) => c.kind !== 'EMPTY').length;
     expect(occupied).toBe(5);
     expect(v[0]).toMatchObject({ kind: 'EMPTY', species: null, critterId: null, segment: null, badge: null });
@@ -75,7 +75,7 @@ describe('buildCellViews', () => {
     const s = makeState();
     getCritter(s, 'E-0').status = 'DEAD';
     const v = buildCellViews(s);
-    expect(v[49]).toMatchObject({ kind: 'EMPTY', species: null, critterId: null, badge: null });
+    expect(v[41]).toMatchObject({ kind: 'EMPTY', species: null, critterId: null, badge: null });
     expect(v[8]?.kind).toBe('HEAD');
   });
 
@@ -130,7 +130,7 @@ describe('badgeFor', () => {
     const { s } = setup();
     s.species.PLAYER.lockedTargetCritterId = 'E-0';
     const v = buildCellViews(s);
-    expect(v[49]?.badge).toBe('LOCKED');
+    expect(v[41]?.badge).toBe('LOCKED');
     expect(v[8]?.badge).toBe('SLEEPING');
   });
 });

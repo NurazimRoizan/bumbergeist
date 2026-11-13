@@ -166,7 +166,8 @@ describe('selectors', () => {
     it('selectFacingOf follows setFacing', () => {
       const store = fresh();
       expect(selectFacingOf('PLAYER')(store.getState())).toBe('LEFT');
-      store.getState().setFacing('PLAYER', 'DOWN');
+      store.getState().selectOpponent('CUSTOM'); // facing can only be changed in the sandbox
+    store.getState().setFacing('PLAYER', 'DOWN');
       expect(selectFacingOf('PLAYER')(store.getState())).toBe('DOWN');
       expect(selectFacingOf('ENEMY')(store.getState())).toBe('LEFT');
     });

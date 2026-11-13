@@ -3,7 +3,11 @@ import { subscribeWithSelector } from 'zustand/middleware';
 import {
   createInitialState,
   DEFAULT_FACING,
+  DEFAULT_HEADS,
+  DEFAULT_PATIENCE,
   entriesOf,
+  MAX_PEEK_PATIENCE,
+  MIN_PEEK_PATIENCE,
   makeBelt,
   OPPONENT_PRESETS,
   resetMatch,
@@ -52,6 +56,12 @@ export interface GameStore {
   customEnemyBelt: readonly BeltEntry[];
   /** Which way each species' head points when a match starts. Presets always use LEFT for the Enemy. */
   facing: Readonly<Record<SpeciesId, StartFacing>>;
+  /** Custom start cell (head) per species, or null for the umpire's layout. Sandbox only. */
+  startHead: Readonly<Record<SpeciesId, number | null>>;
+  /** Peek patience per species (misses in a row before the belt moves on). Sandbox only; presets use 8. */
+  patience: Readonly<Record<SpeciesId, number>>;
+  /** Which species the belt editor and the start-cell tap act on (the Enemy only in the sandbox). */
+  editTarget: SpeciesId;
   /** Null after a reset / opponent change / belt change. */
   published: PublishedEffect | null;
   /** +1 each time a fresh match replaces the current one (reset, opponent change, belt edit). */
@@ -72,8 +82,17 @@ export interface GameStore {
   setSpeciesBelt(species: SpeciesId, items: readonly BeltInput[]): void;
   /** Sets the sandbox Enemy belt; applies immediately when CUSTOM is selected. */
   setCustomEnemyBelt(items: readonly BeltInput[]): void;
-  /** Sets a species' start facing and returns to a fresh idle match. ENEMY only applies while CUSTOM. */
+  /** Sets a species' start facing and returns to a fresh idle match. Only applies in the Custom Sandbox (the umpire places Critters in presets). */
   setFacing(species: SpeciesId, facing: StartFacing): void;
+  /** Sandbox only: how many Peek misses in a row a species puts up with (1 to 16). Restarts the match. */
+  setPatience(species: SpeciesId, misses: number): void;
+  /** Chooses which species the belt editor and start-cell taps act on. */
+  setEditTarget(species: SpeciesId): void;
+  /**
+   * Sandbox only, before the match starts: makes `cell` the start cell (head) of the edit target.
+   * Returns false (and changes nothing) when the body would overlap the other Critter.
+   */
+  placeStart(cell: number): boolean;
   /** Stops the playback clock (call on app unmount). */
   stopClock(): void;
 }
@@ -94,6 +113,8 @@ export const buildMatch = (
   opponentId: OpponentId,
   customEnemyBelt: readonly BeltEntry[],
   facing: Readonly<Record<SpeciesId, StartFacing>> = DEFAULT_FACING,
+  heads: Readonly<Record<SpeciesId, number | null>> = DEFAULT_HEADS,
+  patience: Readonly<Record<SpeciesId, number>> = DEFAULT_PATIENCE,
 ): SimulationState => {
   const enemyEntries = enemyEntriesFor(opponentId, customEnemyBelt);
   const result = createInitialState(
@@ -101,6 +122,8 @@ export const buildMatch = (
     makeBelt(enemyEntries),
     undefined,
     facing,
+    heads,
+    patience,
   );
   if (!result.ok) throw new Error(`buildMatch: invalid belt (${result.error.code})`);
   return result.value;
@@ -116,7 +139,15 @@ export const createGameStore = (clock: Clock = createClock()) =>
       /** Replaces the match with a fresh one and returns to idle. */
       const applyFreshMatch = (sim: SimulationState, extra: Partial<GameStore> = {}): void => {
         clock.stop();
-        set((s) => ({ sim, playback: 'idle', published: null, matchId: s.matchId + 1, ...extra }));
+        set((s) => ({
+          sim,
+          playback: 'idle',
+          published: null,
+          matchId: s.matchId + 1,
+          startHead: sim.startHead,
+          patience: { PLAYER: sim.species.PLAYER.maxPeekMisses, ENEMY: sim.species.ENEMY.maxPeekMisses },
+          ...extra,
+        }));
       };
 
       /** One engine step. Publishes the effect and finishes the match on a winner. */
@@ -144,6 +175,9 @@ export const createGameStore = (clock: Clock = createClock()) =>
         opponentId: 'L1',
         customEnemyBelt: DEFAULT_CUSTOM_ENEMY_BELT,
         facing: DEFAULT_FACING,
+        startHead: DEFAULT_HEADS,
+        patience: DEFAULT_PATIENCE,
+        editTarget: 'PLAYER',
         published: null,
         matchId: 0,
 
@@ -182,12 +216,16 @@ export const createGameStore = (clock: Clock = createClock()) =>
         },
 
         selectOpponent(id) {
-          const { customEnemyBelt, facing } = get();
-          // Presets always start with the Enemy facing left; only the sandbox lets it choose.
-          const nextFacing = id === 'CUSTOM' ? facing : { ...facing, ENEMY: 'LEFT' as const };
-          applyFreshMatch(buildMatch(playerEntries(), id, customEnemyBelt, nextFacing), {
+          const { customEnemyBelt, facing, startHead, patience, editTarget } = get();
+          // The umpire places the Critters: presets always use the default layout (both facing left).
+          // Only the Custom Sandbox lets the player choose start facings.
+          const nextFacing = id === 'CUSTOM' ? facing : DEFAULT_FACING;
+          const nextHeads = id === 'CUSTOM' ? startHead : DEFAULT_HEADS;
+          const nextPatience = id === 'CUSTOM' ? patience : DEFAULT_PATIENCE;
+          applyFreshMatch(buildMatch(playerEntries(), id, customEnemyBelt, nextFacing, nextHeads, nextPatience), {
             opponentId: id,
             facing: nextFacing,
+            editTarget: id === 'CUSTOM' ? editTarget : 'PLAYER',
           });
         },
 
@@ -227,16 +265,56 @@ export const createGameStore = (clock: Clock = createClock()) =>
 
         setFacing(species, facing) {
           const { sim, opponentId, facing: current } = get();
-          if (species === 'ENEMY' && opponentId !== 'CUSTOM') return;
+          if (opponentId !== 'CUSTOM') return; // the umpire sets the start outside the sandbox
           const nextFacing = { ...current, [species]: facing };
           const result = createInitialState(
             sim.species.PLAYER.belt,
             sim.species.ENEMY.belt,
             sim.maxRounds,
             nextFacing,
+            sim.startHead,
+            get().patience,
           );
           if (!result.ok) return;
           applyFreshMatch(result.value, { facing: nextFacing });
+        },
+
+        setPatience(species, misses) {
+          const { sim, opponentId, facing, patience } = get();
+          if (opponentId !== 'CUSTOM') return; // the level presets keep their tuned patience
+          if (!Number.isInteger(misses) || misses < MIN_PEEK_PATIENCE || misses > MAX_PEEK_PATIENCE) return;
+          const result = createInitialState(
+            sim.species.PLAYER.belt,
+            sim.species.ENEMY.belt,
+            sim.maxRounds,
+            facing,
+            sim.startHead,
+            { ...patience, [species]: misses },
+          );
+          if (!result.ok) return;
+          applyFreshMatch(result.value);
+        },
+
+        setEditTarget(species) {
+          if (species === 'ENEMY' && get().opponentId !== 'CUSTOM') return;
+          set({ editTarget: species });
+        },
+
+        placeStart(cell) {
+          const { sim, opponentId, facing, editTarget, startHead, patience } = get();
+          if (opponentId !== 'CUSTOM' || sim.turnNumber !== 0) return false;
+          const nextHeads = { ...startHead, [editTarget]: cell };
+          const result = createInitialState(
+            sim.species.PLAYER.belt,
+            sim.species.ENEMY.belt,
+            sim.maxRounds,
+            facing,
+            nextHeads,
+            patience,
+          );
+          if (!result.ok) return false;
+          applyFreshMatch(result.value);
+          return true;
         },
 
         stopClock() {

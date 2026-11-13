@@ -288,8 +288,8 @@ describe('selectOpponent', () => {
     const expected: Record<string, string[]> = {
       L1: ['PEEK_HOP', 'SHELL_HIDE', 'CLONE_EGG'],
       L2: ['PEEK_HOP', 'PEEK_HOP', 'CLONE_EGG', 'BONK_HAMMER'],
-      L3: ['PEEK_FAR', 'BONK_HAMMER'],
-      L4: ['PEEK_FAR', 'PEEK_HOP', 'BONK_HAMMER', 'CLONE_EGG'],
+      L3: ['PEEK_FAR', 'BOOT_CHASE', 'BONK_HAMMER'],
+      L4: ['PEEK_FAR', 'BOOT_CHASE', 'BONK_HAMMER', 'CLONE_EGG'],
     };
     for (const [id, belt] of Object.entries(expected)) {
       get().step();
@@ -558,8 +558,9 @@ describe('directions and facings (v2)', () => {
     expect(get().sim.startFacing).toEqual({ PLAYER: 'LEFT', ENEMY: 'LEFT' });
   });
 
-  it('setFacing(PLAYER) lays the Player out vertically, resets to idle, stops the clock and bumps matchId', () => {
+  it('setFacing(PLAYER) lays the Player out vertically, resets to idle, stops the clock and bumps matchId (sandbox)', () => {
     const { get, clock } = setup();
+    get().selectOpponent('CUSTOM');
     get().play();
     expect(clock.isRunning()).toBe(true);
     const id = get().matchId;
@@ -573,6 +574,7 @@ describe('directions and facings (v2)', () => {
 
   it('belt edits and resets keep the facing', () => {
     const { get } = setup();
+    get().selectOpponent('CUSTOM');
     get().setFacing('PLAYER', 'DOWN');
     get().addSticker('PEEK_FAR');
     expect(get().sim.critters['P-0']?.bodyCells).toEqual([24, 16, 8, 0]);
@@ -581,12 +583,13 @@ describe('directions and facings (v2)', () => {
     expect(get().facing.PLAYER).toBe('DOWN');
   });
 
-  it('setFacing(ENEMY) is ignored against a preset and works in Custom Sandbox', () => {
+  it('setFacing is ignored against a preset (the umpire places the Critters) and works in Custom Sandbox', () => {
     const { get } = setup();
     const sim = get().sim;
     get().setFacing('ENEMY', 'DOWN');
+    get().setFacing('PLAYER', 'UP');
     expect(get().sim).toBe(sim);
-    expect(get().facing.ENEMY).toBe('LEFT');
+    expect(get().facing).toEqual({ PLAYER: 'LEFT', ENEMY: 'LEFT' });
 
     get().selectOpponent('CUSTOM');
     get().setFacing('ENEMY', 'DOWN');
@@ -594,16 +597,15 @@ describe('directions and facings (v2)', () => {
     expect(get().sim.critters['E-0']?.bodyCells).toEqual([31, 23]);
   });
 
-  it('choosing a preset sends the Enemy back to facing LEFT, while the Player facing stays', () => {
+  it('choosing a preset sends both facings back to LEFT', () => {
     const { get } = setup();
     get().selectOpponent('CUSTOM');
     get().setFacing('ENEMY', 'DOWN');
     get().setFacing('PLAYER', 'DOWN');
     get().selectOpponent('L2');
-    expect(get().facing).toEqual({ PLAYER: 'DOWN', ENEMY: 'LEFT' });
-    expect(get().sim.startFacing).toEqual({ PLAYER: 'DOWN', ENEMY: 'LEFT' });
+    expect(get().facing).toEqual({ PLAYER: 'LEFT', ENEMY: 'LEFT' });
+    expect(get().sim.startFacing).toEqual({ PLAYER: 'LEFT', ENEMY: 'LEFT' });
   });
-
   it('the custom Enemy belt keeps its directions', () => {
     const { get } = setup();
     get().selectOpponent('CUSTOM');
@@ -616,5 +618,122 @@ describe('directions and facings (v2)', () => {
       { type: 'BONK_HAMMER', direction: 'UP' },
     ]);
     expect(get().sim.species.ENEMY.belt.map((s) => s.direction)).toEqual(['DOWN', 'UP']);
+  });
+});
+
+describe('start cell (sandbox)', () => {
+  it('placeStart is ignored against a preset', () => {
+    const { get } = setup();
+    const sim = get().sim;
+    expect(get().placeStart(30)).toBe(false);
+    expect(get().sim).toBe(sim);
+  });
+
+  it('placeStart moves the edit target head, trailing opposite to its facing, and bumps matchId', () => {
+    const { get } = setup();
+    get().selectOpponent('CUSTOM');
+    const id = get().matchId;
+    expect(get().placeStart(27)).toBe(true);
+    expect(get().sim.critters['P-0']?.bodyCells).toEqual([27, 28, 29]); // facing LEFT: body to the right
+    expect(get().startHead.PLAYER).toBe(27);
+    expect(get().matchId).toBe(id + 1);
+
+    get().setEditTarget('ENEMY');
+    expect(get().placeStart(46)).toBe(true);
+    expect(get().sim.critters['E-0']?.bodyCells).toEqual([46, 47]); // wraps nothing; body to the right
+  });
+
+  it('placeStart refuses an overlap with the other Critter and changes nothing', () => {
+    const { get } = setup();
+    get().selectOpponent('CUSTOM');
+    get().setEditTarget('ENEMY');
+    get().placeStart(20);
+    get().setEditTarget('PLAYER');
+    const sim = get().sim;
+    expect(get().placeStart(19)).toBe(false); // player body 19,20,21 would hit the enemy at 20
+    expect(get().sim).toBe(sim);
+  });
+
+  it('wraps the body on the torus when the head is near an edge', () => {
+    const { get } = setup();
+    get().selectOpponent('CUSTOM');
+    get().placeStart(7); // row 0, last column, facing LEFT: body continues at the start of the same row
+    expect(get().sim.critters['P-0']?.bodyCells).toEqual([7, 0, 1]);
+  });
+
+  it('is refused once the match has started', () => {
+    const { get } = setup();
+    get().selectOpponent('CUSTOM');
+    get().step();
+    expect(get().placeStart(30)).toBe(false);
+  });
+
+  it('keeps the start cell through facing changes and resets, and drops it when a longer body would overlap', () => {
+    const { get } = setup();
+    get().selectOpponent('CUSTOM');
+    get().placeStart(27);
+    get().setFacing('PLAYER', 'DOWN');
+    expect(get().sim.critters['P-0']?.bodyCells).toEqual([27, 19, 11]); // body trails upward
+    get().reset();
+    expect(get().sim.critters['P-0']?.bodyCells).toEqual([27, 19, 11]);
+
+    // Enemy right where a 4th Player segment would land (facing DOWN: 27, 19, 11, 3).
+    get().setEditTarget('ENEMY');
+    get().placeStart(3);
+    expect(get().startHead.ENEMY).toBe(3);
+    get().addSticker('PEEK_FAR'); // Player body grows to 4 and would overlap: fall back to default layout
+    expect(get().startHead).toEqual({ PLAYER: null, ENEMY: null });
+  });
+
+  it('choosing a preset returns to the umpire layout, and non-sandbox edit target is the Player', () => {
+    const { get } = setup();
+    get().selectOpponent('CUSTOM');
+    get().placeStart(27);
+    get().setEditTarget('ENEMY');
+    get().selectOpponent('L1');
+    expect(get().startHead).toEqual({ PLAYER: null, ENEMY: null });
+    expect(get().editTarget).toBe('PLAYER');
+    get().setEditTarget('ENEMY');
+    expect(get().editTarget).toBe('PLAYER');
+  });
+});
+
+describe('Peek patience (sandbox)', () => {
+  it('is ignored against a preset', () => {
+    const { get } = setup();
+    const sim = get().sim;
+    get().setPatience('PLAYER', 3);
+    expect(get().sim).toBe(sim);
+    expect(get().patience).toEqual({ PLAYER: 8, ENEMY: 8 });
+  });
+
+  it('sets a species patience, restarts the match and survives belt edits and resets', () => {
+    const { get, clock } = setup();
+    get().selectOpponent('CUSTOM');
+    get().play();
+    const id = get().matchId;
+    get().setPatience('PLAYER', 3);
+    expect(get().patience.PLAYER).toBe(3);
+    expect(get().sim.species.PLAYER.maxPeekMisses).toBe(3);
+    expect(get().playback).toBe('idle');
+    expect(clock.isRunning()).toBe(false);
+    expect(get().matchId).toBe(id + 1);
+
+    get().addSticker('PEEK_FAR');
+    expect(get().patience.PLAYER).toBe(3);
+    get().reset();
+    expect(get().sim.species.PLAYER.maxPeekMisses).toBe(3);
+  });
+
+  it('rejects out-of-range values, and choosing a preset restores 8', () => {
+    const { get } = setup();
+    get().selectOpponent('CUSTOM');
+    get().setPatience('ENEMY', 0);
+    get().setPatience('ENEMY', 17);
+    expect(get().patience.ENEMY).toBe(8);
+    get().setPatience('ENEMY', 16);
+    expect(get().patience.ENEMY).toBe(16);
+    get().selectOpponent('L2');
+    expect(get().patience).toEqual({ PLAYER: 8, ENEMY: 8 });
   });
 });

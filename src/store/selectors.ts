@@ -42,6 +42,26 @@ export const selectFacingOf =
   (s: GameStore): StartFacing =>
     s.facing[species];
 
+/** Peek patience of a species (misses in a row before its belt moves on). */
+export const selectPatienceOf =
+  (species: SpeciesId) =>
+  (s: GameStore): number =>
+    s.sim.species[species].maxPeekMisses;
+
+/**
+ * Consecutive Peek misses of the species' next Critter while it is searching (its belt has
+ * rewound to the Peek), or 0 when it is not searching.
+ */
+export const selectSearchMissesOf =
+  (species: SpeciesId) =>
+  (s: GameStore): number => {
+    for (const id of s.sim.turnQueue) {
+      const critter = s.sim.critters[id];
+      if (critter && critter.species === species) return critter.missStreak;
+    }
+    return 0;
+  };
+
 /** Player-belt shortcuts. */
 export const selectBeltKey = selectBeltKeyOf('PLAYER');
 export const selectBeltLength = selectBeltLengthOf('PLAYER');
