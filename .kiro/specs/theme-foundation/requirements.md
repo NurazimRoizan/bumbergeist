@@ -1,0 +1,189 @@
+# Requirements: Theme Foundation (Spooky Dark / Bath-Time Light)
+
+> Spec 1 of 5 in the theming series. Build order: **theme-foundation** -> themed-ui-restyle and themed-critters (independent of each other, either order) -> themed-scene-fx (needs themed-critters) -> themed-audio. Every later spec depends on this one. This spec ships no new art; it ships the machinery and a working toggle that already recolors the whole game.
+>
+> **Read the "Series context and decision log" below before touching any of the five specs.** It is the single place that records what the product owner decided, so a new session does not have to guess.
+
+## Series context and decision log
+
+The five specs are `theme-foundation`, `themed-ui-restyle`, `themed-critters`, `themed-scene-fx`, `themed-audio` (all under `.kiro/specs/`). They came from a brainstorming session; these are the decisions, grouped by who made them.
+
+### Confirmed by the product owner
+
+| # | Decision |
+| --- | --- |
+| D1 | **Concept:** a "Haunted Toybox" world. Mood is **cute and cozy, never scary**. |
+| D2 | **Two modes with a toggle.** Dark mode = **Spooky Toybox** (Halloween / ghost / jack-o'-lantern). Light mode = **Bath Time**, which is *not spooky at all*. Dark mode is the primary design; the toggle switches to light. |
+| D3 | **Characters.** Spooky: PLAYER = ghosts, ENEMY = jack-o'-lanterns. Bath: PLAYER = rubber ducks, ENEMY = crabs. In each Critter the **first segment (the head) is a "mother" that is clearly bigger than the body segments ("tails" / little ones) that follow it.** |
+| D4 | **The rubber duck stays classic yellow** (explicitly confirmed). Crabs are coral/red-orange. Species must still differ by silhouette and face, not hue alone. There is no blue-duck fallback; if a check fails, change shape/accessories/luminance and ask the owner. |
+| D5 | **Tech:** Three.js through React Three Fiber, plus anime.js for animation. Models are built in code (procedural geometry); no model files. |
+| D6 | **Scope is full:** 2D UI, 3D scene, effects, confetti and audio. It is split into five specs because it is large. |
+| D7 | **Audio lives in a new `src/audio/` folder.** The `structure` steering rule is updated to say so. |
+| D8 | **Font:** a bundled rounded display font from a pinned `@fontsource` package (Fredoka, Nunito as fallback). No CDN. |
+| D9 | **Audience:** mainly young children (a 5-year-old is the design target), widening to older players if needed. So: friendly but not babyish, and WCAG AA contrast in both themes. |
+| D10 | **Unchanged rules:** `src/core/` is never edited; project rules in `.kiro/steering/` (tech, structure, product, references) still apply, including: anime.js owns animated transforms, no setState in `useFrame`, no `any`. |
+
+### Also confirmed by the product owner (second round, after the specs were proofread)
+
+| # | Decision |
+| --- | --- |
+| D11 | **Default theme is dark.** The game starts in dark mode unless the player has a saved choice. It does **not** follow the system color scheme. |
+| D12 | **Transparent canvas + CSS backdrop.** The R3F canvas is transparent (`alpha: true`, which is also R3F's default) and a CSS `ArenaBackdrop` provides the sky behind it; Three.js draws no opaque background. Checked against common practice: R3F maintainers describe an alpha canvas with a CSS background as the easiest and fastest approach, and it is a standard pattern for UI-heavy web games with a fixed camera. Known caveats, which the specs honor: post-processing passes (bloom, depth of field) handle transparency badly, so **no post-processing is used**; fog color must be chosen to blend into the backdrop gradient. If post-processing is ever added, revisit this decision and ask the owner. |
+| D13 | **Sticker art stays as the current emoji placeholders**; final sticker art is supplied by the owner later (`docs/assets-required.md`). Sticker names and tooltips stay as in `src/core`. Only plates/backing are styled. |
+| D14 | **Level names are theme-neutral:** one set of names that makes sense in both themes (Sleepyhead, Copy Crowd, Lil' Bonker, Sneaky Snoop), applied through a UI-level override because `src/core` cannot be edited. |
+| D15 | **New label word `BOO!`** is allowed (dark-mode BONK label; light mode keeps `BONK!`). |
+| D16 | **Header crowding:** if the header overflows on narrow screens, the theme and sound toggles move into a small menu. |
+| D17 | **Ambient music is off by default** (opt-in); sound effects are on after the first tap. |
+| D18 | **Light-mode board is deep pool blue** (tiles #0E3A5C / #164B72, grout #2E78A6), not pale tiles. A yellow duck measured only 1.1-1.3:1 on pale tiles and the coral crab 2.2-2.6:1; on deep blue the duck is 6.5-8.3:1 and the crab 3.3-4.2:1. The page/UI around the board stays warm cream. Tests in palettes.contrast.test.ts keep heads at 3:1 and bodies at 2:1 against both tile colors. |
+
+### Pending proposals
+
+None. Every earlier proposal (P1-P6) was decided in the second round and is recorded above (P1 = D11, P2 = D12, P3 = D13 and D14, P4 = D15, P5 = D17, P6 = D16). If a spec still says "P1".."P6" or "pending owner confirmation", treat it as confirmed per this table and clean the wording up.
+### How to use this log
+- If a spec and this log disagree, this log wins; fix the spec.
+- If you find new open points, add them to the spec's "Open questions" section and ask the owner; when answered, record the answer here as a new D-number.
+- If you hit a decision that none of the five specs or this log covers, **stop and ask the owner**. Do not invent an answer.
+
+## Introduction
+
+The game currently has one look (bright neobrutalist, with a few unused dark tokens). This spec introduces **two complete themes** and the infrastructure to switch between them:
+
+| | Dark mode: **Spooky Toybox** | Light mode: **Bath Time** |
+| --- | --- | --- |
+| Mood | Cute, cozy Halloween at night; never scary | Sunny, soapy, playful; not spooky at all |
+| Player species | Mother ghost leading little ghosts ("Ghosts") | Mama rubber duck leading ducklings ("Ducks") |
+| Enemy species | Mother jack-o'-lantern leading little jack-o'-lanterns ("Pumpkins") | Mama crab leading baby crabs ("Crabs") |
+
+The engine still calls the species `PLAYER` and `ENEMY`; the theme only changes how they look, sound and are named. `src/core/` is not touched.
+
+Included:
+- A typed theme registry (pure data) with a palette, species display names and scene/audio hooks for later specs.
+- A theme store (current theme, toggle, persistence, system preference default).
+- Applying the palette to the page as CSS variables, `data-theme` and `color-scheme`.
+- A 64 px Sun/Moon toggle in the header, with an anime.js animation.
+- A short, reduced-motion-safe transition when the theme changes.
+- Theme-aware species names everywhere the UI says "Blue Blobs" / "Orange Spikes".
+- Tests for the pure parts and a contract test between the palette and the stylesheet.
+
+Out of scope (later specs): restyling components beyond recoloring, critter models, 3D lighting/props, particles, confetti shapes, sounds.
+
+Constraints from the project rules apply throughout: strict TypeScript with no `any`; `src/core` untouched; React state is never bound to animated transforms; no setState in `useFrame`.
+
+## Glossary
+
+- **Theme**: one complete look, identified by a `ThemeId`: `spooky-dark` or `bath-light`.
+- **Palette**: the named colors of a theme (UI surfaces, text, accents, species colors, scene colors).
+- **Theme registry**: the single pure module that defines both themes.
+- **Species display name**: the player-facing name for `PLAYER` / `ENEMY` in the current theme.
+
+## Requirements
+
+### Requirement 1: Theme registry
+
+**User Story:** As a developer, I want every theme-dependent value in one typed place, so that adding or tuning a theme never means hunting through components.
+
+#### Acceptance Criteria
+
+1. THE registry SHALL export `ThemeId = 'spooky-dark' | 'bath-light'`, a `ThemeDefinition` type and a `THEMES: Record<ThemeId, ThemeDefinition>` containing both themes.
+2. EACH `ThemeDefinition` SHALL contain `id`, `mode` (`'dark' | 'light'`), a `palette`, `species` display data for `PLAYER` and `ENEMY` (name, plural, short description for screen readers), and reserved slots for `scene` and `audio` configuration that later specs fill in.
+3. THE `palette` type SHALL be identical for both themes, so a missing color is a compile error.
+4. THE registry module SHALL import nothing from React, Three.js or the stores, so it can be unit tested in the Vitest node environment.
+5. THE registry SHALL export `speciesName(themeId, species)` returning the display name.
+6. Species display names SHALL be: dark `Ghosts` / `Pumpkins`; light `Ducks` / `Crabs`.
+
+### Requirement 2: Theme state, default and persistence
+
+**User Story:** As a player, I want the game to remember my theme and start in a sensible one.
+
+#### Acceptance Criteria
+
+1. A Zustand `themeStore` SHALL expose `themeId`, `setTheme(id)` and `toggleTheme()`.
+2. THE initial theme SHALL be the saved choice from `localStorage` (key `chompchomp.theme`) when there is one, otherwise `spooky-dark` (decision D11). The system `prefers-color-scheme` SHALL NOT be read.
+3. (Merged into 2.2.)
+4. A corrupt, unknown or unreadable saved value SHALL be ignored (no throw) and the next rule in 2.2 applies.
+5. WHEN the theme changes, THE new value SHALL be written to `localStorage`; a failing write (private mode, quota) SHALL NOT throw or break the game.
+6. THE choice logic SHALL be a pure function `resolveInitialTheme({ saved })`, and the storage access SHALL be behind an injectable interface, so both are testable without a DOM.
+7. THE game SHALL NOT read or follow the system color scheme, at startup or during a session (decision D11).
+8. Changing the theme SHALL NOT reset, pause or alter the current match, belts, selection, undo history or speed.
+
+### Requirement 3: Applying the theme to the page
+
+**User Story:** As a player, I want the whole page to switch look at once with no flash of the wrong theme.
+
+#### Acceptance Criteria
+
+1. BEFORE the first React render, THE app SHALL set `data-theme="<id>"` and `color-scheme` on `<html>` and write every palette entry as a CSS custom property on `:root`.
+2. EVERY palette key SHALL map to a documented CSS variable name (`--color-<kebab-key>`); a single exported function SHALL perform the mapping.
+3. WHEN the theme changes, THE same function SHALL update the variables on `:root`.
+4. THE stylesheet SHALL NOT hard-code any color that belongs to the palette; colors in `src/index.css` SHALL come from `var(--...)`.
+5. THE `<meta name="theme-color">` tag SHALL be set to the theme's page background and updated on change.
+6. `COLORS` in `src/ui/tokens.ts` SHALL stay available for the 3D scene, but its theme-dependent values SHALL be read from the active palette (`getPalette()`), not duplicated.
+7. A contract test SHALL fail when `src/index.css` references a `var(--color-...)` that no palette key produces, or when a palette key is never used.
+
+### Requirement 4: Theme toggle
+
+**User Story:** As a player (or a grown-up next to one), I want one obvious button that switches between night and day.
+
+#### Acceptance Criteria
+
+1. THE header SHALL contain a `ThemeToggle` button of at least 64x64 px on coarse pointers (48 on fine), always visible in both orientations.
+2. THE toggle SHALL show a Moon icon in light mode (tap = go to dark) and a Sun icon in dark mode (tap = go to light), using the project's icon library.
+3. THE toggle SHALL be a native `<button role="switch">` with `aria-checked` true in dark mode and an accessible name "Dark mode".
+4. IT SHALL be operable by touch, mouse and keyboard (Enter/Space) and show a visible focus ring in both themes.
+5. WHEN pressed, THE icon SHALL play a short anime.js turn-and-swap animation on its own ref (about 350 ms); under `prefers-reduced-motion` the icon SHALL swap with no animation.
+6. THE toggle SHALL NOT use React state for the animated rotation or scale.
+7. THE toggle SHALL NOT take focus away from the belt or toybox, and SHALL never be disabled (it works while a match is playing).
+
+### Requirement 5: Theme change transition
+
+**User Story:** As a player, I want switching themes to feel like a smooth swap and not a jump or a flicker.
+
+#### Acceptance Criteria
+
+1. WHEN the theme changes, THE page SHALL cross-fade surface, text and border colors over about 300 ms using a CSS `transition` that is enabled only for the duration of the switch (a temporary class on `<html>`), so it never slows ordinary hover or press effects.
+2. UNDER `prefers-reduced-motion: reduce`, THE switch SHALL be immediate with no transition.
+3. THE store SHALL expose a monotonically increasing `themeEpoch` and a `subscribe`-able change so that non-React code (the 3D scene, audio) can react outside React's render path.
+4. THE switch SHALL NOT remount the canvas or the Zustand game store, and SHALL NOT drop frames below 30 fps on the reference iPad during the switch (best effort; record the measurement or state that it was not measured).
+5. SWITCHING repeatedly and quickly (10 taps in 3 seconds) SHALL NOT stack timers, leak listeners or leave the page in a half-transitioned state; the final theme SHALL always win.
+
+### Requirement 6: Theme-aware species names and copy
+
+**User Story:** As a player, I want the game to call my creatures what they look like.
+
+#### Acceptance Criteria
+
+1. EVERY place in `src/ui/` and `src/store/` that prints "Blue Blobs", "Orange Spikes", "Blobs" or "Spikes" SHALL use `speciesName(themeId, species)` instead.
+2. THE `SPECIES_NAMES` constant in `tokens.ts` SHALL be removed or turned into a function of the theme.
+3. Screen-reader labels (territory bar, winner banner, lock chip, sandbox tabs) SHALL use the active theme's species names.
+4. A search in `src/` (excluding `docs/` and tests that assert history) for the old names SHALL return nothing when this spec is done.
+5. WHEN the theme changes, THE visible names SHALL update at once with no reload.
+6. Sticker text is unchanged (decision D13) and level names are handled by the theme-neutral level copy in themed-ui-restyle (requirement 8, decision D14). This requirement covers only the two species names.
+
+### Requirement 7: Palettes and accessibility
+
+**User Story:** As a player with low vision or color blindness, I want both themes to be readable.
+
+#### Acceptance Criteria
+
+1. IN both themes, normal text vs its background SHALL have contrast >= 4.5:1, large text and UI component borders >= 3:1 (WCAG 2.2 AA). A pure test SHALL compute and assert this for every foreground/background pair declared in the registry.
+2. THE two species SHALL NOT be distinguished by hue alone: palettes SHALL keep a luminance difference of at least 1.5:1 between the player and enemy head colors, and later specs SHALL add silhouette cues (recorded here as a constraint; verified in themed-critters).
+3. THE dark palette SHALL be deep indigo/plum (not pure black) with warm pumpkin and moonlit blue accents; THE light palette SHALL be warm cream/sky with duck yellow and crab coral accents. Exact values are fixed in design.md section 3.
+4. FOCUS rings SHALL be visible at >= 3:1 against both adjacent colors in both themes.
+5. NOTHING in either theme SHALL flash faster than 3 times per second.
+
+### Requirement 8: Quality gates
+
+**User Story:** As the maintainer, I want the theme system to be safe to extend.
+
+#### Acceptance Criteria
+
+1. `src/core/` SHALL be unchanged.
+2. `npm run build`, `npm run lint` and `npm test` SHALL pass.
+3. NEW pure modules (`themes`, `resolveInitialTheme`, `themeStorage`, `paletteToCssVars`, `contrast`) SHALL have Vitest tests in the node environment (no DOM library is added).
+4. NO `any` types SHALL be introduced.
+5. THE game SHALL be playable start to finish in both themes with the toggle used mid-match (manual check; note any size or device that was not checked).
+
+## Open questions (ask the owner; do not assume)
+
+1. **Palette hex values** in design.md section 3 are proposals. After seeing them in the browser, show the owner a screenshot of both themes and ask for approval or tweaks before building the later specs on top of them.
+2. **Header crowding.** Already decided (D16): if the header overflows at 390 px after task 4.1, move the toggles into a small menu and say so in the task notes. No need to ask again.
