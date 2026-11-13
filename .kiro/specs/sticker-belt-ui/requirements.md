@@ -1,3 +1,5 @@
+> **Partly superseded by kid-friendly-ui-revamp.** The dock layout, slot actions, restart warning and Toybox described here were replaced (select a slot to get a floating popover, one-tap direction, Undo instead of the restart prompt, drag and drop). The sticker catalog now has 8 stickers, not 7. Kept for history.
+
 # Requirements: Sticker Belt & Toybox UI
 
 ## Introduction
@@ -154,3 +156,4 @@ Constraints from the project rules apply throughout: strict TypeScript with no `
 | Q4 | Edit the Enemy belt? | **Not in this spec**; reuse the Belt component later. |
 | Q5 | Reordering? | **Not in this spec**; it is the next feature. |
 | Q6 | Short sticker names on Toybox buttons? | **Yes** (Requirement 1.1). |
+

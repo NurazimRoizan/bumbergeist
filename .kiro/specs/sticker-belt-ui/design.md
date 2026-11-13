@@ -1,3 +1,5 @@
+> **Partly superseded by kid-friendly-ui-revamp.** The dock layout, slot actions, restart warning and Toybox described here were replaced (select a slot to get a floating popover, one-tap direction, Undo instead of the restart prompt, drag and drop). The sticker catalog now has 8 stickers, not 7. Kept for history.
+
 # Design: Sticker Belt & Toybox UI
 
 Covers `requirements.md` in this folder. Builds on the store from `game-board-playback`; `src/core` is not changed.
@@ -135,3 +137,4 @@ The global 10 / 55 / 35 split is unchanged. The dock becomes a grid:
 | D7 | Next-slot owner | First Player Critter in the turn queue, matching what will actually act next among Player Critters. |
 | D8 | Names | Use the catalog `name` as the short name; if any wraps badly at 64 px, shorten via CSS (`font-size`) rather than editing engine text. |
 | D9 | Final art | Emoji stay; swapping to the SVGs from `docs/assets-required.md` later only touches the icon rendering in `Toybox` and `Belt`. |
+

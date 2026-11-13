@@ -1,3 +1,5 @@
+> **Partly superseded by `kid-friendly-ui-revamp`.** The component layout (`StickerDock`, `SlotActions`, `SpeciesSwitch`, `RestartWarning`) no longer exists; see `Dock`, `SlotPopover`, `SandboxPanel` and the drag modules instead. Kept for history; the new spec and the code are the source of truth.
+
 # Design: Sticker Reordering, Custom Sandbox Enemy Belt & Confetti
 
 Covers `requirements.md` in this folder. Builds on `game-board-playback` and `sticker-belt-ui`. `src/core` is not changed.
@@ -144,3 +146,4 @@ planConfetti(count: number, random: () => number): ConfettiPiece[]
 | D5 | Confetti rendering | DOM spans plus `animejs`, not R3F particles: simpler, no WebGL cost, and clearly layered over the board and under the banner. |
 | D6 | Confetti trigger | Store subscription on a boolean, not a React effect on state, so it fires once per win and cleanup is the same path as cancel. |
 | D7 | Enemy edits outside CUSTOM | `setSpeciesBelt('ENEMY')` is a no-op unless the opponent is CUSTOM, so presets can never be overwritten by accident. |
+

@@ -1,3 +1,5 @@
+> **Partly superseded by `kid-friendly-ui-revamp`.** The slot actions bar (Move / Remove replacing the Toybox), the species switch and the restart confirmation described here were replaced: slot actions are now a floating popover next to the slot, the Toybox stays visible, the sandbox controls are one panel, and edits apply at once with Undo. Drag and drop was added. Kept for history; the new spec and the code are the source of truth.
+
 # Requirements: Sticker Reordering, Custom Sandbox Enemy Belt & Confetti
 
 ## Introduction
@@ -135,3 +137,4 @@ Constraints from the project rules apply throughout: strict TypeScript with no `
 | Q3 | Confetti for a draw or an Enemy win? | None. Only a Player win celebrates. |
 | Q4 | Species switch design | Two big toggle buttons above the belt, only visible in Custom Sandbox. |
 | Q5 | Should the Enemy's custom belt survive a page reload? | No; session only (persistence belongs to the campaign/progression spec). |
+

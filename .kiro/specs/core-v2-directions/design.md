@@ -1,3 +1,5 @@
+> **Partly superseded by `kid-friendly-ui-revamp`.** Section 9 (UI) describes the direction buttons in `SlotActions`, `StickerDock`, `PatienceStepper` and `FacingSwitch`, which were replaced (one-tap direction pad in a popover, one sandbox panel). The engine sections are unchanged. Kept for history; the new spec and the code are the source of truth.
+
 # Design: Core v2 - Directions, Torus Arena & Snake Movement
 
 Covers `requirements.md` in this folder. Sections 4 to 11 describe the current engine, including the later amendments to the requirements (umpire-placed starts, four facings, sandbox start cell, Bonk range, Chase Hop, give-up Peeks, adjustable patience, searching cue). Background on the original rules: `docs/references/darwin-1971-notes.md`.
@@ -295,3 +297,4 @@ Each changed expectation gets a comment saying why (Requirement 12.2).
 | D16 | Patience is adjustable in the sandbox only | A tuning knob for experiments; presets keep 8 so the balance report stays valid. |
 | D17 | Enemy default row 5 | Rows 1 and 5 are exactly 4 apart on the torus, so neither side starts in Bonk reach. |
 | D18 | Overlap fallback | A belt edit that makes a custom start overlap resets both Critters to the default layout instead of refusing the edit. |
+
