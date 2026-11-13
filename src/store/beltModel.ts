@@ -1,6 +1,6 @@
 import { getSticker, isDirection, MAX_BELT_LENGTH, MIN_BELT_LENGTH, STICKER_TYPES } from '../core';
 import type { BeltEntry, Direction, SimulationState, SpeciesId, StickerType } from '../core';
-import type { PlaybackState } from './useGameStore';
+import type { OpponentId } from './useGameStore';
 
 /** Pure helpers behind the Sticker Belt UI. No React, no store access. */
 
@@ -45,10 +45,6 @@ export const critterSizeText = (length: number): string =>
 
 export const hasHammer = (entries: readonly { readonly type: StickerType }[]): boolean =>
   entries.some((entry) => entry.type === 'BONK_HAMMER');
-
-/** Editing the belt restarts the match, so warn whenever a match is in progress. */
-export const needsRestartWarning = (playback: PlaybackState): boolean =>
-  playback === 'playing' || playback === 'paused';
 
 const ENTRY_SEPARATOR = ',';
 const DIRECTION_SEPARATOR = ':';
@@ -121,3 +117,29 @@ export const setDirectionAt = (
   entries.map((entry, i) =>
     i === index && getSticker(entry.type).directional ? { type: entry.type, direction } : entry,
   );
+
+/** Inserts `item` at `index` (clamped to 0..length); later items shift right. */
+export const insertAt = <T>(items: readonly T[], index: number, item: T): T[] => {
+  const at = Number.isInteger(index) ? Math.min(Math.max(index, 0), items.length) : items.length;
+  return [...items.slice(0, at), item, ...items.slice(at)];
+};
+
+/**
+ * Takes the item at `from` out and puts it back so it ends up at index `to` (others shift).
+ * Out-of-range or equal indexes return an unchanged copy.
+ */
+export const moveToIndex = <T>(items: readonly T[], from: number, to: number): T[] => {
+  const inRange = (i: number): boolean => Number.isInteger(i) && i >= 0 && i < items.length;
+  const item = items[from];
+  if (!inRange(from) || !inRange(to) || from === to || item === undefined) return [...items];
+  const without = items.filter((_, i) => i !== from);
+  return [...without.slice(0, to), item, ...without.slice(to)];
+};
+
+const LEVEL_ORDER: readonly OpponentId[] = ['L1', 'L2', 'L3', 'L4'];
+
+/** The level after `id`, or null after the last level and in the Custom Sandbox. */
+export const nextLevelId = (id: OpponentId): OpponentId | null => {
+  const i = LEVEL_ORDER.indexOf(id);
+  return i === -1 ? null : (LEVEL_ORDER[i + 1] ?? null);
+};

@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
-import type { ReactNode } from 'react';
-import { getSticker } from '../core';
+import type { CSSProperties, Ref } from 'react';
 import type { SpeciesId } from '../core';
 import { buildSlots, critterSizeText, parseBeltKey } from '../store/beltModel';
 import {
@@ -11,7 +10,9 @@ import {
   selectSearchMissesOf,
 } from '../store/selectors';
 import { useGameStore } from '../store/useGameStore';
-import { DIRECTION_ARROW, DIRECTION_WORD } from './directions';
+import { useDragStore } from './drag/dragStore';
+import { useDragPreview } from './drag/useDragPreview';
+import { Slot } from './Slot';
 
 const SELECTORS = {
   PLAYER: {
@@ -34,18 +35,30 @@ interface BeltProps {
   species: SpeciesId;
   /** Index of the selected slot, or null. */
   selectedIndex: number | null;
+  /** The slot that wobbles now, or null. */
+  wobbleSlot: number | null;
+  wobbleToken: number;
   /** Selects the slot, or clears the selection when it is already selected. */
-  onSelect: (index: number) => void;
-  /** Disables the slots while a restart confirmation is open. */
-  locked: boolean;
-  /** Show the "Critter Size" text (the species switch shows it in Custom Sandbox instead). */
+  onSelect: (index: number, viaKeyboard: boolean) => void;
+  /** Shows a slot's sticker description (long-press). */
+  onPreviewSlot: (index: number) => void;
+  /** Show the "Critter Size" text (the sandbox shows it in the species tabs instead). */
   showSize: boolean;
-  /** Extra content at the end of the row, e.g. the species switch. */
-  trailing?: ReactNode;
+  /** The list element, for anchoring the popover. */
+  listRef?: Ref<HTMLOListElement>;
 }
 
 /** A species' Sticker Belt: 6 slots in run order. Tapping a filled slot selects it. */
-export function Belt({ species, selectedIndex, onSelect, locked, showSize, trailing }: BeltProps) {
+export function Belt({
+  species,
+  selectedIndex,
+  wobbleSlot,
+  wobbleToken,
+  onSelect,
+  onPreviewSlot,
+  showSize,
+  listRef,
+}: BeltProps) {
   const selectors = SELECTORS[species];
   const beltKey = useGameStore(selectors.key);
   const length = useGameStore(selectors.length);
@@ -53,71 +66,65 @@ export function Belt({ species, selectedIndex, onSelect, locked, showSize, trail
   const misses = useGameStore(selectors.misses);
   const patience = useGameStore(selectors.patience);
   const slots = useMemo(() => buildSlots(parseBeltKey(beltKey)), [beltKey]);
+  // While dragging, the stickers slide to show the belt as it would be if dropped now.
+  const preview = useDragPreview();
+  const dragRects = useDragStore((s) => s.slotRects);
+
+  /** Class and slide offset for the slot at i while a drag is previewing. */
+  const itemProps = (i: number): { className: string; style?: CSSProperties } => {
+    const base = 'belt__item';
+    if (preview === null) return { className: base };
+    const target = preview.positions[i];
+    const from = dragRects[i];
+    const to = target === undefined ? undefined : dragRects[target];
+    const hidden = preview.hidden === i ? ' belt__item--lifted' : '';
+    if (target === undefined || target === i || from === undefined || to === undefined) {
+      return { className: base + hidden };
+    }
+    return {
+      className: base + ' belt__item--moved' + hidden,
+      style: { transform: `translate(${to.left - from.left}px, ${to.top - from.top}px)` },
+    };
+  };
 
   return (
     <div className="belt-row">
-      <ol className="belt" aria-label="Sticker belt">
-        {slots.map((slot, i) => {
-          const isNext = i === nextSlot;
-          if (slot.type === null) {
-            return (
-              <li key={slot.position} className="belt__item">
-                <span className="slot slot--empty" aria-label={`Slot ${slot.position}: empty`}>
-                  <span className="slot__number" aria-hidden="true">
-                    {slot.position}
-                  </span>
-                </span>
-              </li>
-            );
-          }
-          const sticker = getSticker(slot.type);
-          const isSelected = i === selectedIndex;
-          // Searching: the belt is parked on this Peek because the last one missed.
-          const isSearching = isNext && misses > 0;
-          return (
-            <li key={slot.position} className="belt__item">
-              <button
-                type="button"
-                className={`nb-button slot${isNext ? ' slot--next' : ''}${isSearching ? ' slot--searching' : ''}${isSelected ? ' slot--selected' : ''}`}
-                aria-label={`Slot ${slot.position}: ${sticker.name}${slot.direction === null ? '' : `, facing ${DIRECTION_WORD[slot.direction]}`}.${isSelected ? ' Selected.' : ' Select to move or remove.'}${isNext ? ' Runs next.' : ''}${isSearching ? ` Searching: ${misses} of ${patience} misses so far.` : ''}`}
-                aria-pressed={isSelected}
-                disabled={locked}
-                onClick={() => onSelect(i)}
-              >
+      <ol className={`belt${preview === null ? '' : ' belt--previewing'}`} aria-label="Sticker belt" ref={listRef}>
+        {slots.map((slot, i) =>
+          slot.type === null ? (
+            <li key={slot.position} {...itemProps(i)}>
+              <span className="nb-button slot slot--empty" role="img" aria-label={`Slot ${slot.position}: empty`}>
                 <span className="slot__number" aria-hidden="true">
                   {slot.position}
                 </span>
-                <span className="slot__icon" aria-hidden="true">
-                  {sticker.emoji}
-                </span>
-                {slot.direction !== null && (
-                  <span className="slot__arrow" aria-hidden="true">
-                    {DIRECTION_ARROW[slot.direction]}
-                  </span>
-                )}
-                {isNext && (
-                  <span className="slot__next" aria-hidden="true">
-                    ▼
-                  </span>
-                )}
-                {isSearching && !isSelected && (
-                  <span className="slot__search" aria-hidden="true">
-                    {'\u{1F50E}'}
-                    {misses}/{patience}
-                  </span>
-                )}
-                {isSelected && (
-                  <span className="slot__check" aria-hidden="true">
-                    ✓
-                  </span>
-                )}
-              </button>
+              </span>
             </li>
-          );
-        })}
+          ) : (
+            <li key={slot.position} {...itemProps(i)}>
+              <Slot
+                slot={slot}
+                displayNumber={preview?.positions[i] === undefined ? undefined : preview.positions[i] + 1}
+                index={i}
+                isNext={i === nextSlot}
+                isSelected={i === selectedIndex}
+                misses={misses}
+                patience={patience}
+                wobbleToken={wobbleToken}
+                wobbling={i === wobbleSlot && i === selectedIndex}
+                onSelect={onSelect}
+                onPreview={onPreviewSlot}
+              />
+            </li>
+          ),
+        )}
       </ol>
       {showSize && <span className="critter-size">{critterSizeText(length)}</span>}
-      {trailing}
     </div>
   );
 }
+
+
+
+
+
+

@@ -1,20 +1,59 @@
 /* Design tokens: keep in sync with src/ui/tokens.ts */
 :root {
-  --ink: #111111;
-  --canvas: #fffdf7;
+  /* Ink and surfaces */
+  --ink: #1f2430;
+  --canvas: #fff9ef;
+  --surface: #ffffff;
+  --surface-2: #f3efe6;
   --tile-empty: #e8ecef;
+
+  /* Species (same colors as the 3D scene) */
   --player: #00e5ff;
   --player-body: #00b8d4;
   --enemy: #ff5252;
   --enemy-body: #ff1744;
   --peek: #ffea00;
   --lock: #ff0055;
+  --lock-text: #c2003f; /* readable on the canvas color */
   --go: #3ddc84;
+  --focus: #3b5bff;
 
-  --border: 3px solid var(--ink);
-  --shadow: 4px 4px 0 var(--ink);
-  --shadow-pressed: 2px 2px 0 var(--ink);
-  --touch: 64px;
+  /* Sticker families */
+  --cat-see: #ffe27a;
+  --cat-hit: #ff9eb5;
+  --cat-move: #8ee3b0;
+  --cat-make: #c9b6ff;
+  --cat-protect: #a9d6ff;
+
+  /* Shape */
+  --border: 2px solid var(--ink);
+  --radius-md: 18px;
+  --radius-lg: 26px;
+  --shadow: 0 3px 0 var(--ink), 0 8px 16px rgba(31, 36, 48, 0.14);
+  --shadow-pressed: 0 1px 0 var(--ink), 0 2px 6px rgba(31, 36, 48, 0.12);
+  --shadow-lifted: 0 6px 0 var(--ink), 0 14px 22px rgba(31, 36, 48, 0.2);
+
+  /* Size */
+  --touch: 56px; /* coarse pointers (touch) */
+  --gap: 8px;
+  --fs-sm: 0.875rem; /* 14px: the smallest text anywhere */
+  --fs-md: 1rem; /* 16px: text a child must read */
+  --fs-lg: 1.25rem;
+  --fs-xl: 1.75rem;
+
+  /* Motion */
+  --t-fast: 120ms;
+  --t-med: 200ms;
+  --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  font-family: ui-rounded, 'SF Pro Rounded', 'Nunito', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color-scheme: light;
+}
+
+@media (pointer: fine) {
+  :root {
+    --touch: 48px;
+  }
 }
 
 * {
@@ -29,249 +68,762 @@ body,
   margin: 0;
   padding: 0;
   overflow: hidden;
+  overscroll-behavior: none;
+  /* No double-tap zoom; pinch is stopped where it matters (canvas, draggables). */
+  touch-action: manipulation;
 }
 
 body {
   background-color: var(--canvas);
   color: var(--ink);
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: var(--fs-md);
   -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
 }
 
 #root {
   height: 100dvh;
 }
 
-/* ---------- Page layout: header 10% / arena 55% / dock 35% ---------- */
+canvas {
+  touch-action: none;
+}
+
+/* Interactive things never start a text selection or the iOS callout on long-press. */
+button,
+.slot,
+.sticker-card,
+.slot-popover {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* ---------- Page layout ---------- */
 .app-layout {
   display: grid;
-  grid-template-rows: 10% 55% 35%;
   height: 100dvh;
   width: 100%;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(34dvh, 1fr) auto;
+  grid-template-areas:
+    'header'
+    'arena'
+    'dock';
 }
 
 .header {
+  grid-area: header;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
-  padding: 6px 12px;
+  gap: 8px 12px;
+  padding: 8px 12px;
   min-height: 0;
-  overflow: hidden;
   border-bottom: var(--border);
   background: var(--canvas);
 }
 
 .arena {
+  grid-area: arena;
   position: relative;
   min-height: 0;
   overflow: hidden;
 }
 
+/* The dock is a bottom panel in portrait and a side panel in landscape. */
 .dock {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: center;
-  justify-items: center;
-  gap: 8px;
+  grid-area: dock;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
   min-height: 0;
-  padding: 8px 20px;
-  overflow: hidden;
+  max-height: 62dvh;
+  padding: 10px 12px;
   border-top: var(--border);
   background: var(--canvas);
 }
 
-/* Landscape: sticker area on the left, playback controls on the right. */
+.dock__scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 4px 8px 8px; /* room for the badges that overhang slot corners; overflow would clip them */
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
 @media (min-aspect-ratio: 1/1) {
-  .dock {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    column-gap: 24px;
+  .app-layout {
+    grid-template-columns: minmax(0, 1fr) clamp(440px, 42vw, 500px);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas:
+      'header header'
+      'arena dock';
   }
 
-  .dock .controls {
-    display: grid;
-    grid-template-columns: repeat(2, auto);
+  .dock {
+    max-height: none;
+    border-top: none;
+    border-left: var(--border);
   }
 }
 
-/* ---------- Sticker belt & toybox ---------- */
+/* ---------- Sticker dock ---------- */
 .sticker-dock {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
+  align-items: stretch;
+  gap: 8px;
   width: 100%;
+  min-width: 0;
 }
 
-.dock__status {
-  width: 100%;
+/* Reserved height so messages never move the belt. */
+.nudge {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-height: 3.6em;
   text-align: center;
-  /* Reserve both lines so the layout never jumps. */
-  min-height: 2.6em;
-  font-size: 0.8rem;
+  font-size: var(--fs-md);
   line-height: 1.3;
 }
 
-.dock__status p {
+.nudge__line {
   margin: 0;
   min-height: 1.3em;
 }
 
-.dock__hint {
-  color: var(--lock);
+.nudge__hint {
+  color: var(--lock-text);
   font-weight: 800;
 }
 
-.dock__caption {
+.nudge__notice {
+  align-self: center;
+  padding: 2px 14px;
+  border: var(--border);
+  border-radius: 999px;
+  background: var(--peek);
+  font-weight: 800;
+}
+
+.nudge__caption {
+  min-height: 2.6em; /* two lines reserved */
   font-weight: 600;
 }
 
 .belt-row {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  flex-direction: column;
   align-items: center;
-  gap: 6px 14px;
+  gap: 6px;
 }
 
 .belt {
-  display: flex;
-  gap: 8px;
+  --slot: clamp(56px, calc((100cqw - 5 * var(--gap)) / 6), 76px);
+  display: grid;
+  grid-template-columns: repeat(6, var(--slot));
+  gap: var(--gap);
+  justify-content: center;
   margin: 0;
-  padding: 0;
+  padding: 18px 0 4px; /* room above for the "runs next" marker and the lifted slot */
   list-style: none;
+}
+
+/* Too narrow for six touch-size slots in a row: two rows of three. */
+@container (max-width: 375px) {
+  .belt {
+    --slot: clamp(56px, calc((100cqw - 2 * var(--gap)) / 3), 80px);
+    grid-template-columns: repeat(3, var(--slot));
+  }
 }
 
 .belt__item {
   display: block;
 }
 
+.critter-size {
+  font-weight: 800;
+  font-size: var(--fs-md);
+  white-space: nowrap;
+}
+
+/* ---------- Slot ---------- */
 .slot {
+  --cat: var(--surface);
   position: relative;
-  width: var(--touch);
-  height: var(--touch);
+  width: var(--slot);
+  height: var(--slot);
+  min-width: 0;
+  min-height: 0;
   padding: 0;
+  border-radius: var(--radius-md);
+  background: var(--cat);
+}
+
+.slot--see,
+.sticker-card--see {
+  --cat: var(--cat-see);
+}
+.slot--hit,
+.sticker-card--hit {
+  --cat: var(--cat-hit);
+}
+.slot--move,
+.sticker-card--move {
+  --cat: var(--cat-move);
+}
+.slot--make,
+.sticker-card--make {
+  --cat: var(--cat-make);
+}
+.slot--protect,
+.sticker-card--protect {
+  --cat: var(--cat-protect);
+}
+
+/* The body carries the wobble so it never fights the lift transform on the button. */
+.slot__body {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: inherit;
+}
+
+.slot__body--wobble {
+  transform-origin: 50% 85%;
+  animation: wobble 500ms ease-out 1;
 }
 
 .slot--empty {
   display: inline-flex;
-  align-items: flex-start;
-  justify-content: flex-start;
-  border: 3px dashed var(--ink);
-  border-radius: 16px;
+  border: 2px dashed var(--ink);
+  border-radius: var(--radius-md);
   background: transparent;
-  opacity: 0.55;
+  box-shadow: none;
+  opacity: 0.6;
+  pointer-events: none;
 }
 
 .slot__number {
   position: absolute;
   top: 3px;
   left: 7px;
-  font-size: 0.7rem;
+  font-size: var(--fs-sm);
   font-weight: 900;
-}
-
-.slot__icon {
-  font-size: 1.9rem;
   line-height: 1;
 }
 
+.slot__icon {
+  font-size: calc(var(--slot) * 0.5);
+  line-height: 1;
+}
+
+/* Direction badge: big enough to read at a glance. */
+.slot__arrow {
+  position: absolute;
+  left: -5px;
+  bottom: -5px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: var(--border);
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.slot__arrow--pop {
+  animation: pop var(--t-med) var(--ease-pop) 1;
+}
+
+/* "This one runs next". */
 .slot__next {
   position: absolute;
-  top: 1px;
-  right: 6px;
-  font-size: 0.75rem;
+  top: -16px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 1rem;
+  line-height: 1;
+  color: var(--ink);
 }
 
 .slot--next {
-  outline: 5px solid var(--peek);
-  outline-offset: 0;
-  border-width: 5px;
+  box-shadow: 0 0 0 4px var(--peek), var(--shadow);
 }
 
-.critter-size {
-  font-weight: 800;
+.slot--searching {
+  animation: slot-search 0.9s ease-in-out infinite;
+}
+
+.slot__search {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  padding: 0 4px;
+  border: var(--border);
+  border-radius: 999px;
+  background: var(--peek);
+  font-size: var(--fs-sm);
+  font-weight: 900;
+  line-height: 1.2;
   white-space: nowrap;
 }
 
+/* Selected: lifted, tilted, ringed and ticked (never color alone). */
 .slot--selected {
-  border-width: 5px;
-  transform: translate(-2px, -3px);
-  box-shadow: 6px 7px 0 var(--ink);
-  background: #fff7c2;
+  transform: translateY(-4px) rotate(-2deg);
+  box-shadow: var(--shadow-lifted);
+  outline: 4px solid var(--ink);
+  outline-offset: 2px;
 }
 
 .slot--selected:active:not(:disabled) {
-  transform: translate(0, 0);
-}
-
-.slot__arrow {
-  position: absolute;
-  bottom: 0;
-  left: 6px;
-  font-size: 1.05rem;
-  font-weight: 900;
-  line-height: 1.1;
+  transform: translateY(-4px) rotate(-2deg);
 }
 
 .slot__check {
   position: absolute;
-  bottom: 1px;
-  right: 6px;
-  font-size: 0.85rem;
+  top: -8px;
+  right: -8px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: var(--border);
+  border-radius: 50%;
+  background: var(--go);
+  font-size: var(--fs-sm);
   font-weight: 900;
+  line-height: 1;
 }
 
-.slot-actions {
+/* ---------- Toybox ---------- */
+.toybox {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); /* eight fit one row on an iPad in portrait */
+  gap: var(--gap);
+}
+
+.sticker-card {
+  --cat: var(--surface);
+  min-height: 76px;
+  padding: 6px 4px;
+  gap: 2px;
+  border-radius: var(--radius-md);
+  background: var(--cat);
+}
+
+.sticker-card__icon {
+  font-size: 1.9rem;
+  line-height: 1.1;
+}
+
+.sticker-card__name {
+  font-size: var(--fs-sm);
+  font-weight: 800;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.sticker-card[aria-disabled='true'] {
+  opacity: 0.55;
+  border-style: dashed;
+  box-shadow: var(--shadow-pressed);
+}
+
+/* ---------- Slot popover (floats; never takes layout space) ---------- */
+.slot-popover {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 200;
+  width: 272px;
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-lifted);
+  animation: pop var(--t-med) var(--ease-pop) 1;
+}
+
+.slot-popover--measuring {
+  visibility: hidden;
+  animation: none;
+}
+
+.slot-popover__title {
+  display: flex;
+  align-items: center;
   justify-content: center;
   gap: 8px;
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: 800;
+}
+
+.slot-popover__title-icon {
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+.slot-popover__arrow {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  background: var(--surface);
+  border: var(--border);
+  transform: rotate(45deg);
+}
+
+.slot-popover--above .slot-popover__arrow {
+  bottom: -9px;
+  left: calc(var(--arrow) - 8px);
+  border-top-color: transparent;
+  border-left-color: transparent;
+}
+
+.slot-popover--below .slot-popover__arrow {
+  top: -9px;
+  left: calc(var(--arrow) - 8px);
+  border-bottom-color: transparent;
+  border-right-color: transparent;
+}
+
+.slot-popover--left .slot-popover__arrow {
+  right: -9px;
+  top: calc(var(--arrow) - 8px);
+  border-bottom-color: transparent;
+  border-left-color: transparent;
+}
+
+.slot-popover--right .slot-popover__arrow {
+  left: -9px;
+  top: calc(var(--arrow) - 8px);
+  border-top-color: transparent;
+  border-right-color: transparent;
+}
+
+.slot-popover__actions {
+  display: flex;
+  justify-content: center;
+  gap: var(--gap);
+}
+
+.icon-button {
+  width: var(--touch);
+  height: var(--touch);
+  min-width: var(--touch);
+  padding: 0;
+  gap: 0;
+  border-radius: var(--radius-md);
+}
+
+.icon-button[aria-disabled='true'] {
+  opacity: 0.45;
+  border-style: dashed;
+  box-shadow: var(--shadow-pressed);
+}
+
+.icon-button--done {
+  background: var(--go);
+}
+
+/* ---------- Direction pad ---------- */
+.dpad {
+  --cat: var(--surface);
+  display: grid;
+  grid-template-columns: repeat(3, var(--touch));
+  grid-template-rows: repeat(3, var(--touch));
+  gap: 6px;
+  justify-content: center;
+}
+
+.dpad--see {
+  --cat: var(--cat-see);
+}
+.dpad--hit {
+  --cat: var(--cat-hit);
+}
+.dpad--move {
+  --cat: var(--cat-move);
+}
+.dpad--make {
+  --cat: var(--cat-make);
+}
+.dpad--protect {
+  --cat: var(--cat-protect);
+}
+
+.dpad__button {
+  width: var(--touch);
+  height: var(--touch);
+  min-width: var(--touch);
+  min-height: var(--touch);
+  padding: 0;
+  gap: 0;
+  border-radius: var(--radius-md);
+}
+
+.dpad__button[data-dir='UP'] {
+  grid-area: 1 / 2;
+}
+.dpad__button[data-dir='LEFT'] {
+  grid-area: 2 / 1;
+}
+.dpad__button[data-dir='RIGHT'] {
+  grid-area: 2 / 3;
+}
+.dpad__button[data-dir='DOWN'] {
+  grid-area: 3 / 2;
+}
+
+.dpad__button[aria-pressed='true'] {
+  background: var(--cat);
+  box-shadow: var(--shadow-pressed);
+  transform: translateY(2px);
+  outline: 3px solid var(--ink);
+  outline-offset: 1px;
+}
+
+.dpad__center {
+  grid-area: 2 / 2;
+  display: grid;
+  place-items: center;
+  font-size: 1.8rem;
+  line-height: 1;
+}
+
+/* ---------- Drag and drop ---------- */
+/* Draggable things hand the gesture to us, so the page never scrolls or zooms under a drag. */
+.nb-button.slot,
+.nb-button.sticker-card {
+  touch-action: none;
+}
+
+.belt__item {
+  position: relative;
+}
+
+/*
+ * While dragging, stickers slide to show the belt as it would be if dropped now. The slide exists only
+ * while previewing: when the drag ends the class goes away in the same render that applies the new order,
+ * so the stickers land in their final places at once instead of sliding back from their preview offsets.
+ */
+.belt--previewing .belt__item {
+  transition: transform 150ms ease-out;
+}
+
+.belt__item--moved {
+  position: relative;
+  z-index: 1;
+}
+
+/* The sticker being dragged is drawn as the ghost; its home is left empty. */
+.belt__item--lifted {
+  opacity: 0;
+}
+
+/* Where the dragged sticker would land. */
+.drop-slot {
+  position: fixed;
+  z-index: 240;
+  border: 3px dashed var(--focus);
+  border-radius: var(--radius-md);
+  background: rgba(59, 91, 255, 0.08);
+  pointer-events: none;
+  transition: left 150ms ease-out, top 150ms ease-out;
+}
+
+.drag-ghost {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 300;
+  margin: 0;
+  pointer-events: none;
+  box-shadow: var(--shadow-lifted);
+  will-change: transform;
+}
+
+.trash-zone {
+  position: fixed;
+  z-index: 250;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 3px dashed var(--ink);
+  border-radius: var(--radius-lg);
+  background: #ffe3e9;
+  font-size: var(--fs-md);
+  font-weight: 900;
+  pointer-events: none;
+  transition: background var(--t-fast), transform var(--t-fast);
+}
+
+.trash-zone--hot {
+  background: var(--cat-hit);
+  transform: scale(1.03);
+}
+
+.trash-zone--blocked {
+  background: var(--surface-2);
+  opacity: 0.8;
+}
+
+body.is-dragging,
+body.is-dragging .nb-button {
+  cursor: grabbing;
+}
+
+/* Grip dots on the selected slot: it can be dragged. */
+.slot__grip {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  width: 14px;
+  height: 14px;
+  background-image: radial-gradient(circle, var(--ink) 1.5px, transparent 1.6px);
+  background-size: 7px 7px;
+  opacity: 0.7;
+}
+/* ---------- Undo toast ---------- */
+.undo-toast {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(100% - 24px);
+  padding: 8px 8px 8px 16px;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--ink);
+  color: #ffffff;
+  box-shadow: var(--shadow);
+  font-weight: 800;
+  animation: toast-in var(--t-med) var(--ease-pop) 1;
+}
+
+.undo-toast__button {
+  min-height: var(--touch);
+  padding: 4px 16px;
+  flex-direction: row;
+  gap: 6px;
+  background: var(--peek);
+  font-size: var(--fs-md);
+}
+
+.undo-toast__timer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: var(--peek);
+  transform-origin: left;
+  animation: toast-timer linear forwards;
+}
+
+/* ---------- Sandbox panel ---------- */
+.sandbox {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 2px dashed var(--ink);
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+}
+
+.sandbox__tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--gap);
+}
+
+.sandbox__tab {
+  padding: 6px 8px;
+  gap: 0;
   min-height: var(--touch);
 }
 
-.slot-actions__button {
-  min-width: 96px;
-  height: var(--touch);
-  padding: 4px 8px;
-  gap: 0;
-}
-
-.species-switch {
-  display: flex;
-  gap: 8px;
-}
-
-.species-switch__button {
-  min-width: 112px;
-  height: var(--touch);
-  padding: 4px 8px;
-  gap: 0;
-}
-
-.species-switch__button--player.species-switch__button--on {
-  background: var(--player);
-}
-
-.species-switch__button--enemy.species-switch__button--on {
-  background: var(--enemy);
-}
-
-.species-switch__button--on {
-  border-width: 5px;
-}
-
-.species-switch__name {
-  font-size: 0.8rem;
+.sandbox__tab-name {
+  font-size: var(--fs-md);
   font-weight: 900;
 }
 
-.species-switch__size {
-  font-size: 0.7rem;
+.sandbox__tab-size {
+  font-size: var(--fs-sm);
   font-weight: 700;
 }
 
+.sandbox__tab--player.sandbox__tab--on {
+  background: var(--player);
+  outline: 3px solid var(--ink);
+  outline-offset: 1px;
+}
+
+.sandbox__tab--enemy.sandbox__tab--on {
+  background: var(--enemy);
+  outline: 3px solid var(--ink);
+  outline-offset: 1px;
+}
+
+.sandbox__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.sandbox__label {
+  font-size: var(--fs-md);
+  font-weight: 800;
+}
+
+.sandbox__stepper {
+  display: flex;
+  gap: var(--gap);
+}
+
+/* Four buttons in a line: left, up, down, right. */
+.dpad--row {
+  display: flex;
+  gap: 6px;
+}
+
+.dpad--row .dpad__button[data-dir='LEFT'] {
+  order: 1;
+}
+.dpad--row .dpad__button[data-dir='UP'] {
+  order: 2;
+}
+.dpad--row .dpad__button[data-dir='DOWN'] {
+  order: 3;
+}
+.dpad--row .dpad__button[data-dir='RIGHT'] {
+  order: 4;
+}
+
+.dpad--row .dpad__button[aria-pressed='true'] {
+  background: var(--peek);
+}
 /* ---------- Confetti ---------- */
 .confetti {
   position: absolute;
@@ -288,51 +840,6 @@ body {
   border-radius: 2px;
 }
 
-.toybox {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
-}
-
-.sticker-button {
-  width: 80px; /* eight stickers fit one row at 1024px */
-  height: var(--touch);
-  padding: 4px 2px;
-  gap: 0;
-}
-
-.sticker-button__icon {
-  font-size: 1.6rem;
-  line-height: 1.1;
-}
-
-.sticker-button__name {
-  font-size: 0.62rem;
-  font-weight: 800;
-  line-height: 1.1;
-  text-align: center;
-  white-space: nowrap;
-}
-
-.restart-warning {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 8px 12px;
-  min-height: var(--touch);
-}
-
-.restart-warning__text {
-  font-weight: 900;
-}
-
-.restart-warning__button {
-  flex-direction: row;
-  font-size: 0.9rem;
-}
-
 /* ---------- Tactile controls ---------- */
 .nb-button {
   min-width: var(--touch);
@@ -344,8 +851,8 @@ body {
   justify-content: center;
   gap: 2px;
   border: var(--border);
-  border-radius: 16px;
-  background: #ffffff;
+  border-radius: var(--radius-md);
+  background: var(--surface);
   color: var(--ink);
   box-shadow: var(--shadow);
   font: inherit;
@@ -353,21 +860,22 @@ body {
   cursor: pointer;
   touch-action: manipulation;
   user-select: none;
+  transition: transform var(--t-fast), box-shadow var(--t-fast);
 }
 
 .nb-button__icon {
+  display: inline-flex;
   font-size: 1.8rem;
   line-height: 1;
 }
 
 .nb-button__label {
-  font-size: 0.7rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: var(--fs-sm);
+  letter-spacing: 0.02em;
 }
 
-.nb-button:active:not(:disabled) {
-  transform: translate(2px, 2px);
+.nb-button:active:not(:disabled):not([aria-disabled='true']) {
+  transform: translateY(2px);
   box-shadow: var(--shadow-pressed);
 }
 
@@ -377,10 +885,15 @@ body {
   box-shadow: var(--shadow-pressed);
 }
 
-.nb-button:focus-visible,
-.opponent-select:focus-visible {
-  outline: 4px solid var(--peek);
+.nb-button:focus-visible {
+  outline: 4px solid var(--focus);
   outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .nb-button:hover:not(:disabled):not([aria-disabled='true']) {
+    filter: brightness(1.04);
+  }
 }
 
 .nb-button--go {
@@ -389,36 +902,85 @@ body {
   background: var(--go);
 }
 
+.nb-button--quiet {
+  margin-inline-start: 12px;
+  background: var(--surface-2);
+  box-shadow: var(--shadow-pressed);
+  font-weight: 700;
+}
+
+/* Fresh match, waiting for Play: a gentle nudge. */
+.nb-button--go-ready {
+  animation: go-ready 1.4s ease-in-out infinite;
+}
+
+.nb-button--go-ready:active {
+  animation: none;
+}
 .controls {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
 }
 
-/* ---------- Header widgets ---------- */
-.opponent-select {
-  min-height: 44px;
-  padding: 4px 10px;
-  border: var(--border);
-  border-radius: 12px;
-  background: #ffffff;
-  box-shadow: var(--shadow);
-  font: inherit;
+/* ---------- Header ---------- */
+.level-button {
+  flex-direction: row;
+  gap: 10px;
+  min-height: var(--touch);
+  padding: 4px 14px;
+  text-align: left;
+}
+
+.level-button__text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.level-button__level {
+  font-size: var(--fs-sm);
   font-weight: 700;
 }
 
+.level-button__name {
+  font-size: var(--fs-md);
+  font-weight: 900;
+}
+
 .round {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 104px;
+  font-size: var(--fs-md);
   font-weight: 800;
   white-space: nowrap;
+}
+
+.round__bar {
+  display: block;
+  height: 10px;
+  overflow: hidden;
+  border: var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+}
+
+.round__fill {
+  display: block;
+  height: 100%;
+  background: var(--ink);
+  transition: width var(--t-med) ease-out;
 }
 
 .territory {
   display: flex;
   flex: 1;
-  min-width: 80px;
-  height: 32px;
+  min-width: 120px;
+  height: 36px;
   border: var(--border);
   border-radius: 999px;
   overflow: hidden;
@@ -430,8 +992,8 @@ body {
   align-items: center;
   justify-content: center;
   min-width: 0;
-  font-weight: 800;
-  font-size: 0.85rem;
+  font-weight: 900;
+  font-size: var(--fs-md);
   transition: flex-grow 200ms ease-out;
 }
 
@@ -446,31 +1008,276 @@ body {
 .lock-chip {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px 14px 4px 10px;
   border: var(--border);
-  border-radius: 50%;
-  background: var(--tile-empty);
-  color: var(--lock);
-  font-weight: 900;
-  font-size: 1.4rem;
-  opacity: 0.5;
+  border-radius: 999px;
+  background: var(--surface-2);
+  font-size: var(--fs-md);
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.lock-chip__icon {
+  display: inline-flex;
 }
 
 .lock-chip--player {
   background: var(--player);
-  opacity: 1;
 }
 
 .lock-chip--enemy {
   background: var(--enemy);
-  opacity: 1;
 }
 
-.lock-chip--player,
-.lock-chip--enemy {
+.lock-chip--player .lock-chip__icon,
+.lock-chip--enemy .lock-chip__icon {
   animation: lock-pulse 900ms ease-in-out infinite;
+}
+
+/* ---------- Levels sheet ---------- */
+.levels-sheet {
+  width: min(720px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 16px;
+  border: var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--canvas);
+  color: var(--ink);
+  box-shadow: var(--shadow-lifted);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.levels-sheet::backdrop {
+  background: rgba(31, 36, 48, 0.45);
+}
+
+.levels-sheet[open] {
+  animation: sheet-in var(--t-med) ease-out 1;
+}
+
+/* A bottom sheet on tall screens, where thumbs reach. */
+@media (max-aspect-ratio: 1/1) {
+  .levels-sheet {
+    width: 100%;
+    max-width: none;
+    margin: auto 0 0;
+    border-bottom-width: 0;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+}
+
+.levels-sheet__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.levels-sheet__title {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: 900;
+}
+
+.levels-sheet__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.level-card {
+  width: 100%;
+  height: 100%;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 4px;
+  padding: 12px 14px;
+  text-align: left;
+  font-weight: 600;
+}
+
+.level-card--current {
+  background: var(--cat-see);
+  outline: 3px solid var(--ink);
+  outline-offset: 1px;
+}
+
+.level-card--sandbox {
+  border-style: dashed;
+}
+
+.level-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--fs-sm);
+  font-weight: 800;
+}
+
+.level-card__name {
+  font-size: var(--fs-lg);
+  font-weight: 900;
+}
+
+.level-card__text {
+  font-size: var(--fs-md);
+  line-height: 1.25;
+}
+
+.level-card__belt {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+
+/* ---------- Winner banner ---------- */
+.winner-banner {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 16px 24px;
+  border: var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--peek);
+  box-shadow: var(--shadow-lifted);
+  text-align: center;
+  z-index: 100;
+}
+
+.winner-banner__message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.winner-banner__icon {
+  font-size: 3rem;
+  line-height: 1;
+}
+
+.winner-banner__name {
+  font-size: var(--fs-xl);
+  font-weight: 900;
+}
+
+.winner-banner__reason {
+  font-size: var(--fs-md);
+  font-weight: 700;
+}
+
+.winner-banner__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.winner-banner__button {
+  min-width: 136px;
+  min-height: 64px;
+  font-size: var(--fs-lg);
+}
+/* ---------- Keyframes ---------- */@keyframes wobble {
+  0% {
+    transform: rotate(0);
+  }
+  15% {
+    transform: rotate(-7deg);
+  }
+  35% {
+    transform: rotate(6deg);
+  }
+  55% {
+    transform: rotate(-4deg);
+  }
+  75% {
+    transform: rotate(2deg);
+  }
+  100% {
+    transform: rotate(0);
+  }
+}
+
+@keyframes pop {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.4;
+  }
+  60% {
+    transform: scale(1.1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes toast-in {
+  from {
+    transform: translateY(-16px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes toast-timer {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes go-ready {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.05);
+  }
+}
+@keyframes slot-search {
+  0%,
+  100% {
+    box-shadow: 0 0 0 4px var(--peek), var(--shadow);
+  }
+  50% {
+    box-shadow: 0 0 0 8px var(--peek), var(--shadow);
+  }
 }
 
 @keyframes lock-pulse {
@@ -483,151 +1290,45 @@ body {
   }
 }
 
-/* ---------- Winner banner ---------- */
-.winner-banner {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 16px 28px;
-  border: var(--border);
-  border-radius: 20px;
-  background: var(--peek);
-  box-shadow: var(--shadow);
-  text-align: center;
-  pointer-events: none;
-  z-index: 100;
-}
-
-.winner-banner__icon {
-  font-size: 3rem;
-  line-height: 1;
-}
-
-.winner-banner__name {
-  font-size: 1.4rem;
-  font-weight: 900;
-}
-
-.winner-banner__reason {
-  font-size: 0.9rem;
-  font-weight: 700;
-}
-
+/* The wobble is skipped; the lifted look, ring and check still show the selection. */
 @media (prefers-reduced-motion: reduce) {
-  .lock-chip--player,
-  .lock-chip--enemy {
+  .slot__body--wobble,
+  .slot__arrow--pop,
+  .slot-popover,
+  .undo-toast,
+  .slot--searching,
+  .lock-chip__icon,
+  .levels-sheet[open],
+  .nb-button--go-ready {
     animation: none;
   }
 
+  .undo-toast__timer {
+    animation: none;
+  }
+
+  .nb-button,
+  .belt--previewing .belt__item,
+  .drop-slot,
+  .trash-zone,
   .territory__side {
     transition: none;
   }
 }
 
-/* ---------- Directions (core v2) ---------- */
-.slot-actions__button--icon {
-  min-width: var(--touch);
-  width: var(--touch);
-  padding: 4px;
-}
 
-.slot-actions__directions {
-  display: flex;
-  gap: 8px;
-  margin-left: 6px;
-  padding-left: 14px;
-  border-left: 3px solid var(--ink);
-}
 
-.slot-actions__dir--on {
-  background: var(--peek);
-  border-width: 5px;
-}
 
-.facing-switch {
-  width: 84px;
-  height: var(--touch);
-  padding: 4px;
-  gap: 0;
-}
 
-.facing-switch__arrow {
-  font-size: 1.7rem;
-  font-weight: 900;
-  line-height: 1;
-}
 
-.facing-switch__label {
-  font-size: 0.65rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
 
-.facing-switch--turned {
-  background: var(--peek);
-}
 
-/* Peek patience stepper (Custom Sandbox) */
-.patience {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
 
-.patience__button {
-  width: var(--touch);
-  height: var(--touch);
-  padding: 0;
-  font-size: 1.6rem;
-  font-weight: 900;
-}
 
-.patience__value {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  min-width: 48px;
-  justify-content: center;
-  font-size: 1.1rem;
-}
 
-/* A Peek that missed keeps its slot: pulse the slot and show how many misses so far. */
-.slot--searching {
-  animation: slot-search 0.9s ease-in-out infinite;
-}
 
-.slot__search {
-  position: absolute;
-  bottom: 1px;
-  right: 1px;
-  padding: 0 2px;
-  border: 2px solid var(--ink);
-  border-radius: 8px;
-  background: var(--peek);
-  font-size: 0.6rem; /* small enough to leave the direction arrow visible */
-  font-weight: 900;
-  line-height: 1.2;
-  white-space: nowrap;
-}
 
-@keyframes slot-search {
-  0%,
-  100% {
-    outline-offset: 0;
-  }
-  50% {
-    outline-offset: 3px;
-  }
-}
 
-@media (prefers-reduced-motion: reduce) {
-  .slot--searching {
-    animation: none;
-  }
-}
+
+
+

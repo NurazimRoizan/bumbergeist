@@ -5,10 +5,11 @@ import { useGameStore } from '../store/useGameStore';
 import { Confetti } from './Confetti';
 import { Controls } from './Controls';
 import { Header } from './Header';
-import { StickerDock } from './StickerDock';
+import { UndoToast } from './UndoToast';
+import { Dock } from './Dock';
 import { WinnerBanner } from './WinnerBanner';
 
-/** Full-viewport layout: header 10% / arena 55% / bottom dock 35%. */
+/** Full-viewport layout: header on top, arena, and the dock (a bottom panel in portrait, a side panel in landscape). */
 export function AppLayout() {
   // Auto-pause when the tab is hidden; stop all ticking on unmount.
   useEffect(() => attachPlaybackLifecycle(useGameStore, document), []);
@@ -20,11 +21,15 @@ export function AppLayout() {
         <GameCanvas />
         <Confetti />
         <WinnerBanner />
+        <UndoToast />
       </main>
       <footer className="dock">
-        <StickerDock />
+        <div className="dock__scroll">
+          <Dock />
+        </div>
         <Controls />
       </footer>
     </div>
   );
 }
+

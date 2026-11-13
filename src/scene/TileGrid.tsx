@@ -1,7 +1,10 @@
 import { RoundedBox } from '@react-three/drei';
+import { animate } from 'animejs';
+import type { JSAnimation } from 'animejs';
 import { memo, useEffect, useRef } from 'react';
-import type { MeshStandardMaterial } from 'three';
+import type { Mesh, MeshStandardMaterial } from 'three';
 import { BONK_RANGE, torusDistance } from '../core';
+import { useEditorStore } from '../store/editorStore';
 import { useGameStore } from '../store/useGameStore';
 import { COLORS } from '../ui/tokens';
 import { cellToWorld } from './boardLayout';
@@ -9,6 +12,12 @@ import { cellToWorld } from './boardLayout';
 const TILE_SIZE = 0.94;
 const TILE_THICKNESS = 0.2;
 const INDICES = Array.from({ length: 64 }, (_, i) => i);
+/** A touch or click that moved more than this many pixels is a drag, not a tap. */
+const TAP_MAX_MOVE_PX = 10;
+const NO_ROOM_MESSAGE = 'Not enough room there!';
+
+const prefersReducedMotion = (): boolean =>
+  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
  * In the Custom Sandbox, before the first turn, the tiles within Bonk reach of the edit
@@ -30,6 +39,37 @@ const reachSource = (): { head: number; species: 'PLAYER' | 'ENEMY' } | null => 
  */
 function TileGridImpl() {
   const materials = useRef<(MeshStandardMaterial | null)[]>([]);
+  const tiles = useRef<(Mesh | null)[]>([]);
+  const running = useRef<JSAnimation[]>([]);
+
+  // Tap feedback is animated on the mesh itself (never through React props), so re-renders can't snap it back.
+  const feedback = (index: number, accepted: boolean): void => {
+    const mesh = tiles.current[index];
+    if (!mesh || prefersReducedMotion()) return;
+    if (accepted) {
+      running.current.push(animate(mesh.scale, { x: [1, 1.14, 1], z: [1, 1.14, 1], duration: 240, ease: 'outQuad' }));
+      return;
+    }
+    const baseX = cellToWorld(index)[0];
+    running.current.push(
+      animate(mesh.position, { x: [baseX, baseX - 0.09, baseX + 0.09, baseX - 0.05, baseX], duration: 260, ease: 'outQuad' }),
+    );
+  };
+
+  /** A tile tap in the sandbox: place the start cell, or explain why it did not fit. Elsewhere it is ignored. */
+  const onTileTap = (index: number): void => {
+    const store = useGameStore.getState();
+    const inSandbox = store.opponentId === 'CUSTOM' && store.sim.turnNumber === 0;
+    const placed = store.placeStart(index);
+    if (!inSandbox) return;
+    feedback(index, placed);
+    if (!placed) useEditorStore.getState().showNotice(NO_ROOM_MESSAGE);
+  };
+
+  useEffect(() => {
+    const animations = running.current;
+    return () => animations.forEach((a) => a.pause());
+  }, []);
 
   useEffect(() => {
     let lastKey = '';
@@ -61,9 +101,13 @@ function TileGridImpl() {
             smoothness={3}
             position={[x, -TILE_THICKNESS / 2, z]}
             receiveShadow
+            ref={(mesh: Mesh | null) => {
+              tiles.current[index] = mesh;
+            }}
             onClick={(event) => {
               event.stopPropagation();
-              useGameStore.getState().placeStart(index);
+              if (event.delta > TAP_MAX_MOVE_PX) return; // a drag, not a tap
+              onTileTap(index);
             }}
           >
             <meshStandardMaterial

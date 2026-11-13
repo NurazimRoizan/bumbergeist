@@ -10,7 +10,9 @@ import {
   entriesOfTypes,
   hasHammer,
   moveSticker,
-  needsRestartWarning,
+  insertAt,
+  moveToIndex,
+  nextLevelId,
   nextSlotIndex,
   parseBeltKey,
   removeAt,
@@ -74,15 +76,49 @@ describe('hasHammer', () => {
   });
 });
 
-describe('needsRestartWarning', () => {
-  it('warns only while a match is in progress', () => {
-    expect(needsRestartWarning('idle')).toBe(false);
-    expect(needsRestartWarning('playing')).toBe(true);
-    expect(needsRestartWarning('paused')).toBe(true);
-    expect(needsRestartWarning('finished')).toBe(false);
+// The restart warning was removed with the kid-friendly UI revamp (edits apply at once, with Undo).
+describe('insertAt', () => {
+  it('inserts in the middle, at the ends, and clamps out-of-range indexes', () => {
+    expect(insertAt(['a', 'b', 'c'], 1, 'x')).toEqual(['a', 'x', 'b', 'c']);
+    expect(insertAt(['a', 'b'], 0, 'x')).toEqual(['x', 'a', 'b']);
+    expect(insertAt(['a', 'b'], 2, 'x')).toEqual(['a', 'b', 'x']);
+    expect(insertAt(['a', 'b'], 99, 'x')).toEqual(['a', 'b', 'x']);
+    expect(insertAt(['a', 'b'], -3, 'x')).toEqual(['x', 'a', 'b']);
+  });
+
+  it('does not change the input', () => {
+    const items = ['a', 'b'];
+    insertAt(items, 1, 'x');
+    expect(items).toEqual(['a', 'b']);
   });
 });
 
+describe('moveToIndex', () => {
+  it('moves forward and backward so the item ends at the target index', () => {
+    expect(moveToIndex(['a', 'b', 'c', 'd'], 0, 2)).toEqual(['b', 'c', 'a', 'd']);
+    expect(moveToIndex(['a', 'b', 'c', 'd'], 3, 1)).toEqual(['a', 'd', 'b', 'c']);
+    expect(moveToIndex(['a', 'b', 'c'], 0, 2)).toEqual(['b', 'c', 'a']);
+  });
+
+  it('returns an unchanged copy for equal or invalid indexes', () => {
+    const items = ['a', 'b', 'c'];
+    expect(moveToIndex(items, 1, 1)).toEqual(items);
+    expect(moveToIndex(items, -1, 1)).toEqual(items);
+    expect(moveToIndex(items, 0, 3)).toEqual(items);
+    expect(moveToIndex(items, 0.5, 1)).toEqual(items);
+    expect(moveToIndex(items, 1, 1)).not.toBe(items);
+  });
+});
+
+describe('nextLevelId', () => {
+  it('walks L1 to L4 and then stops; the sandbox has no next level', () => {
+    expect(nextLevelId('L1')).toBe('L2');
+    expect(nextLevelId('L2')).toBe('L3');
+    expect(nextLevelId('L3')).toBe('L4');
+    expect(nextLevelId('L4')).toBeNull();
+    expect(nextLevelId('CUSTOM')).toBeNull();
+  });
+});
 describe('belt key', () => {
   it('writes directional stickers with their direction and the others without', () => {
     const belt: BeltEntry[] = [

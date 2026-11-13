@@ -1,7 +1,15 @@
-import { ArrowCounterClockwise, Lightning, Pause, Play, SkipForward } from '@phosphor-icons/react';
+import { ArrowCounterClockwise, Pause, PersonSimpleRun, PersonSimpleWalk, Play, Rabbit, SkipForward } from '@phosphor-icons/react';
 import type { ReactNode } from 'react';
 import { selectPlayback, selectSpeed } from '../store/selectors';
 import { useGameStore } from '../store/useGameStore';
+import type { Speed } from '../store/useGameStore';
+
+/** Walk, run, rabbit: the three speeds read at a glance without numbers. */
+const SPEED_ICON: Readonly<Record<Speed, ReactNode>> = {
+  1: <PersonSimpleWalk size={30} weight="bold" />,
+  2: <PersonSimpleRun size={30} weight="bold" />,
+  4: <Rabbit size={30} weight="bold" />,
+};
 
 interface ControlButtonProps {
   icon: ReactNode;
@@ -31,6 +39,10 @@ function ControlButton({ icon, label, ariaLabel, onClick, disabled = false, clas
   );
 }
 
+/**
+ * Playback controls. Play is the biggest and the closest to the thumb; Reset sits apart from it
+ * and looks quieter so it is not hit by accident.
+ */
 export function Controls() {
   const playback = useGameStore(selectPlayback);
   const speed = useGameStore(selectSpeed);
@@ -43,9 +55,9 @@ export function Controls() {
   const isFinished = playback === 'finished';
 
   return (
-    <div className="controls" role="group" aria-label="Playback controls">
+    <div className="controls" role="group" aria-label="Playback controls" data-keep-clear="">
       <ControlButton
-        className="nb-button--go"
+        className={`nb-button--go${playback === 'idle' ? ' nb-button--go-ready' : ''}`}
         icon={isPlaying ? <Pause size={36} weight="bold" /> : <Play size={36} weight="bold" />}
         label={isPlaying ? 'Pause' : 'Play'}
         ariaLabel={isPlaying ? 'Pause' : 'Play'}
@@ -53,20 +65,21 @@ export function Controls() {
         disabled={isFinished}
       />
       <ControlButton
-        icon={<SkipForward size={32} weight="bold" />}
+        icon={<SkipForward size={30} weight="bold" />}
         label="Step"
         ariaLabel="Step one action"
         onClick={step}
         disabled={isPlaying || isFinished}
       />
       <ControlButton
-        icon={<Lightning size={32} weight="bold" />}
-        label={`${speed}x`}
-        ariaLabel={`Change speed, currently ${speed}x`}
+        icon={SPEED_ICON[speed]}
+        label={`${speed}×`}
+        ariaLabel={`Change speed, currently ${speed} times`}
         onClick={cycleSpeed}
       />
       <ControlButton
-        icon={<ArrowCounterClockwise size={32} weight="bold" />}
+        className="nb-button--quiet"
+        icon={<ArrowCounterClockwise size={26} weight="bold" />}
         label="Reset"
         ariaLabel="Reset"
         onClick={reset}
@@ -74,3 +87,4 @@ export function Controls() {
     </div>
   );
 }
+
