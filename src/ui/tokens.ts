@@ -13,6 +13,9 @@ export const COLORS = {
   enemyBody: '#FF1744',
   peek: '#FFEA00',
   lock: '#FF0055',
+  /** Scene-only tints for tiles within Bonk reach of a Critter's head (sandbox placement aid). */
+  reachPlayer: '#BDF3FB',
+  reachEnemy: '#FFD0D0',
   /** Not in the original palette: the "giant green" Play button. */
   go: '#3DDC84',
 } as const;

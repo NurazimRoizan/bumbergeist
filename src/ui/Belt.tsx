@@ -7,6 +7,8 @@ import {
   selectBeltKeyOf,
   selectBeltLengthOf,
   selectNextSlotOf,
+  selectPatienceOf,
+  selectSearchMissesOf,
 } from '../store/selectors';
 import { useGameStore } from '../store/useGameStore';
 import { DIRECTION_ARROW, DIRECTION_WORD } from './directions';
@@ -16,11 +18,15 @@ const SELECTORS = {
     key: selectBeltKeyOf('PLAYER'),
     length: selectBeltLengthOf('PLAYER'),
     next: selectNextSlotOf('PLAYER'),
+    misses: selectSearchMissesOf('PLAYER'),
+    patience: selectPatienceOf('PLAYER'),
   },
   ENEMY: {
     key: selectBeltKeyOf('ENEMY'),
     length: selectBeltLengthOf('ENEMY'),
     next: selectNextSlotOf('ENEMY'),
+    misses: selectSearchMissesOf('ENEMY'),
+    patience: selectPatienceOf('ENEMY'),
   },
 } as const;
 
@@ -44,6 +50,8 @@ export function Belt({ species, selectedIndex, onSelect, locked, showSize, trail
   const beltKey = useGameStore(selectors.key);
   const length = useGameStore(selectors.length);
   const nextSlot = useGameStore(selectors.next);
+  const misses = useGameStore(selectors.misses);
+  const patience = useGameStore(selectors.patience);
   const slots = useMemo(() => buildSlots(parseBeltKey(beltKey)), [beltKey]);
 
   return (
@@ -64,12 +72,14 @@ export function Belt({ species, selectedIndex, onSelect, locked, showSize, trail
           }
           const sticker = getSticker(slot.type);
           const isSelected = i === selectedIndex;
+          // Searching: the belt is parked on this Peek because the last one missed.
+          const isSearching = isNext && misses > 0;
           return (
             <li key={slot.position} className="belt__item">
               <button
                 type="button"
-                className={`nb-button slot${isNext ? ' slot--next' : ''}${isSelected ? ' slot--selected' : ''}`}
-                aria-label={`Slot ${slot.position}: ${sticker.name}${slot.direction === null ? '' : `, facing ${DIRECTION_WORD[slot.direction]}`}.${isSelected ? ' Selected.' : ' Select to move or remove.'}${isNext ? ' Runs next.' : ''}`}
+                className={`nb-button slot${isNext ? ' slot--next' : ''}${isSearching ? ' slot--searching' : ''}${isSelected ? ' slot--selected' : ''}`}
+                aria-label={`Slot ${slot.position}: ${sticker.name}${slot.direction === null ? '' : `, facing ${DIRECTION_WORD[slot.direction]}`}.${isSelected ? ' Selected.' : ' Select to move or remove.'}${isNext ? ' Runs next.' : ''}${isSearching ? ` Searching: ${misses} of ${patience} misses so far.` : ''}`}
                 aria-pressed={isSelected}
                 disabled={locked}
                 onClick={() => onSelect(i)}
@@ -88,6 +98,12 @@ export function Belt({ species, selectedIndex, onSelect, locked, showSize, trail
                 {isNext && (
                   <span className="slot__next" aria-hidden="true">
                     ▼
+                  </span>
+                )}
+                {isSearching && !isSelected && (
+                  <span className="slot__search" aria-hidden="true">
+                    {'\u{1F50E}'}
+                    {misses}/{patience}
                   </span>
                 )}
                 {isSelected && (

@@ -15,7 +15,4 @@ export const DIRECTION_WORD: Readonly<Record<Direction, string>> = {
   LEFT: 'left',
 };
 
-export const FACING_ARROW: Readonly<Record<StartFacing, string>> = {
-  LEFT: DIRECTION_ARROW.LEFT,
-  DOWN: DIRECTION_ARROW.DOWN,
-};
+export const FACING_ARROW: Readonly<Record<StartFacing, string>> = DIRECTION_ARROW;

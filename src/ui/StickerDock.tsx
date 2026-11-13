@@ -23,6 +23,7 @@ import {
 import { useGameStore } from '../store/useGameStore';
 import { Belt } from './Belt';
 import { FacingSwitch } from './FacingSwitch';
+import { PatienceStepper } from './PatienceStepper';
 import { RestartWarning } from './RestartWarning';
 import { SlotActions } from './SlotActions';
 import { SpeciesSwitch } from './SpeciesSwitch';
@@ -34,7 +35,8 @@ const HAMMER_SELECTORS = { PLAYER: selectHasHammerOf('PLAYER'), ENEMY: selectHas
 /** A full replacement belt (plus which slot to keep selected once it is applied), or a start-facing change. */
 type PendingEdit =
   | { kind: 'BELT'; nextTypes: BeltEntry[]; keepSelected: number | null }
-  | { kind: 'FACING'; facing: StartFacing };
+  | { kind: 'FACING'; facing: StartFacing }
+  | { kind: 'PATIENCE'; misses: number };
 
 interface Selection {
   index: number;
@@ -55,18 +57,19 @@ export function StickerDock() {
   const matchId = useGameStore(selectMatchId);
   const setSpeciesBelt = useGameStore((s) => s.setSpeciesBelt);
   const setFacing = useGameStore((s) => s.setFacing);
+  const setPatience = useGameStore((s) => s.setPatience);
   const pause = useGameStore((s) => s.pause);
   const play = useGameStore((s) => s.play);
 
-  const [editTarget, setEditTarget] = useState<SpeciesId>('PLAYER');
+  const editTarget = useGameStore((s) => s.editTarget);
+  const setEditTarget = useGameStore((s) => s.setEditTarget);
   const [selected, setSelected] = useState<Selection | null>(null);
   const [pending, setPending] = useState<PendingEdit | null>(null);
   const [wasPlaying, setWasPlaying] = useState(false);
   const [captionType, setCaptionType] = useState<StickerType | null>(null);
 
   const isCustom = opponentId === 'CUSTOM';
-  // Presets can't be edited: leaving Custom Sandbox returns the editor to the Player.
-  if (!isCustom && editTarget !== 'PLAYER') setEditTarget('PLAYER');
+  // Presets can't be edited: the store keeps the edit target on the Player outside the sandbox.
   const target: SpeciesId = isCustom ? editTarget : 'PLAYER';
 
   const beltKey = useGameStore(KEY_SELECTORS[target]);
@@ -92,6 +95,11 @@ export function StickerDock() {
   if (pending !== null && !needsRestartWarning(playback)) setPending(null);
 
   const applyEdit = (edit: PendingEdit): void => {
+    if (edit.kind === 'PATIENCE') {
+      setPatience(target, edit.misses);
+      setSelected(null);
+      return;
+    }
     if (edit.kind === 'FACING') {
       setFacing(target, edit.facing);
       setSelected(null);
@@ -142,7 +150,10 @@ export function StickerDock() {
   };
 
   const confirming = pending !== null;
-  const caption = captionType === null ? '' : getSticker(captionType).tooltip;
+  const matchFresh = useGameStore((s) => s.sim.turnNumber === 0);
+  // In the sandbox, before the first turn, an idle caption explains the tile tap.
+  const startHint = isCustom && matchFresh ? `Tap a tile to set where ${target === 'PLAYER' ? 'Blue Blobs' : 'Orange Spikes'} start!` : '';
+  const caption = captionType === null ? startHint : getSticker(captionType).tooltip;
   const targetName = target === 'PLAYER' ? 'Blue Blobs' : 'Orange Spikes';
 
   return (
@@ -163,11 +174,20 @@ export function StickerDock() {
         trailing={
           <>
             {isCustom && <SpeciesSwitch target={target} onChange={setEditTarget} disabled={confirming} />}
-            <FacingSwitch
-              species={target}
-              disabled={confirming}
-              onChange={(facing) => requestEdit({ kind: 'FACING', facing })}
-            />
+            {isCustom && (
+              <PatienceStepper
+                species={target}
+                disabled={confirming}
+                onChange={(misses) => requestEdit({ kind: 'PATIENCE', misses })}
+              />
+            )}
+            {isCustom && (
+              <FacingSwitch
+                species={target}
+                disabled={confirming}
+                onChange={(facing) => requestEdit({ kind: 'FACING', facing })}
+              />
+            )}
           </>
         }
       />

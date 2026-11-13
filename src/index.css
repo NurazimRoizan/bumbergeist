@@ -296,7 +296,7 @@ body {
 }
 
 .sticker-button {
-  width: 88px;
+  width: 80px; /* eight stickers fit one row at 1024px */
   height: var(--touch);
   padding: 4px 2px;
   gap: 0;
@@ -569,6 +569,65 @@ body {
   letter-spacing: 0.04em;
 }
 
-.facing-switch--down {
+.facing-switch--turned {
   background: var(--peek);
+}
+
+/* Peek patience stepper (Custom Sandbox) */
+.patience {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.patience__button {
+  width: var(--touch);
+  height: var(--touch);
+  padding: 0;
+  font-size: 1.6rem;
+  font-weight: 900;
+}
+
+.patience__value {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 48px;
+  justify-content: center;
+  font-size: 1.1rem;
+}
+
+/* A Peek that missed keeps its slot: pulse the slot and show how many misses so far. */
+.slot--searching {
+  animation: slot-search 0.9s ease-in-out infinite;
+}
+
+.slot__search {
+  position: absolute;
+  bottom: 1px;
+  right: 1px;
+  padding: 0 2px;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  background: var(--peek);
+  font-size: 0.6rem; /* small enough to leave the direction arrow visible */
+  font-weight: 900;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+@keyframes slot-search {
+  0%,
+  100% {
+    outline-offset: 0;
+  }
+  50% {
+    outline-offset: 3px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slot--searching {
+    animation: none;
+  }
 }
