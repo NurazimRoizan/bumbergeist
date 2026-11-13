@@ -13,12 +13,17 @@ const LABEL_BASE_Y = 0.95;
 const LABEL_RISE = 0.45;
 const RING_Y = 0.06;
 const GHOST_Y = 0.15;
+const HAMMER_START_Y = 1.0;
+const HAMMER_PEAK_Y = 1.9;
+const HAMMER_LAND_Y = 0.6;
+const HAMMER_SIZE = 0.9;
 
 /** The pooled, always-mounted objects effects borrow. All start hidden. */
 export interface OverlayObjects {
   ring: Mesh<RingGeometry, MeshBasicMaterial>;
   ghosts: readonly Mesh<BoxGeometry, MeshStandardMaterial>[];
   labels: Readonly<Record<OverlayLabel, Sprite>>;
+  hammer: Sprite;
 }
 
 export interface EffectRunner {
@@ -65,6 +70,7 @@ export const createEffectRunner = (
     overlay.ring.visible = false;
     for (const ghost of overlay.ghosts) ghost.visible = false;
     for (const sprite of Object.values(overlay.labels)) sprite.visible = false;
+    overlay.hammer.visible = false;
   };
 
   const settleAll = (): void => {
@@ -108,12 +114,20 @@ export const createEffectRunner = (
     sprite.scale.set(0.001, 0.001, 1);
     sprite.material.opacity = 1;
     sprite.visible = true;
+    const delay = cue.delay ?? 0;
     track(
-      animate(sprite.scale, { x: [0.001, width], y: [0.001, LABEL_HEIGHT], duration: cue.duration * 0.5, ease: 'outBack' }),
+      animate(sprite.scale, {
+        x: [0.001, width],
+        y: [0.001, LABEL_HEIGHT],
+        delay,
+        duration: cue.duration * 0.5,
+        ease: 'outBack',
+      }),
     );
     track(
       animate(sprite.position, {
         y: [LABEL_BASE_Y, LABEL_BASE_Y + LABEL_RISE],
+        delay,
         duration: cue.duration,
         ease: 'outQuad',
       }),
@@ -121,7 +135,7 @@ export const createEffectRunner = (
     track(
       animate(sprite.material, {
         opacity: [1, 0],
-        delay: cue.duration * 0.6,
+        delay: delay + cue.duration * 0.6,
         duration: cue.duration * 0.4,
         ease: 'linear',
         onComplete: hideWhenDone(sprite),
@@ -154,12 +168,22 @@ export const createEffectRunner = (
       ghost.material.color.set(GHOST_COLORS[cue.species]);
       ghost.material.opacity = 1;
       ghost.visible = true;
+      // The ghost stands in for the target until the hammer lands (delay), then pops away.
+      const delay = cue.delay ?? 0;
       track(
-        animate(ghost.scale, { x: [1, 1.5], y: [1, 1.5], z: [1, 1.5], duration: cue.duration, ease: 'outQuad' }),
+        animate(ghost.scale, {
+          x: [1, 1.5],
+          y: [1, 1.5],
+          z: [1, 1.5],
+          delay,
+          duration: cue.duration,
+          ease: 'outQuad',
+        }),
       );
       track(
         animate(ghost.material, {
           opacity: [1, 0],
+          delay,
           duration: cue.duration,
           ease: 'inQuad',
           onComplete: hideWhenDone(ghost),
@@ -241,12 +265,53 @@ export const createEffectRunner = (
       }),
     );
   };
+  const playHammer = (cue: Extract<Cue, { kind: 'HAMMER_FLY' }>): void => {
+    const { hammer } = overlay;
+    const [fx, , fz] = cellToWorld(cue.from);
+    const [tx, , tz] = cellToWorld(cue.to);
+    // A hit lands on the target tile; a miss falls short of it (the reach ran out).
+    const reach = cue.hit ? 1 : 0.55;
+    const x = fx + (tx - fx) * reach;
+    const z = fz + (tz - fz) * reach;
+    hammer.position.set(fx, HAMMER_START_Y, fz);
+    hammer.scale.set(HAMMER_SIZE, HAMMER_SIZE, 1);
+    hammer.material.opacity = 1;
+    hammer.material.rotation = 0;
+    hammer.visible = true;
+    track(animate(hammer.position, { x: [fx, x], z: [fz, z], duration: cue.duration, ease: 'inOutQuad' }));
+    track(
+      animate(hammer.position, {
+        y: [{ to: HAMMER_PEAK_Y }, { to: cue.hit ? HAMMER_LAND_Y : 0.3 }],
+        duration: cue.duration,
+        ease: 'inOutSine',
+      }),
+    );
+    track(
+      animate(hammer.material, {
+        rotation: [0, cue.hit ? -Math.PI * 1.5 : Math.PI * 0.6],
+        duration: cue.duration,
+        ease: 'inQuad',
+      }),
+    );
+    track(
+      animate(hammer.material, {
+        opacity: [1, cue.hit ? 1 : 0],
+        delay: cue.duration * 0.7,
+        duration: cue.duration * 0.3,
+        ease: 'linear',
+        onComplete: hideWhenDone(hammer),
+      }),
+    );
+  };
+
   const playCue = (cue: Cue): void => {
     switch (cue.kind) {
       case 'RING':
         return playRing(cue);
       case 'LABEL':
         return playLabel(cue);
+      case 'HAMMER_FLY':
+        return playHammer(cue);
       case 'POP_IN':
         return playPopIn(cue);
       case 'POP_OUT':

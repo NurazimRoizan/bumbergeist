@@ -105,6 +105,9 @@ const drawLabel = (label: OverlayLabel): CanvasTexture => {
   if (label === 'BONK') {
     drawPill(ctx, COLORS.peek);
     drawText(ctx, 'BONK!', COLORS.ink, '900 62px system-ui, sans-serif');
+  } else if (label === 'TOO_FAR') {
+    drawPill(ctx, '#ffffff');
+    drawText(ctx, 'TOO FAR', COLORS.ink, '900 46px system-ui, sans-serif');
   } else if (label === 'MISS') {
     drawPill(ctx, '#ffffff');
     drawText(ctx, '?', COLORS.ink, '900 92px system-ui, sans-serif');
@@ -124,6 +127,25 @@ const drawLabel = (label: OverlayLabel): CanvasTexture => {
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
   return texture;
+};
+
+let hammerTexture: CanvasTexture | null = null;
+
+/** The flying hammer: the hammer emoji drawn on a transparent canvas (placeholder art). */
+export const getHammerTexture = (): CanvasTexture => {
+  if (hammerTexture) return hammerTexture;
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('2D canvas is not available');
+  ctx.font = '96px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('\u{1F528}', 64, 70);
+  hammerTexture = new CanvasTexture(canvas);
+  hammerTexture.colorSpace = SRGBColorSpace;
+  return hammerTexture;
 };
 
 /** Art for the short-lived effect sprites (BONK!, ?, floating Zzz, shell, lock lost). */

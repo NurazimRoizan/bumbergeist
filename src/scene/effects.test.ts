@@ -23,7 +23,8 @@ const withActorAsleep = (state: SimulationState, id: string): SimulationState =>
 const EFFECTS: VisualEffect[] = [
   { type: 'PEEK_PING', critterId: 'P-0', species: 'PLAYER', cell: 10, hit: false, targetCritterId: null, direction: 'RIGHT', stoleLock: false, comboStep: 0 },
   { type: 'HAMMER_SMASH', critterId: 'P-0', targetCritterId: 'E-0', cells: [49, 50, 51] },
-  { type: 'BONK_FIZZLE', critterId: 'P-0' },
+  { type: 'BONK_FIZZLE', critterId: 'P-0', reason: 'NO_LOCK', targetCell: null },
+  { type: 'BONK_FIZZLE', critterId: 'P-0', reason: 'OUT_OF_RANGE', targetCell: 49 },
   { type: 'EGG_HATCH', critterId: 'P-0', babyCritterId: 'P-1', cells: [12, 13, 14], direction: 'RIGHT' },
   { type: 'CLONE_CRAMPED', critterId: 'P-0' },
   { type: 'SHELL_UP', critterId: 'P-0' },
@@ -55,7 +56,9 @@ describe('planEffect', () => {
       expect(plan.cues.length).toBeGreaterThan(0);
       for (const cue of plan.cues) {
         expect(cue.duration).toBeGreaterThan(0);
-        expect(cue.duration).toBeLessThanOrEqual(MAX_TICK_FRACTION * tickMs + 1e-9);
+        // A delayed cue (the smash after the hammer lands) must still end inside the capped tick.
+        const delay = 'delay' in cue ? (cue.delay ?? 0) : 0;
+        expect(delay + cue.duration).toBeLessThanOrEqual(MAX_TICK_FRACTION * tickMs + 1e-9);
       }
     }
   });
@@ -87,14 +90,31 @@ describe('planEffect', () => {
     expect(stolen.some((c) => c.kind === 'LABEL' && c.label === 'LOCK_LOST' && c.cell === head)).toBe(true);
   });
 
-  it('shows BONK! plus a pop-out of every smashed cell', () => {
+  it('shows BONK! plus a pop-out of every smashed cell, after the hammer has flown to the nearest one', () => {
     const cues = planEffect(EFFECTS[1] as VisualEffect, state, null, 600).cues;
-    expect(cues.some((c) => c.kind === 'LABEL' && c.label === 'BONK' && c.cell === 49)).toBe(true);
+    const fly = cues.find((c) => c.kind === 'HAMMER_FLY');
+    // Player head is 8; of the smashed cells 49, 50, 51 the nearest is 49.
+    expect(fly).toMatchObject({ kind: 'HAMMER_FLY', from: 8, to: 49, hit: true });
+    const bonk = cues.find((c) => c.kind === 'LABEL' && c.label === 'BONK');
+    expect(bonk).toMatchObject({ cell: 49 });
+    expect(bonk && 'delay' in bonk ? bonk.delay : 0).toBe(fly?.duration);
     expect(cues.some((c) => c.kind === 'POP_OUT' && c.cells.length === 3 && c.species === 'ENEMY')).toBe(true);
   });
 
+  it('an out-of-range Bonk throws the hammer short and tags TOO FAR over the attacker (no wobble)', () => {
+    const cues = planEffect(
+      { type: 'BONK_FIZZLE', critterId: 'P-0', reason: 'OUT_OF_RANGE', targetCell: 49 },
+      state,
+      null,
+      600,
+    ).cues;
+    expect(cues.find((c) => c.kind === 'HAMMER_FLY')).toMatchObject({ from: 8, to: 49, hit: false });
+    expect(cues.find((c) => c.kind === 'LABEL' && c.label === 'TOO_FAR')).toMatchObject({ cell: 8 });
+    expect(cues.some((c) => c.kind === 'WOBBLE')).toBe(false);
+  });
+
   it('shows Zzz over an actor that ended its turn asleep, but not over a shielded one', () => {
-    const asleep = planEffect({ type: 'BONK_FIZZLE', critterId: 'P-0' }, state, null, 600).cues;
+    const asleep = planEffect({ type: 'BONK_FIZZLE', critterId: 'P-0', reason: 'NO_LOCK', targetCell: null }, state, null, 600).cues;
     expect(asleep.some((c) => c.kind === 'LABEL' && c.label === 'ZZZ')).toBe(true);
 
     const shielded = structuredClone(state);

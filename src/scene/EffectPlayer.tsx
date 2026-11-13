@@ -4,14 +4,14 @@ import type { BoxGeometry, Mesh, MeshBasicMaterial, MeshStandardMaterial, RingGe
 import type { SimulationState } from '../core';
 import { TICK_MS, useGameStore } from '../store/useGameStore';
 import { COLORS } from '../ui/tokens';
-import { getLabelTexture } from './badgeTextures';
+import { getHammerTexture, getLabelTexture } from './badgeTextures';
 import { createEffectRunner } from './effectRunner';
 import type { OverlayObjects } from './effectRunner';
 import { planEffect } from './effects';
 import type { OverlayLabel } from './effects';
 import { useSceneRegistry } from './sceneRegistry';
 
-const LABELS: readonly OverlayLabel[] = ['BONK', 'MISS', 'ZZZ', 'SHELL', 'LOCK_LOST'];
+const LABELS: readonly OverlayLabel[] = ['BONK', 'MISS', 'ZZZ', 'SHELL', 'LOCK_LOST', 'TOO_FAR'];
 /** A Critter has at most 6 cells, so six ghosts cover any smash. */
 const GHOST_COUNT = 6;
 const GHOST_INDICES = Array.from({ length: GHOST_COUNT }, (_, i) => i);
@@ -27,6 +27,8 @@ export function EffectPlayer() {
   const ringRef = useRef<Mesh<RingGeometry, MeshBasicMaterial>>(null);
   const ghostRefs = useRef<(Mesh<BoxGeometry, MeshStandardMaterial> | null)[]>([]);
   const labelRefs = useRef<Partial<Record<OverlayLabel, Sprite | null>>>({});
+  const hammerRef = useRef<Sprite>(null);
+  const hammerTexture = useMemo(() => getHammerTexture(), []);
   const textures = useMemo(
     () => LABELS.map((label) => [label, getLabelTexture(label)] as const),
     [],
@@ -35,13 +37,15 @@ export function EffectPlayer() {
   useEffect(() => {
     const ring = ringRef.current;
     const ghosts = ghostRefs.current.filter((g): g is Mesh<BoxGeometry, MeshStandardMaterial> => g !== null);
-    const [bonk, miss, zzz, shell, lockLost] = LABELS.map((label) => labelRefs.current[label] ?? null);
-    if (!registry || !ring || !bonk || !miss || !zzz || !shell || !lockLost) return;
+    const [bonk, miss, zzz, shell, lockLost, tooFar] = LABELS.map((label) => labelRefs.current[label] ?? null);
+    const hammer = hammerRef.current;
+    if (!registry || !ring || !hammer || !bonk || !miss || !zzz || !shell || !lockLost || !tooFar) return;
 
     const overlay: OverlayObjects = {
       ring,
       ghosts,
-      labels: { BONK: bonk, MISS: miss, ZZZ: zzz, SHELL: shell, LOCK_LOST: lockLost },
+      labels: { BONK: bonk, MISS: miss, ZZZ: zzz, SHELL: shell, LOCK_LOST: lockLost, TOO_FAR: tooFar },
+      hammer,
     };
     const runner = createEffectRunner(registry.segments, overlay);
 
@@ -94,6 +98,10 @@ export function EffectPlayer() {
           <meshStandardMaterial color={COLORS.enemy} transparent />
         </mesh>
       ))}
+
+      <sprite ref={hammerRef} visible={false} renderOrder={12}>
+        <spriteMaterial map={hammerTexture} transparent depthTest={false} />
+      </sprite>
 
       {textures.map(([label, texture]) => (
         <sprite

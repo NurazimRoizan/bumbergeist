@@ -1,11 +1,11 @@
-import { opponentOf } from '../core';
+import { nearestCell, opponentOf } from '../core';
 import type { Direction, SimulationState, SpeciesId, VisualEffect } from '../core';
 
 /** Every animation must finish within this share of the tick interval (Requirement 7.9). */
 export const MAX_TICK_FRACTION = 0.8;
 
 /** Floating sprites the effect player can show. */
-export type OverlayLabel = 'BONK' | 'MISS' | 'ZZZ' | 'SHELL' | 'LOCK_LOST';
+export type OverlayLabel = 'BONK' | 'MISS' | 'ZZZ' | 'SHELL' | 'LOCK_LOST' | 'TOO_FAR';
 
 /** Natural durations in ms at 1x speed; each is capped per tick by `capDuration`. */
 export const BASE_DURATION_MS = {
@@ -17,6 +17,7 @@ export const BASE_DURATION_MS = {
   shake: 360,
   bump: 300,
   slide: 380,
+  hammer: 260,
 } as const;
 
 export const capDuration = (baseMs: number, tickMs: number): number =>
@@ -25,9 +26,11 @@ export const capDuration = (baseMs: number, tickMs: number): number =>
 /** One thing to show. Cues in a plan all start together. */
 export type Cue =
   | { kind: 'RING'; cell: number; duration: number }
-  | { kind: 'LABEL'; label: OverlayLabel; cell: number; duration: number }
+  | { kind: 'LABEL'; label: OverlayLabel; cell: number; duration: number; delay?: number }
+  /** The hammer sails from the attacker's head to the target; a miss falls short and drops. */
+  | { kind: 'HAMMER_FLY'; from: number; to: number; hit: boolean; duration: number }
   | { kind: 'POP_IN'; cells: readonly number[]; duration: number }
-  | { kind: 'POP_OUT'; cells: readonly number[]; species: SpeciesId; duration: number }
+  | { kind: 'POP_OUT'; cells: readonly number[]; species: SpeciesId; duration: number; delay?: number }
   | { kind: 'WOBBLE'; cell: number; duration: number }
   | { kind: 'SHAKE'; cells: readonly number[]; duration: number }
   | { kind: 'BUMP'; cell: number; duration: number }
@@ -63,6 +66,11 @@ export const planEffect = (
   tickMs: number,
 ): EffectPlan => {
   const d = (base: number): number => capDuration(base, tickMs);
+  /** The hammer's flight takes at most 40% of the capped tick, so the smash after it always fits. */
+  const flight = Math.min(d(BASE_DURATION_MS.hammer), 0.4 * MAX_TICK_FRACTION * tickMs);
+  /** A duration that starts after delay ms and still ends inside the capped tick. */
+  const after = (base: number, delay: number): number =>
+    Math.max(1, Math.min(base, MAX_TICK_FRACTION * tickMs - delay));
   const cues: Cue[] = [];
 
   const headOf = (critterId: string): number | null => {
@@ -106,13 +114,20 @@ export const planEffect = (
     }
 
     case 'HAMMER_SMASH': {
+      // The hammer flies first; the smash lands when it arrives. Everything fits in the capped tick.
+      const head = headOf(effect.critterId);
+      const landing = head === null ? null : nearestCell(head, effect.cells);
+      const fly = landing === null ? 0 : flight;
+      if (head !== null && landing !== null) {
+        cues.push({ kind: 'HAMMER_FLY', from: head, to: landing, hit: true, duration: fly });
+      }
       const first = effect.cells[0];
       if (first !== undefined) {
-        cues.push({ kind: 'LABEL', label: 'BONK', cell: first, duration: d(BASE_DURATION_MS.label) });
+        cues.push({ kind: 'LABEL', label: 'BONK', cell: first, delay: fly, duration: after(BASE_DURATION_MS.label, fly) });
       }
       const species = state.critters[effect.targetCritterId]?.species;
       if (species !== undefined) {
-        cues.push({ kind: 'POP_OUT', cells: effect.cells, species, duration: d(BASE_DURATION_MS.ghost) });
+        cues.push({ kind: 'POP_OUT', cells: effect.cells, species, delay: fly, duration: after(BASE_DURATION_MS.ghost, fly) });
       }
       addSleepCue(effect.critterId);
       break;
@@ -120,7 +135,14 @@ export const planEffect = (
 
     case 'BONK_FIZZLE': {
       const head = headOf(effect.critterId);
-      if (head !== null) cues.push({ kind: 'WOBBLE', cell: head, duration: d(BASE_DURATION_MS.wobble) });
+      if (effect.reason === 'OUT_OF_RANGE' && head !== null && effect.targetCell !== null) {
+        // Too far: the hammer falls short, then a TOO FAR tag shows over the attacker.
+        const fly = flight;
+        cues.push({ kind: 'HAMMER_FLY', from: head, to: effect.targetCell, hit: false, duration: fly });
+        cues.push({ kind: 'LABEL', label: 'TOO_FAR', cell: head, delay: fly, duration: after(BASE_DURATION_MS.label, fly) });
+      } else if (head !== null) {
+        cues.push({ kind: 'WOBBLE', cell: head, duration: d(BASE_DURATION_MS.wobble) });
+      }
       addSleepCue(effect.critterId);
       break;
     }
