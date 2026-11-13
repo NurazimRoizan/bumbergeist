@@ -1,11 +1,18 @@
 import { advanceCursor, DIRECTIONS, stepCell } from '../address';
-import { opponentOf } from '../state';
+import { DEFAULT_PEEK_PATIENCE, opponentOf } from '../state';
 import type { Critter, Direction, SimulationState } from '../types';
 import type { RuleFn, RuleOutcome } from './types';
 
 export const MAX_COMBO_STEPS = 6;
 export const HOP_OFFSET = 2;
 export const FAR_OFFSET = 5;
+/**
+ * A missed Peek repeats (the belt rewinds to it) only while the Critter is still searching:
+ * nothing spotted yet and fewer than species.maxPeekMisses misses in a row (8 unless the
+ * Custom Sandbox changed it). After that the belt moves on, so a belt can walk (Chase Hop)
+ * or hatch instead of searching forever.
+ */
+export const MAX_PEEK_MISSES = DEFAULT_PEEK_PATIENCE;
 
 /**
  * PEEK_SPIN: the first enemy among the four tiles touching the head, checked in the
@@ -39,10 +46,19 @@ const probe = (
   const hit = target !== undefined && target.status !== 'SHIELDED' && target.status !== 'DEAD';
 
   if (!hit) {
-    // A missed Peek keeps its belt slot: step.ts already advanced pc, so rewind it.
-    // The Critter searches again next turn instead of running the next sticker blind.
-    const beltLength = state.species[critter.species].belt.length;
-    critter.pc = (critter.pc + beltLength - 1) % beltLength;
+    // A missed Peek keeps its belt slot while the Critter is still searching: step.ts already
+    // advanced pc, so rewind it. It gives up (moves on) once an enemy is spotted or after
+    // MAX_PEEK_MISSES misses in a row.
+    critter.missStreak += 1;
+    const lockId = state.species[critter.species].lockedTargetCritterId;
+    const lockedTarget = lockId === null ? undefined : state.critters[lockId];
+    const holdsLock = lockedTarget !== undefined && lockedTarget.status !== 'DEAD';
+    if (!holdsLock && critter.missStreak < state.species[critter.species].maxPeekMisses) {
+      const beltLength = state.species[critter.species].belt.length;
+      critter.pc = (critter.pc + beltLength - 1) % beltLength;
+    } else {
+      critter.missStreak = 0;
+    }
     return {
       turnEnds: true,
       effect: {
@@ -59,6 +75,7 @@ const probe = (
     };
   }
 
+  critter.missStreak = 0;
   const mine = state.species[critter.species];
   const theirs = state.species[opponentOf(critter.species)];
   mine.lockedTargetCritterId = target.id;

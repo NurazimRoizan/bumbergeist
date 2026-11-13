@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { torusDistance } from './address';
 import {
   assertInvariants,
   cloneState,
@@ -36,7 +37,7 @@ describe('createInitialState', () => {
     const p = s.critters['P-0'];
     const e = s.critters['E-0'];
     expect(p?.bodyCells).toEqual([8, 9, 10]);
-    expect(e?.bodyCells).toEqual([49, 50, 51, 52]);
+    expect(e?.bodyCells).toEqual([41, 42, 43, 44]);
     for (const c of [p, e]) {
       expect(c?.pc).toBe(0);
       expect(c?.status).toBe('SLEEPING');
@@ -48,7 +49,7 @@ describe('createInitialState', () => {
     const s = must(createInitialState(beltOf(2), beltOf(2)));
     expect(s.board[8]).toMatchObject({ occupantCritterId: 'P-0', occupantSpecies: 'PLAYER', isHead: true });
     expect(s.board[9]).toMatchObject({ occupantCritterId: 'P-0', isHead: false });
-    expect(s.board[49]).toMatchObject({ occupantCritterId: 'E-0', occupantSpecies: 'ENEMY', isHead: true });
+    expect(s.board[41]).toMatchObject({ occupantCritterId: 'E-0', occupantSpecies: 'ENEMY', isHead: true });
     expect(s.board[10]?.occupantCritterId).toBeNull();
   });
 
@@ -210,16 +211,23 @@ describe('assertInvariants', () => {
 });
 
 describe('spawn layouts and start facing (v2)', () => {
-  const FACINGS = ['LEFT', 'DOWN'] as const;
+  const FACINGS = ['LEFT', 'RIGHT', 'UP', 'DOWN'] as const;
 
-  it('LEFT equals the v1 layout: Player head 8, Enemy head 49, bodies to the right', () => {
+  it('LEFT: Player head 8 (row 1), Enemy head 41 (row 5), bodies to the right', () => {
     expect(spawnBody('PLAYER', 'LEFT', 3)).toEqual([8, 9, 10]);
-    expect(spawnBody('ENEMY', 'LEFT', 3)).toEqual([49, 50, 51]);
+    expect(spawnBody('ENEMY', 'LEFT', 3)).toEqual([41, 42, 43]);
   });
 
   it('DOWN is a vertical line, head at the bottom, body above it', () => {
     expect(spawnBody('PLAYER', 'DOWN', 3)).toEqual([16, 8, 0]); // column 0, rows 2..0
     expect(spawnBody('ENEMY', 'DOWN', 3)).toEqual([39, 31, 23]); // column 7, rows 4..2
+  });
+
+  it('RIGHT mirrors LEFT (head at the right end) and UP mirrors DOWN (head at the top)', () => {
+    expect(spawnBody('PLAYER', 'RIGHT', 3)).toEqual([10, 9, 8]);
+    expect(spawnBody('ENEMY', 'RIGHT', 3)).toEqual([43, 42, 41]);
+    expect(spawnBody('PLAYER', 'UP', 3)).toEqual([0, 8, 16]);
+    expect(spawnBody('ENEMY', 'UP', 3)).toEqual([23, 31, 39]);
   });
 
   it('never overlaps and never wraps an edge at spawn, for every length and facing pair', () => {
@@ -277,5 +285,75 @@ describe('spawn layouts and start facing (v2)', () => {
     const copy = cloneState(s);
     expect(copy.startFacing).toEqual(s.startFacing);
     expect(copy.startFacing).not.toBe(s.startFacing);
+  });
+});
+
+describe('custom start cells (sandbox)', () => {
+  it('the head is the chosen cell and the body trails opposite to the facing, wrapping on the torus', () => {
+    expect(spawnBody('PLAYER', 'LEFT', 3, 27)).toEqual([27, 28, 29]);
+    expect(spawnBody('PLAYER', 'RIGHT', 3, 27)).toEqual([27, 26, 25]);
+    expect(spawnBody('PLAYER', 'UP', 3, 27)).toEqual([27, 35, 43]);
+    expect(spawnBody('PLAYER', 'DOWN', 3, 27)).toEqual([27, 19, 11]);
+    expect(spawnBody('ENEMY', 'LEFT', 3, 7)).toEqual([7, 0, 1]); // wraps within the row
+    expect(spawnBody('ENEMY', 'DOWN', 3, 8)).toEqual([8, 0, 56]); // wraps within the column
+  });
+
+  it('builds a valid state, remembers the head and keeps the cursor on it', () => {
+    const s = must(
+      createInitialState(beltOf(3), beltOf(2), undefined, { PLAYER: 'LEFT', ENEMY: 'LEFT' }, { PLAYER: 27, ENEMY: null }),
+    );
+    expect(findInvariantViolations(s)).toEqual([]);
+    expect(s.startHead).toEqual({ PLAYER: 27, ENEMY: null });
+    expect(s.critters['P-0']!.probeCursor).toBe(27);
+    expect(s.critters['E-0']!.bodyCells).toEqual([41, 42]); // default layout
+  });
+
+  it('rejects overlapping bodies and out-of-range heads with typed errors', () => {
+    const overlap = createInitialState(beltOf(3), beltOf(2), undefined, undefined, { PLAYER: 41, ENEMY: null });
+    expect(overlap).toEqual({ ok: false, error: { code: 'SPAWN_OVERLAP' } });
+    const bad = createInitialState(beltOf(3), beltOf(2), undefined, undefined, { PLAYER: 64, ENEMY: null });
+    expect(bad).toEqual({ ok: false, error: { code: 'SPAWN_BAD_HEAD', species: 'PLAYER' } });
+  });
+
+  it('resetMatch keeps the heads; setBelt falls back to the default layout when a longer body would overlap', () => {
+    const s = must(createInitialState(beltOf(2), beltOf(2), undefined, undefined, { PLAYER: 40, ENEMY: 42 }));
+    expect(resetMatch(s).startHead).toEqual({ PLAYER: 40, ENEMY: 42 });
+    const grown = must(setBelt(s, 'PLAYER', beltOf(3))); // 40, 41, 42 would hit the Enemy head
+    expect(grown.startHead).toEqual({ PLAYER: null, ENEMY: null });
+    expect(findInvariantViolations(grown)).toEqual([]);
+  });
+});
+
+describe('fair opening (Bonk reach is 3)', () => {
+  it('in the default LEFT layout neither side is within Bonk reach of the other, for every belt length', () => {
+    for (let pl = 2; pl <= 6; pl++) {
+      for (let el = 2; el <= 6; el++) {
+        const s = must(createInitialState(beltOf(pl), beltOf(el)));
+        const p = s.critters['P-0']!.bodyCells;
+        const e = s.critters['E-0']!.bodyCells;
+        const reach = (head: number, tiles: number[]): number => Math.min(...tiles.map((t) => torusDistance(head, t)));
+        expect(reach(p[0]!, e)).toBeGreaterThan(3);
+        expect(reach(e[0]!, p)).toBeGreaterThan(3);
+      }
+    }
+  });
+});
+
+describe('Peek patience setting', () => {
+  it('defaults to 8 per species and is kept by reset and setBelt', () => {
+    const s = must(createInitialState(beltOf(3), beltOf(2)));
+    expect([s.species.PLAYER.maxPeekMisses, s.species.ENEMY.maxPeekMisses]).toEqual([8, 8]);
+
+    const custom = must(
+      createInitialState(beltOf(3), beltOf(2), undefined, undefined, undefined, { PLAYER: 3, ENEMY: 12 }),
+    );
+    expect(resetMatch(custom).species.PLAYER.maxPeekMisses).toBe(3);
+    const grown = must(setBelt(custom, 'ENEMY', beltOf(4)));
+    expect([grown.species.PLAYER.maxPeekMisses, grown.species.ENEMY.maxPeekMisses]).toEqual([3, 12]);
+  });
+
+  it.each([0, 17, 2.5, Number.NaN])('rejects a patience of %s with a typed error', (bad) => {
+    const result = createInitialState(beltOf(3), beltOf(2), undefined, undefined, undefined, { PLAYER: bad, ENEMY: 8 });
+    expect(result).toEqual({ ok: false, error: { code: 'BAD_PATIENCE', species: 'PLAYER' } });
   });
 });

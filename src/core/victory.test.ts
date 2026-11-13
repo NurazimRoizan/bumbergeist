@@ -52,8 +52,8 @@ describe('timeLimitWinner', () => {
   });
   it('counts tiles across all living clones, ignoring dead ones', () => {
     const s = fresh(2, 2);
-    s.critters['P-1'] = { id: 'P-1', species: 'PLAYER', bodyCells: [20, 21], pc: 0, probeCursor: 20, status: 'SLEEPING' };
-    s.critters['P-2'] = { id: 'P-2', species: 'PLAYER', bodyCells: [30, 31], pc: 0, probeCursor: 30, status: 'DEAD' };
+    s.critters['P-1'] = { id: 'P-1', species: 'PLAYER', bodyCells: [20, 21], pc: 0, probeCursor: 20, status: 'SLEEPING', missStreak: 0 };
+    s.critters['P-2'] = { id: 'P-2', species: 'PLAYER', bodyCells: [30, 31], pc: 0, probeCursor: 30, status: 'DEAD', missStreak: 0 };
     expect(countTiles(s, 'PLAYER')).toBe(4);
     expect(countTiles(s, 'ENEMY')).toBe(2);
   });

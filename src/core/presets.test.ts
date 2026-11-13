@@ -19,8 +19,9 @@ describe('opponent presets', () => {
       ['CLONE_EGG', 'RIGHT'],
       ['BONK_HAMMER', 'UP'],
     ]);
-    expect(byLevel(3).belt).toEqual(['PEEK_FAR', 'BONK_HAMMER']);
-    expect(byLevel(4).belt).toEqual(['PEEK_FAR', 'PEEK_HOP', 'BONK_HAMMER', 'CLONE_EGG']);
+    // v2.1: levels 3 and 4 walk up to their target with a Chase Hop (Bonk reaches 3 tiles).
+    expect(byLevel(3).belt).toEqual(['PEEK_FAR', 'BOOT_CHASE', 'BONK_HAMMER']);
+    expect(byLevel(4).belt).toEqual(['PEEK_FAR', 'BOOT_CHASE', 'BONK_HAMMER', 'CLONE_EGG']);
   });
 
   it('presets use the default direction of each sticker (v2), except where tuned on purpose', () => {

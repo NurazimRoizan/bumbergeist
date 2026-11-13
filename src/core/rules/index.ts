@@ -1,4 +1,5 @@
 import { executeBonk } from './bonk';
+import { executeChase } from './chase';
 import { executeClone } from './clone';
 import { executePeekFar, executePeekHop, executePeekSpin } from './peek';
 import { executeShell } from './shell';
@@ -14,4 +15,5 @@ export const RULES: RuleTable = {
   CLONE_EGG: executeClone,
   SHELL_HIDE: executeShell,
   BOOT_SLIDE: executeSlide,
+  BOOT_CHASE: executeChase,
 };

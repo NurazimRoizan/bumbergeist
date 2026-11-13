@@ -68,6 +68,36 @@ export const stepCell = (index: number, direction: Direction, distance = 1): num
 export const areTorusAdjacent = (a: number, b: number): boolean =>
   DIRECTIONS.some((direction) => stepCell(a, direction, 1) === b);
 
+/** Shortest way around one 8-cell ring (a row or a column of the torus). */
+const ringDistance = (a: number, b: number): number => {
+  const d = Math.abs(a - b) % GRID_WIDTH;
+  return Math.min(d, GRID_WIDTH - d);
+};
+
+/**
+ * Walking distance between two cells on the torus: rows plus columns, each the
+ * short way round. This is the "range" of the game (Bonk reaches 3).
+ */
+export const torusDistance = (a: number, b: number): number => {
+  const from = toRowCol(a);
+  const to = toRowCol(b);
+  return ringDistance(from.row, to.row) + ringDistance(from.col, to.col);
+};
+
+/** The cell of 'cells' closest to 'from' (ties go to the lowest index), or null for an empty list. */
+export const nearestCell = (from: number, cells: readonly number[]): number | null => {
+  let best: number | null = null;
+  let bestDistance = Number.POSITIVE_INFINITY;
+  for (const cell of cells) {
+    const distance = torusDistance(from, cell);
+    if (distance < bestDistance || (distance === bestDistance && best !== null && cell < best)) {
+      best = cell;
+      bestDistance = distance;
+    }
+  }
+  return best;
+};
+
 const isHorizontal = (direction: Direction): boolean => direction === 'LEFT' || direction === 'RIGHT';
 const isForward = (direction: Direction): boolean => direction === 'RIGHT' || direction === 'DOWN';
 

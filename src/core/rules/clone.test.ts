@@ -32,7 +32,7 @@ describe('CLONE_EGG', () => {
     let s = makeState(['PEEK_HOP', 'PEEK_HOP'], ['CLONE_EGG', 'PEEK_HOP']);
     s = stepSimulation(s).nextState; // P
     s = stepSimulation(s).nextState; // E clones
-    expect(s.critters['E-1']?.bodyCells).toEqual([51, 52]);
+    expect(s.critters['E-1']?.bodyCells).toEqual([43, 44]);
     expect(s.nextCritterSeq).toBe(2);
   });
 
@@ -85,7 +85,9 @@ describe('CLONE_EGG directions (v2)', () => {
   it('UP: skips windows blocked by the enemy and finds a later start', () => {
     // Column-major scan upward from tail 10: starts 2, 57, 49 (enemy head), then 41.
     // Start 2 would run up into 58 and 50 (50 is the enemy's body), 57 into 49 (enemy), 49 itself is taken.
-    const { nextState } = stepSimulation(withDirection('UP'));
+    const s = withDirection('UP');
+    place(s, 'E-0', 49); // the enemy sits in the way (default enemy cells moved in v2.1)
+    const { nextState } = stepSimulation(s);
     expect(getCritter(nextState, 'P-1').bodyCells).toEqual([41, 33, 25]);
     assertInvariants(nextState);
   });

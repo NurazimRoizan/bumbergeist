@@ -33,14 +33,16 @@ export const OPPONENT_PRESETS: readonly OpponentPreset[] = [
     id: 'LIL_BONKER',
     name: "Lil' Bonker",
     description: 'Tiny and tricky!',
-    belt: ['PEEK_FAR', 'BONK_HAMMER'],
+    // v2.1: a Chase Hop makes Lil' Bonker walk up to what it spots (Bonk only reaches 3 tiles).
+    belt: ['PEEK_FAR', 'BOOT_CHASE', 'BONK_HAMMER'],
   },
   {
     level: 4,
     id: 'SNEAKY_FOX',
     name: 'Sneaky Fox',
     description: 'Sneaks around, bonks, then makes more foxes.',
-    belt: ['PEEK_FAR', 'PEEK_HOP', 'BONK_HAMMER', 'CLONE_EGG'],
+    // v2.1: the second Peek became a Chase Hop, so the Fox really does sneak up on you.
+    belt: ['PEEK_FAR', 'BOOT_CHASE', 'BONK_HAMMER', 'CLONE_EGG'],
   },
 ];
 

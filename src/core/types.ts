@@ -9,7 +9,7 @@ export type SpeciesId = 'PLAYER' | 'ENEMY';
 export type Direction = 'UP' | 'RIGHT' | 'DOWN' | 'LEFT';
 
 /** Which way a Critter's head points when a match starts. */
-export type StartFacing = 'LEFT' | 'DOWN';
+export type StartFacing = Direction;
 
 export type StickerType =
   | 'PEEK_HOP' // Probes +2 addresses ahead
@@ -18,7 +18,8 @@ export type StickerType =
   | 'BONK_HAMMER' // Kills currently Target-Locked enemy Critter
   | 'CLONE_EGG' // Claims empty contiguous cells and spawns a clone
   | 'SHELL_HIDE' // Clears any enemy Target Lock currently on this species
-  | 'BOOT_SLIDE'; // Shifts Critter body one cell (toward lower addresses) if empty
+  | 'BOOT_SLIDE' // Walks the Critter one tile in the slot's direction
+  | 'BOOT_CHASE'; // Walks the Critter one tile toward the spotted enemy
 
 export interface Sticker {
   readonly id: string;
@@ -56,6 +57,8 @@ export interface Critter {
   /** Relative memory scan cursor (0..63), initialized to bodyCells[0]. */
   probeCursor: number;
   status: CritterStatus;
+  /** Consecutive Peek misses; a Peek stops repeating after too many (see rules/peek.ts). */
+  missStreak: number;
 }
 
 export interface SpeciesState {
@@ -63,6 +66,8 @@ export interface SpeciesState {
   name: string;
   /** Length strictly between 2 and 6. */
   belt: readonly Sticker[];
+  /** How many Peek misses in a row this species puts up with before its belt moves on (1..16). */
+  maxPeekMisses: number;
   /** Critter.id of the opposing organism this species has Peeked, or null. */
   lockedTargetCritterId: string | null;
 }
@@ -87,6 +92,8 @@ export interface SimulationState {
   maxRounds: number;
   /** Start facing of each species; kept so a reset or belt change rebuilds the same layout. */
   startFacing: Record<SpeciesId, StartFacing>;
+  /** Custom start cell (the head) per species, or null for the umpire's default layout. Sandbox only. */
+  startHead: Record<SpeciesId, number | null>;
   /** Turns remaining before the current round completes. */
   turnsLeftInRound: number;
   /** Fixed length: 64. */
@@ -120,7 +127,14 @@ export type VisualEffect =
       comboStep: number;
     }
   | { type: 'HAMMER_SMASH'; critterId: string; targetCritterId: string; cells: number[] }
-  | { type: 'BONK_FIZZLE'; critterId: string }
+  | {
+      type: 'BONK_FIZZLE';
+      critterId: string;
+      /** NO_LOCK: nothing spotted. OUT_OF_RANGE: spotted, but farther than the Bonk reach (the lock stays). */
+      reason: 'NO_LOCK' | 'OUT_OF_RANGE';
+      /** The spotted enemy's tile nearest the hammer, for the too-far animation; null without a lock. */
+      targetCell: number | null;
+    }
   | {
       type: 'EGG_HATCH';
       critterId: string;
@@ -155,6 +169,9 @@ export interface StepResult {
 export type EngineError =
   | { code: 'BELT_TOO_SHORT'; length: number }
   | { code: 'BELT_TOO_LONG'; length: number }
-  | { code: 'BELT_BAD_DIRECTION'; index: number };
+  | { code: 'BELT_BAD_DIRECTION'; index: number }
+  | { code: 'BAD_PATIENCE'; species: SpeciesId }
+  | { code: 'SPAWN_OVERLAP' }
+  | { code: 'SPAWN_BAD_HEAD'; species: SpeciesId };
 
 export type Result<T> = { ok: true; value: T } | { ok: false; error: EngineError };

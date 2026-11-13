@@ -30,7 +30,7 @@ const randomBelt = (random: () => number): BeltEntry[] => {
   }));
 };
 
-const FACINGS: readonly StartFacing[] = ['LEFT', 'DOWN'];
+const FACINGS: readonly StartFacing[] = ['LEFT', 'RIGHT', 'UP', 'DOWN'];
 
 const randomMatch = (seed: number): SimulationState => {
   const random = seeded(seed);

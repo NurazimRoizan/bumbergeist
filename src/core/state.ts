@@ -1,8 +1,9 @@
-import { areTorusAdjacent, BOARD_SIZE, GRID_WIDTH, stepCell, toRowCol, wrapAddress } from './address';
+import { areTorusAdjacent, BOARD_SIZE, GRID_WIDTH, oppositeOf, stepCell, toRowCol, wrapAddress } from './address';
 import { validateBelt } from './stickers';
 import type {
   BoardCell,
   Critter,
+  Direction,
   Result,
   SimulationState,
   SpeciesId,
@@ -13,12 +14,24 @@ import type {
 
 export const DEFAULT_MAX_ROUNDS = 60;
 export const PLAYER_SPAWN_HEAD = 8; // Row 1, Col 0
-export const ENEMY_SPAWN_HEAD = 49; // Row 6, Col 1
+export const ENEMY_SPAWN_HEAD = 41; // Row 5, Col 1
 export const PLAYER_CRITTER_ID = 'P-0';
 export const ENEMY_CRITTER_ID = 'E-0';
 
 /** Both Critters start facing left, the same layout as core v1. */
 export const DEFAULT_FACING: Readonly<Record<SpeciesId, StartFacing>> = { PLAYER: 'LEFT', ENEMY: 'LEFT' };
+
+/** Peek patience: misses in a row before the belt moves on. Presets always use the default. */
+export const DEFAULT_PEEK_PATIENCE = 8;
+export const MIN_PEEK_PATIENCE = 1;
+export const MAX_PEEK_PATIENCE = 16;
+export const DEFAULT_PATIENCE: Readonly<Record<SpeciesId, number>> = {
+  PLAYER: DEFAULT_PEEK_PATIENCE,
+  ENEMY: DEFAULT_PEEK_PATIENCE,
+};
+
+/** No custom start cells: the umpire's default layout for both species. */
+export const DEFAULT_HEADS: Readonly<Record<SpeciesId, number | null>> = { PLAYER: null, ENEMY: null };
 
 export const opponentOf = (species: SpeciesId): SpeciesId =>
   species === 'PLAYER' ? 'ENEMY' : 'PLAYER';
@@ -30,25 +43,40 @@ export const makeBodyCells = (head: number, length: number): number[] =>
   Array.from({ length }, (_, i) => wrapAddress(head + i));
 
 /**
- * Where a Critter's body starts, head first.
- * - LEFT: the head is at a fixed cell and the body trails to the right (as in v1):
- *   Player head 8 (row 1, col 0), Enemy head 49 (row 6, col 1).
- * - DOWN: a vertical line with the head at the bottom and the body above it:
- *   Player in column 0 from row 0, Enemy in column 7 from row 2.
- * For lengths 2 to 6 none of the four Player/Enemy combinations overlap, and no
- * body crosses a board edge at the start (checked in state.test.ts).
+ * Where a Critter's body starts, head first. Each species owns an L-shaped
+ * region (a row strip and a column strip) so any facing pair is collision-free:
+ * - Player: row 1, cols 0..5 (LEFT/RIGHT) or column 0, rows 0..5 (UP/DOWN).
+ * - Enemy:  row 5, cols 1..6 (LEFT/RIGHT) or column 7, rows 2..7 (UP/DOWN).
+ * The head is the end of the line the Critter faces: LEFT puts the head at the left
+ * end (body trails right), RIGHT at the right end, UP at the top, DOWN at the bottom.
+ * The default (LEFT) heads are Player 8 and Enemy 41. Rows 1 and 5 are exactly 4 apart on the\n * torus, so at the start neither side is within Bonk reach (3) of the other: a fair opening.\n * (v1 had the Enemy in row 6, which put the Player's body within the Enemy's reach.)\n * For lengths 2 to 6 none of the
+ * sixteen Player/Enemy facing combinations overlap, and no body crosses a board edge
+ * at the start (checked in state.test.ts).
  */
-const LEFT_HEAD: Readonly<Record<SpeciesId, number>> = { PLAYER: 8, ENEMY: 49 };
-const DOWN_TOP: Readonly<Record<SpeciesId, number>> = { PLAYER: 0, ENEMY: 23 };
+const ROW_START: Readonly<Record<SpeciesId, number>> = { PLAYER: 8, ENEMY: 41 }; // leftmost cell of the row strip
+const COLUMN_TOP: Readonly<Record<SpeciesId, number>> = { PLAYER: 0, ENEMY: 23 }; // topmost cell of the column strip
 
-export const spawnBody = (species: SpeciesId, facing: StartFacing, length: number): number[] => {
-  if (facing === 'LEFT') {
-    return Array.from({ length }, (_, i) => stepCell(LEFT_HEAD[species], 'RIGHT', i));
+export const spawnBody = (
+  species: SpeciesId,
+  facing: StartFacing,
+  length: number,
+  head: number | null = null,
+): number[] => {
+  // A custom head: the body trails behind it, opposite to the facing (wrapping on the torus).
+  if (head !== null) return Array.from({ length }, (_, i) => stepCell(head, oppositeOf(facing), i));
+  const line = (from: number, direction: Direction): number[] =>
+    Array.from({ length }, (_, i) => stepCell(from, direction, i));
+  switch (facing) {
+    case 'LEFT':
+      return line(ROW_START[species], 'RIGHT'); // head at the left end
+    case 'RIGHT':
+      return line(stepCell(ROW_START[species], 'RIGHT', length - 1), 'LEFT'); // head at the right end
+    case 'UP':
+      return line(COLUMN_TOP[species], 'DOWN'); // head at the top
+    case 'DOWN':
+      return line(stepCell(COLUMN_TOP[species], 'DOWN', length - 1), 'UP'); // head at the bottom
   }
-  const head = stepCell(DOWN_TOP[species], 'DOWN', length - 1);
-  return Array.from({ length }, (_, i) => stepCell(head, 'UP', i));
 };
-
 const makeEmptyBoard = (): BoardCell[] =>
   Array.from({ length: BOARD_SIZE }, (_, index) => {
     const { row, col } = toRowCol(index);
@@ -97,6 +125,7 @@ export const cloneState = (state: SimulationState): SimulationState => {
   return {
     ...state,
     startFacing: { ...state.startFacing },
+    startHead: { ...state.startHead },
     board: state.board.map((cell) => ({ ...cell })),
     species: {
       PLAYER: { ...state.species.PLAYER },
@@ -107,15 +136,22 @@ export const cloneState = (state: SimulationState): SimulationState => {
   };
 };
 
-const makeSpecies = (id: SpeciesId, name: string, belt: readonly Sticker[]): SpeciesState => ({
+const makeSpecies = (id: SpeciesId, name: string, belt: readonly Sticker[], patience: number): SpeciesState => ({
   id,
   name,
   belt,
+  maxPeekMisses: patience,
   lockedTargetCritterId: null,
 });
 
-const makeCritter = (id: string, species: SpeciesId, facing: StartFacing, length: number): Critter => {
-  const bodyCells = spawnBody(species, facing, length);
+const makeCritter = (
+  id: string,
+  species: SpeciesId,
+  facing: StartFacing,
+  length: number,
+  head: number | null,
+): Critter => {
+  const bodyCells = spawnBody(species, facing, length, head);
   return {
     id,
     species,
@@ -123,6 +159,7 @@ const makeCritter = (id: string, species: SpeciesId, facing: StartFacing, length
     pc: 0,
     probeCursor: bodyCells[0] ?? 0,
     status: 'SLEEPING',
+    missStreak: 0,
   };
 };
 
@@ -132,14 +169,30 @@ export const createInitialState = (
   enemyBelt: readonly Sticker[],
   maxRounds: number = DEFAULT_MAX_ROUNDS,
   facing: Readonly<Record<SpeciesId, StartFacing>> = DEFAULT_FACING,
+  heads: Readonly<Record<SpeciesId, number | null>> = DEFAULT_HEADS,
+  patience: Readonly<Record<SpeciesId, number>> = DEFAULT_PATIENCE,
 ): Result<SimulationState> => {
   const p = validateBelt(playerBelt);
   if (!p.ok) return p;
   const e = validateBelt(enemyBelt);
   if (!e.ok) return e;
 
-  const player = makeCritter(PLAYER_CRITTER_ID, 'PLAYER', facing.PLAYER, playerBelt.length);
-  const enemy = makeCritter(ENEMY_CRITTER_ID, 'ENEMY', facing.ENEMY, enemyBelt.length);
+  for (const species of ['PLAYER', 'ENEMY'] as const) {
+    const n = patience[species];
+    if (!Number.isInteger(n) || n < MIN_PEEK_PATIENCE || n > MAX_PEEK_PATIENCE) {
+      return { ok: false, error: { code: 'BAD_PATIENCE', species } };
+    }
+    const h = heads[species];
+    if (h !== null && !(Number.isInteger(h) && h >= 0 && h < BOARD_SIZE)) {
+      return { ok: false, error: { code: 'SPAWN_BAD_HEAD', species } };
+    }
+  }
+
+  const player = makeCritter(PLAYER_CRITTER_ID, 'PLAYER', facing.PLAYER, playerBelt.length, heads.PLAYER);
+  const enemy = makeCritter(ENEMY_CRITTER_ID, 'ENEMY', facing.ENEMY, enemyBelt.length, heads.ENEMY);
+  if (player.bodyCells.some((c) => enemy.bodyCells.includes(c))) {
+    return { ok: false, error: { code: 'SPAWN_OVERLAP' } };
+  }
 
   const board = makeEmptyBoard();
   occupy(board, player);
@@ -152,11 +205,12 @@ export const createInitialState = (
       roundNumber: 0,
       maxRounds,
       startFacing: { PLAYER: facing.PLAYER, ENEMY: facing.ENEMY },
+      startHead: { PLAYER: heads.PLAYER, ENEMY: heads.ENEMY },
       turnsLeftInRound: 2,
       board,
       species: {
-        PLAYER: makeSpecies('PLAYER', 'Blue Blobs', [...playerBelt]),
-        ENEMY: makeSpecies('ENEMY', 'Orange Spikes', [...enemyBelt]),
+        PLAYER: makeSpecies('PLAYER', 'Blue Blobs', [...playerBelt], patience.PLAYER),
+        ENEMY: makeSpecies('ENEMY', 'Orange Spikes', [...enemyBelt], patience.ENEMY),
       },
       critters: { [player.id]: player, [enemy.id]: enemy },
       turnQueue: [player.id, enemy.id],
@@ -167,6 +221,12 @@ export const createInitialState = (
     },
   };
 };
+
+/** The Peek patience of both species, for rebuilding a match with the same settings. */
+export const patienceOf = (state: SimulationState): Record<SpeciesId, number> => ({
+  PLAYER: state.species.PLAYER.maxPeekMisses,
+  ENEMY: state.species.ENEMY.maxPeekMisses,
+});
 
 /**
  * Replaces one species' belt and returns a freshly reset match, so Critter
@@ -179,7 +239,14 @@ export const setBelt = (
 ): Result<SimulationState> => {
   const playerBelt = species === 'PLAYER' ? belt : state.species.PLAYER.belt;
   const enemyBelt = species === 'ENEMY' ? belt : state.species.ENEMY.belt;
-  return createInitialState(playerBelt, enemyBelt, state.maxRounds, state.startFacing);
+  const patience = patienceOf(state);
+  const kept = createInitialState(playerBelt, enemyBelt, state.maxRounds, state.startFacing, state.startHead, patience);
+  // A longer body can run into the other Critter's custom start cell. Rather than refuse the
+  // belt edit, fall back to the umpire's default layout (deterministic, and always collision-free).
+  if (!kept.ok && kept.error.code === 'SPAWN_OVERLAP') {
+    return createInitialState(playerBelt, enemyBelt, state.maxRounds, state.startFacing, DEFAULT_HEADS, patience);
+  }
+  return kept;
 };
 
 /** Resets the match using the same belts and turn limit. */
@@ -189,6 +256,8 @@ export const resetMatch = (state: SimulationState): SimulationState => {
     state.species.ENEMY.belt,
     state.maxRounds,
     state.startFacing,
+    state.startHead,
+    patienceOf(state),
   );
   if (!result.ok) throw new Error('resetMatch: stored belts are invalid');
   return result.value;

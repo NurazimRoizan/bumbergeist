@@ -4,11 +4,13 @@ import {
   areTorusAdjacent,
   BOARD_SIZE,
   DIRECTIONS,
+  nearestCell,
   oppositeOf,
   scanStep,
   stepCell,
   toIndex,
   toRowCol,
+  torusDistance,
   wrapAddress,
 } from './address';
 
@@ -172,5 +174,31 @@ describe('advanceCursor', () => {
     expect(advanceCursor(5, 'RIGHT', 0)).toBe(5);
     expect(advanceCursor(5, 'RIGHT', 64)).toBe(5);
     expect(advanceCursor(5, 'RIGHT', -2)).toBe(3);
+  });
+});
+
+describe('torusDistance and nearestCell', () => {
+  it('is rows plus columns, each the short way round', () => {
+    expect(torusDistance(0, 0)).toBe(0);
+    expect(torusDistance(0, 1)).toBe(1);
+    expect(torusDistance(0, 7)).toBe(1); // wraps along the row
+    expect(torusDistance(0, 56)).toBe(1); // wraps along the column
+    expect(torusDistance(0, 36)).toBe(8); // 4 rows + 4 columns: the farthest tile
+    expect(torusDistance(8, 40)).toBe(4); // rows 1 and 5 are 4 apart whichever way you go
+  });
+
+  it('is symmetric and never more than 8', () => {
+    for (let a = 0; a < BOARD_SIZE; a += 5) {
+      for (let b = 0; b < BOARD_SIZE; b++) {
+        expect(torusDistance(a, b)).toBe(torusDistance(b, a));
+        expect(torusDistance(a, b)).toBeLessThanOrEqual(8);
+      }
+    }
+  });
+
+  it("nearestCell picks the closest tile, ties to the lowest index, null for none", () => {
+    expect(nearestCell(0, [36, 9, 2])).toBe(2);
+    expect(nearestCell(0, [2, 16])).toBe(2); // both are 2 away: lowest index
+    expect(nearestCell(0, [])).toBeNull();
   });
 });

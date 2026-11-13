@@ -42,7 +42,7 @@ export const STICKER_CATALOG: Readonly<Record<StickerType, Sticker>> = {
     type: 'BONK_HAMMER',
     emoji: '🔨',
     name: 'Mega Bonk',
-    tooltip: 'Smashes a Spotted (!) bad guy off the board!',
+    tooltip: 'Smashes a Spotted (!) bad guy off the board, if it is within 3 tiles!',
     directional: false,
     direction: CANONICAL_DIRECTION,
   },
@@ -73,6 +73,15 @@ export const STICKER_CATALOG: Readonly<Record<StickerType, Sticker>> = {
     directional: true,
     direction: 'LEFT',
   },
+  BOOT_CHASE: {
+    id: 'BOOT_CHASE',
+    type: 'BOOT_CHASE',
+    emoji: '🦘',
+    name: 'Chase Hop',
+    tooltip: 'Hops 1 tile closer to the bad guy you spotted! Mega Bonk only reaches 3 tiles.',
+    directional: false,
+    direction: CANONICAL_DIRECTION,
+  },
 };
 
 export const STICKER_TYPES: readonly StickerType[] = [
@@ -83,6 +92,7 @@ export const STICKER_TYPES: readonly StickerType[] = [
   'CLONE_EGG',
   'SHELL_HIDE',
   'BOOT_SLIDE',
+  'BOOT_CHASE',
 ];
 
 /** The catalog entry for a type, carrying its default direction. */

@@ -28,6 +28,7 @@ const tableOf = (overrides: Partial<Record<StickerType, RuleFn>> = {}): RuleTabl
   CLONE_EGG: noop,
   SHELL_HIDE: noop,
   BOOT_SLIDE: noop,
+  BOOT_CHASE: noop,
   ...overrides,
 });
 
@@ -123,7 +124,7 @@ describe('stepWithRules: turn orchestration', () => {
     const s = make(['CLONE_EGG', 'PEEK_HOP'], ['PEEK_HOP', 'PEEK_HOP']);
     const hatch: RuleFn = (st) => {
       for (const id of ['P-1', 'P-2']) {
-        st.critters[id] = { id, species: 'PLAYER', bodyCells: [], pc: 0, probeCursor: 0, status: 'SLEEPING' };
+        st.critters[id] = { id, species: 'PLAYER', bodyCells: [], pc: 0, probeCursor: 0, status: 'SLEEPING', missStreak: 0 };
         st.turnQueue.push(id);
       }
       return { turnEnds: true, effect: { type: 'NONE' } };
@@ -136,9 +137,9 @@ describe('stepWithRules: turn orchestration', () => {
     const s = make();
     const { eventEffect } = stepWithRules(
       s,
-      tableOf({ PEEK_HOP: () => ({ turnEnds: true, effect: { type: 'BONK_FIZZLE', critterId: 'P-0' } }) }),
+      tableOf({ PEEK_HOP: () => ({ turnEnds: true, effect: { type: 'BONK_FIZZLE', critterId: 'P-0', reason: 'NO_LOCK', targetCell: null } }) }),
     );
-    expect(eventEffect).toEqual({ type: 'BONK_FIZZLE', critterId: 'P-0' });
+    expect(eventEffect).toEqual({ type: 'BONK_FIZZLE', critterId: 'P-0', reason: 'NO_LOCK', targetCell: null });
   });
 
   it('keeps invariants across many steps', () => {

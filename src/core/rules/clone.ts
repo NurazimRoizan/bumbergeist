@@ -61,6 +61,7 @@ export const executeClone: RuleFn = (state, critter, slot) => {
     pc: 0,
     probeCursor: cells[0] ?? tail,
     status: 'SLEEPING',
+    missStreak: 0,
   };
   state.nextCritterSeq += 1;
   state.critters[baby.id] = baby;

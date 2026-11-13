@@ -56,6 +56,7 @@ export const addCritter = (
     pc: 0,
     probeCursor: head,
     status: 'SLEEPING',
+    missStreak: 0,
   };
   state.critters[id] = c;
   state.turnQueue.push(id);

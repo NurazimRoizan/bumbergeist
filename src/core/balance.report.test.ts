@@ -17,32 +17,20 @@ const enabled = nodeEnv?.BALANCE_REPORT === '1';
 const run = enabled ? describe : describe.skip;
 
 const PLAYER_BELTS: ReadonlyArray<{ name: string; types: readonly (StickerType | BeltEntry)[] }> = [
-  { name: 'HOP, BONK, EGG (default)', types: ['PEEK_HOP', 'BONK_HAMMER', 'CLONE_EGG'] },
+  { name: 'HOP, BONK, EGG (starter)', types: ['PEEK_HOP', 'BONK_HAMMER', 'CLONE_EGG'] },
   { name: 'FAR, BONK', types: ['PEEK_FAR', 'BONK_HAMMER'] },
+  { name: 'HOP, CHASE, BONK', types: ['PEEK_HOP', 'BOOT_CHASE', 'BONK_HAMMER'] },
+  { name: 'FAR, CHASE, BONK', types: ['PEEK_FAR', 'BOOT_CHASE', 'BONK_HAMMER'] },
+  { name: 'HOP, CHASE, BONK, EGG', types: ['PEEK_HOP', 'BOOT_CHASE', 'BONK_HAMMER', 'CLONE_EGG'] },
   {
     name: 'HOP, FAR, SPIN, BONK, EGG, SHELL',
     types: ['PEEK_HOP', 'PEEK_FAR', 'PEEK_SPIN', 'BONK_HAMMER', 'CLONE_EGG', 'SHELL_HIDE'],
   },
   { name: 'SHELL, SLIDE', types: ['SHELL_HIDE', 'BOOT_SLIDE'] },
-  // Directional belts exist only from v2 on; the v1 baseline did not have these rows.
-  {
-    name: 'HOP down, BONK, EGG down',
-    types: [
-      { type: 'PEEK_HOP', direction: 'DOWN' },
-      { type: 'BONK_HAMMER', direction: 'UP' },
-      { type: 'CLONE_EGG', direction: 'DOWN' },
-    ],
-  },
-  {
-    name: 'FAR up, BONK',
-    types: [
-      { type: 'PEEK_FAR', direction: 'UP' },
-      { type: 'BONK_HAMMER', direction: 'UP' },
-    ],
-  },
+  { name: 'SPIN, CHASE, BONK, SHELL', types: ['PEEK_SPIN', 'BOOT_CHASE', 'BONK_HAMMER', 'SHELL_HIDE'] },
 ];
-
-const FACINGS: readonly StartFacing[] = ['LEFT', 'DOWN'];
+/** Presets always use the default layout (both facing left); facing is a sandbox-only choice. */
+const FACINGS: readonly StartFacing[] = ['LEFT'];
 
 /** Presets always start with the Enemy facing left; the Player's facing is varied. */
 const newMatch = (

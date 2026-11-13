@@ -3,8 +3,8 @@ import { entriesOf, getSticker, isDirection, makeBelt, STICKER_CATALOG, STICKER_
 import type { Sticker } from './types';
 
 describe('sticker catalog', () => {
-  it('defines all seven sticker types with matching ids', () => {
-    expect(STICKER_TYPES).toHaveLength(7);
+  it('defines all eight sticker types with matching ids', () => {
+    expect(STICKER_TYPES).toHaveLength(8);
     for (const type of STICKER_TYPES) {
       const s = getSticker(type);
       expect(s.type).toBe(type);
@@ -12,7 +12,7 @@ describe('sticker catalog', () => {
       expect(s.emoji.length).toBeGreaterThan(0);
       expect(s.name.length).toBeGreaterThan(0);
     }
-    expect(Object.keys(STICKER_CATALOG)).toHaveLength(7);
+    expect(Object.keys(STICKER_CATALOG)).toHaveLength(8);
   });
 
   it('sets offsetStep only on PEEK_HOP (2) and PEEK_FAR (5)', () => {

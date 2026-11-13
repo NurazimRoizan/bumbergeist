@@ -8,7 +8,9 @@ export {
   BOARD_SIZE,
   DIRECTIONS,
   GRID_WIDTH,
+  nearestCell,
   oppositeOf,
+  torusDistance,
   scanStep,
   stepCell,
   toIndex,
@@ -16,15 +18,22 @@ export {
   wrapAddress,
 } from './address';
 export { getPresetBelt, OPPONENT_PRESETS } from './presets';
+export { BONK_RANGE } from './rules/bonk';
 export type { OpponentPreset } from './presets';
 export {
   assertInvariants,
   createInitialState,
   DEFAULT_FACING,
+  DEFAULT_HEADS,
   DEFAULT_MAX_ROUNDS,
+  DEFAULT_PATIENCE,
+  DEFAULT_PEEK_PATIENCE,
+  MAX_PEEK_PATIENCE,
+  MIN_PEEK_PATIENCE,
   findInvariantViolations,
   isAlive,
   opponentOf,
+  patienceOf,
   resetMatch,
   setBelt,
   spawnBody,

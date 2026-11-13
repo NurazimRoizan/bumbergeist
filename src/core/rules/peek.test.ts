@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { assertInvariants } from '../state';
+import { MAX_PEEK_MISSES } from './peek';
 import { stepSimulation } from '../step';
 import { addCritter, getCritter, makeState, place } from '../test-utils';
 
@@ -146,6 +147,39 @@ describe('PEEK_SPIN', () => {
   });
 });
 
+describe('a Peek stops repeating when the search is pointless', () => {
+  const missingState = () => makeState(['PEEK_HOP', 'BOOT_CHASE', 'BONK_HAMMER'], ['PEEK_HOP', 'PEEK_HOP']);
+
+  it('counts misses in a row and gives up after MAX_PEEK_MISSES, moving on to the next sticker', () => {
+    const s = missingState();
+    const p = getCritter(s, 'P-0');
+    p.missStreak = MAX_PEEK_MISSES - 2;
+    const first = stepSimulation(s).nextState; // miss: streak = MAX - 1, still searching
+    expect(getCritter(first, 'P-0')).toMatchObject({ missStreak: MAX_PEEK_MISSES - 1, pc: 0 });
+
+    const edge = missingState();
+    getCritter(edge, 'P-0').missStreak = MAX_PEEK_MISSES - 1;
+    const gaveUp = stepSimulation(edge).nextState; // this miss is the last one
+    expect(getCritter(gaveUp, 'P-0')).toMatchObject({ missStreak: 0, pc: 1 });
+    assertInvariants(gaveUp);
+  });
+
+  it('a hit resets the streak', () => {
+    const s = missingState();
+    place(s, 'E-0', 10);
+    getCritter(s, 'P-0').missStreak = 5;
+    expect(getCritter(stepSimulation(s).nextState, 'P-0').missStreak).toBe(0);
+  });
+
+  it('does not repeat a missed Peek while an enemy is already spotted (the lock stays)', () => {
+    const s = missingState();
+    s.species.PLAYER.lockedTargetCritterId = 'E-0';
+    const after = stepSimulation(s).nextState; // P peeks the empty cell 10: a miss
+    expect(getCritter(after, 'P-0').pc).toBe(1);
+    expect(after.species.PLAYER.lockedTargetCritterId).toBe('E-0');
+  });
+});
+
 describe('missed Peek keeps its belt slot', () => {
   it('a miss leaves pc on the Peek; a hit advances to the next sticker', () => {
     const miss = stepSimulation(makeState(['PEEK_HOP', 'BONK_HAMMER'], ['PEEK_HOP', 'PEEK_HOP'])).nextState;
@@ -269,5 +303,26 @@ describe('directional Peeks (v2)', () => {
       // The Enemy's own cells and the Player's body still count as probed cells (they are misses).
       expect(probed.size).toBe(64);
     }
+  });
+});
+
+describe('adjustable Peek patience (species.maxPeekMisses)', () => {
+  it('a patience of 1 never repeats a missed Peek', () => {
+    const s = makeState(['PEEK_HOP', 'BOOT_CHASE', 'BONK_HAMMER'], ['PEEK_HOP', 'PEEK_HOP']);
+    s.species.PLAYER.maxPeekMisses = 1;
+    expect(getCritter(stepSimulation(s).nextState, 'P-0')).toMatchObject({ pc: 1, missStreak: 0 });
+  });
+
+  it('a patience of 3 repeats twice, then moves on at the third miss', () => {
+    let s = makeState(['PEEK_HOP', 'BOOT_CHASE', 'BONK_HAMMER'], ['SHELL_HIDE', 'SHELL_HIDE']);
+    s.species.PLAYER.maxPeekMisses = 3;
+    const seen: Array<[number, number]> = [];
+    for (let i = 0; i < 3; i++) {
+      s = stepSimulation(s).nextState; // P misses
+      const p = getCritter(s, 'P-0');
+      seen.push([p.pc, p.missStreak]);
+      s = stepSimulation(s).nextState; // E acts
+    }
+    expect(seen).toEqual([[0, 1], [0, 2], [1, 0]]);
   });
 });
