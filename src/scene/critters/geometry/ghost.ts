@@ -79,6 +79,7 @@ export const buildGhost = (role: CritterRole, look: CritterLook): CritterParts =
   };
 
   const parts: BufferGeometry[] = [];
+  const bow: BufferGeometry[] = [];
   // Blush and a small round mouth.
   const blushY = eyeY - height * (mother ? 0.085 : 0.1);
   const blushX = eyeX + (mother ? 0.1 : 0.06);
@@ -133,10 +134,10 @@ export const buildGhost = (role: CritterRole, look: CritterLook): CritterParts =
     const bowX = 0.2;
     const bowY = height * 0.93;
     const bowZ = 0.02;
-    parts.push(withHex(place(new SphereGeometry(0.05, 10, 8), { x: bowX, y: bowY + 0.01, z: bowZ }), look.playerAccent));
+    bow.push(withHex(place(new SphereGeometry(0.05, 10, 8), { x: bowX, y: bowY + 0.01, z: bowZ }), look.playerAccent));
     for (const side of [-1, 1]) {
       // Loops are wide at the outside and meet in the knot, tilted up a little so they stand off the dome.
-      parts.push(
+      bow.push(
         withHex(
           place(new ConeGeometry(0.085, 0.17, 12), { x: bowX + side * 0.095, y: bowY + 0.03, z: bowZ, rz: side * (Math.PI / 2) - side * 0.35 }),
           look.playerAccent,
@@ -148,6 +149,7 @@ export const buildGhost = (role: CritterRole, look: CritterLook): CritterParts =
   return {
     body,
     details: mergeParts(parts),
+    accessory: bow.length > 0 ? mergeParts(bow) : undefined,
     glow: null,
     face,
     joint: buildWisp(look.player),

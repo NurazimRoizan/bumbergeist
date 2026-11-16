@@ -27,6 +27,7 @@ export function CritterModel({ model, sleepy, locked, shielded }: { model: Model
     <group position={[0, sleepy ? -SLEEP_SETTLE : 0, 0]}>
       <mesh geometry={model.body.geometry} material={model.body.material} castShadow dispose={null} />
       <mesh geometry={model.details.geometry} material={model.details.material} castShadow dispose={null} />
+      {model.accessory && <mesh geometry={model.accessory} material={model.details.material} visible={!shielded} castShadow dispose={null} />}
       {model.glow && <mesh geometry={model.glow.geometry} material={model.glow.material} dispose={null} />}
       <Face face={model.face} sleepy={sleepy} locked={locked} />
       {model.shield && <mesh geometry={model.shield.geometry} material={model.shield.material} visible={shielded} castShadow dispose={null} />}

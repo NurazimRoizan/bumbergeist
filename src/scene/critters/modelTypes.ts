@@ -26,6 +26,8 @@ export interface ModelAssets {
     readonly closed: BufferGeometry;
     readonly material: Material;
   };
+  /** Hidden while the shield is worn (so it cannot poke through it), or null. */
+  readonly accessory: BufferGeometry | null;
   /** The themed shield worn by the mother while SHIELDED (hidden otherwise), or null for the little one. */
   readonly shield: { readonly geometry: BufferGeometry; readonly material: Material } | null;
   /** The joint toward the next little one (one geometry for all four directions), colored for this species. */
@@ -42,6 +44,8 @@ export interface CritterParts {
   /** Unlit glowing features (the pumpkin's carved face), or null. */
   readonly glow: BufferGeometry | null;
   readonly face: FaceSpec;
+  /** An accessory drawn with the accent material that hides while the shield is worn (the ghost's bow), or null. */
+  readonly accessory?: BufferGeometry;
   readonly joint: BufferGeometry;
   readonly bodyColor: string;
   readonly bodyEmissive: number;

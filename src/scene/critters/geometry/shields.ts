@@ -1,8 +1,8 @@
-import { ConeGeometry, LatheGeometry } from 'three';
+import { ConeGeometry, LatheGeometry, SphereGeometry } from 'three';
 import type { BufferGeometry } from 'three';
 import type { SpeciesKey, ThemeId } from '../../../ui/theme/themes';
 import type { CritterLook } from '../critterLook';
-import { displaceAroundY, place, profilePoints } from './shared';
+import { displaceAroundY, mergeParts, place, profilePoints } from './shared';
 
 /**
  * The little shield each mother wears while `SHIELDED` (requirement 3.3). Each one is a single mesh that sits over the
@@ -13,22 +13,25 @@ export interface ShieldPart {
   readonly color: string;
 }
 
-/** A hooded bedsheet cap for the ghost: a cone with a wavy rim. */
+/** A small bedsheet cap for the ghost: a short cone with a wavy rim and a pom-pom. The bow hides while it is worn. */
 export const buildBedsheetCap = (look: CritterLook): ShieldPart => {
-  const cone = new ConeGeometry(0.36, 0.44, 28, 1);
-  displaceAroundY(cone, 7, 0.07, (y) => (y < 0 ? 1 : 0));
-  return { geometry: place(cone, { y: 0.93, z: 0.02, rx: -0.12 }), color: look.playerBody };
+  const cone = new ConeGeometry(0.27, 0.32, 28, 1);
+  displaceAroundY(cone, 7, 0.08, (y) => (y < 0 ? 1 : 0));
+  const pom = new SphereGeometry(0.045, 10, 8);
+  return {
+    geometry: mergeParts([place(cone, { y: 0.95, z: 0.02, rx: -0.1 }), place(pom, { y: 1.13, z: -0.01 })]),
+    color: look.playerBody,
+  };
 };
 
-/** A leaf umbrella for the pumpkin: a wide, flat green cone. */
+/** A leaf umbrella for the pumpkin: a small brown leaf perched on top and tipped back. */
 export const buildLeafShield = (look: CritterLook): ShieldPart => ({
-  // A small leaf perched on top and tipped back, so the carved face stays visible below it.
   geometry: place(new ConeGeometry(0.3, 0.16, 24, 1), { y: 0.9, z: -0.1, rx: -0.45 }),
-  color: look.enemyAccent,
+  color: look.leaf,
 });
 
-/** A ribbed seashell dome (duck: worn on the head; crab: over the shell). */
-export const buildSeashell = (look: CritterLook, radius: number, height: number, at: readonly [number, number, number]): ShieldPart => {
+/** A ribbed seashell dome. */
+const shellDome = (radius: number, height: number, at: readonly [number, number, number]): BufferGeometry => {
   const profile = profilePoints([
     [radius, 0],
     [radius * 0.97, height * 0.35],
@@ -37,11 +40,22 @@ export const buildSeashell = (look: CritterLook, radius: number, height: number,
     [0, height],
   ]);
   const shell = displaceAroundY(new LatheGeometry(profile, 32), 9, 0.07);
-  return { geometry: place(shell, { x: at[0], y: at[1], z: at[2] }), color: look.shell };
+  return place(shell, { x: at[0], y: at[1], z: at[2] });
 };
 
+/** The duck wears one shell on her head. */
+export const buildSeashell = (look: CritterLook, radius: number, height: number, at: readonly [number, number, number]): ShieldPart => ({
+  geometry: shellDome(radius, height, at),
+  color: look.shell,
+});
+
+/** The crab wears two small shells, one over each eye (the eyes peek out below the rims). */
+export const buildEyeShells = (look: CritterLook, eyeX: number, eyeY: number, eyeZ: number): ShieldPart => ({
+  geometry: mergeParts([-1, 1].map((side) => shellDome(0.125, 0.11, [side * eyeX, eyeY - 0.025, eyeZ]))),
+  color: look.shell,
+});
 /** The shield for a mother, or null when that character has none. */
 export const buildShield = (themeId: ThemeId, species: SpeciesKey, look: CritterLook): ShieldPart | null => {
   if (themeId === 'spooky-dark') return species === 'PLAYER' ? buildBedsheetCap(look) : buildLeafShield(look);
-  return species === 'PLAYER' ? buildSeashell(look, 0.34, 0.26, [0, 0.84, 0.08]) : buildSeashell(look, 0.4, 0.32, [0, 0.28, 0]);
+  return species === 'PLAYER' ? buildSeashell(look, 0.34, 0.26, [0, 0.84, 0.08]) : buildEyeShells(look, 0.14, 0.86, 0.03);
 };

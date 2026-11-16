@@ -69,12 +69,13 @@ export const buildCritterAssets: AssetBuilder = (themeId: ThemeId, species: Spec
     opacity: jointOpacity,
     depthWrite: jointOpacity >= 1,
   });
-  const geometries = [parts.body, parts.details, parts.joint, eyes.open, eyes.closed, ...(parts.glow ? [parts.glow] : []), ...(shieldPart ? [shieldPart.geometry] : [])];
+  const geometries = [parts.body, parts.details, ...(parts.accessory ? [parts.accessory] : []), parts.joint, eyes.open, eyes.closed, ...(parts.glow ? [parts.glow] : []), ...(shieldPart ? [shieldPart.geometry] : [])];
   const materials: Material[] = [bodyMaterial, detailsMaterial, jointMaterial, faceMaterial, ...(glowMaterial ? [glowMaterial] : []), ...(shieldMaterial ? [shieldMaterial] : [])];
   const model: ModelAssets = {
     body: { geometry: parts.body, material: bodyMaterial },
     details: { geometry: parts.details, material: detailsMaterial },
     glow: parts.glow && glowMaterial ? { geometry: parts.glow, material: glowMaterial } : null,
+    accessory: parts.accessory ?? null,
     shield: shieldPart && shieldMaterial ? { geometry: shieldPart.geometry, material: shieldMaterial } : null,
     joint: { geometry: parts.joint, material: jointMaterial },
     face: { spec: parts.face, open: eyes.open, closed: eyes.closed, material: faceMaterial },

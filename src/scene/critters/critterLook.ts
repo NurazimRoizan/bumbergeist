@@ -21,6 +21,8 @@ export interface CritterLook {
   readonly rockDark: string;
   /** Seashell pink for the light-mode shield (an art constant). */
   readonly shell: string;
+  /** Autumn-leaf brown for the pumpkin's shield (an art constant). */
+  readonly leaf: string;
 }
 
 export const critterLook = (themeId: ThemeId): CritterLook => {
@@ -40,5 +42,6 @@ export const critterLook = (themeId: ThemeId): CritterLook => {
     rock: '#B4C2CF',
     rockDark: '#8197AB',
     shell: '#F6B3C6',
+    leaf: '#8B5A33',
   };
 };
