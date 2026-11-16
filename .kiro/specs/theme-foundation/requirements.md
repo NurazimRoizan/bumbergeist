@@ -190,3 +190,4 @@ Constraints from the project rules apply throughout: strict TypeScript with no `
 
 1. **Palette hex values** in design.md section 3 are proposals. After seeing them in the browser, show the owner a screenshot of both themes and ask for approval or tweaks before building the later specs on top of them.
 2. **Header crowding.** Already decided (D16): if the header overflows at 390 px after task 4.1, move the toggles into a small menu and say so in the task notes. No need to ask again.
+| D22 | **Dark-mode board frame is an old toy fence** (low rail, pointed pickets, corner posts), not a quilted border (themed-scene-fx requirement 3.5 and design section 4 are superseded for dark mode). The light-mode frame stays a white tub rim, made whiter like a bathtub. Decided by the owner during themed-scene-fx task 3.2. |

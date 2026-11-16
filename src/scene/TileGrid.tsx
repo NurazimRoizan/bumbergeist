@@ -2,16 +2,22 @@ import { RoundedBox } from '@react-three/drei';
 import { animate } from 'animejs';
 import type { JSAnimation } from 'animejs';
 import { memo, useEffect, useRef } from 'react';
+import { Color } from 'three';
 import type { Mesh, MeshStandardMaterial } from 'three';
 import { BONK_RANGE, torusDistance } from '../core';
 import { useEditorStore } from '../store/editorStore';
-import { useThemeStore } from '../store/themeStore';
+import { getPalette, useThemeStore } from '../store/themeStore';
 import { useGameStore } from '../store/useGameStore';
-import { COLORS } from '../ui/tokens';
-import { cellToWorld } from './boardLayout';
+import { THEMES } from '../ui/theme/themes';
+import type { ThemeId } from '../ui/theme/themes';
+import { BOARD_HALF_EXTENT, cellToWorld } from './boardLayout';
+import { disposeTileTextures, getTileTexture } from './stage/tileTextures';
+import { tileColor } from './stage/tileColors';
 
 const TILE_SIZE = 0.94;
 const TILE_THICKNESS = 0.2;
+/** How long the tiles take to fade to the new theme's colors. */
+const TILE_RETINT_MS = 350;
 const INDICES = Array.from({ length: 64 }, (_, i) => i);
 /** A touch or click that moved more than this many pixels is a drag, not a tap. */
 const TAP_MAX_MOVE_PX = 10;
@@ -41,6 +47,7 @@ const reachSource = (): { head: number; species: 'PLAYER' | 'ENEMY' } | null => 
 function TileGridImpl() {
   const materials = useRef<(MeshStandardMaterial | null)[]>([]);
   const tiles = useRef<(Mesh | null)[]>([]);
+  const grout = useRef<MeshStandardMaterial | null>(null);
   const running = useRef<JSAnimation[]>([]);
 
   // Tap feedback is animated on the mesh itself (never through React props), so re-renders can't snap it back.
@@ -74,30 +81,85 @@ function TileGridImpl() {
 
   useEffect(() => {
     let lastKey = '';
-    const paint = (): void => {
+    let tween: JSAnimation | null = null;
+    const from = Array.from({ length: 64 }, () => new Color());
+    const to = Array.from({ length: 64 }, () => new Color());
+    const groutFrom = new Color();
+    const groutTo = new Color();
+    const stop = (): void => {
+      tween?.cancel();
+      tween = null;
+    };
+    const setShared = (themeId: ThemeId): void => {
+      const { tiles: look } = THEMES[themeId].scene;
+      const map = getTileTexture(look.texture);
+      materials.current.forEach((material) => {
+        if (!material) return;
+        material.map = map;
+        material.roughness = look.roughness;
+        material.needsUpdate = true;
+      });
+    };
+    const paint = (animated: boolean): void => {
+      const themeId = useThemeStore.getState().themeId;
       const source = reachSource();
-      const key = `${useThemeStore.getState().themeId}|${source === null ? '' : `${source.species}:${source.head}`}`;
+      const key = `${themeId}|${source === null ? '' : `${source.species}:${source.head}`}`;
       if (key === lastKey) return;
+      const themeChanged = lastKey.split('|')[0] !== themeId;
       lastKey = key;
-      const tint = source?.species === 'ENEMY' ? COLORS.reachEnemy : COLORS.reachPlayer;
+      const { palette } = THEMES[themeId];
       materials.current.forEach((material, index) => {
         if (!material) return;
         const inReach = source !== null && torusDistance(source.head, index) <= BONK_RANGE;
-        material.color.set(inReach ? tint : COLORS.tile);
+        from[index].copy(material.color);
+        to[index].set(tileColor(palette, index, source !== null && inReach ? source.species : null));
+      });
+      if (grout.current) {
+        groutFrom.copy(grout.current.color);
+        groutTo.set(palette.grout);
+      }
+      stop();
+      if (themeChanged) setShared(themeId);
+      const write = (t: number): void => {
+        grout.current?.color.lerpColors(groutFrom, groutTo, t);
+        materials.current.forEach((material, index) => {
+          if (material) material.color.lerpColors(from[index], to[index], t);
+        });
+      };
+      if (!themeChanged || !animated || prefersReducedMotion()) {
+        write(1);
+        return;
+      }
+      const progress = { t: 0 };
+      tween = animate(progress, {
+        t: 1,
+        duration: TILE_RETINT_MS,
+        ease: 'inOutSine',
+        onUpdate: () => write(progress.t),
+        onComplete: () => write(1),
       });
     };
-    paint();
-    // A theme change repaints too (the key includes the theme id), outside React's render path.
-    const unsubscribeGame = useGameStore.subscribe(paint);
-    const unsubscribeTheme = useThemeStore.subscribe(paint);
+    paint(false);
+    // Game changes (the sandbox reach tint) repaint at once. A theme change fades the colors, outside React's render path.
+    // TEMPORARY: themed-scene-fx task 6.2 (ThemeTransition) replaces this theme subscription and drives the retint from
+    // its shared progress object, so it stays in step with the stage.
+    const unsubscribeGame = useGameStore.subscribe(() => paint(false));
+    const unsubscribeTheme = useThemeStore.subscribe(() => paint(true));
     return () => {
       unsubscribeGame();
       unsubscribeTheme();
+      stop();
+      disposeTileTextures();
     };
   }, []);
 
   return (
     <group>
+      {/* The grout: a slab just under the tiles, seen through the gaps between them. */}
+      <mesh position={[0, -0.15, 0]} receiveShadow>
+        <boxGeometry args={[BOARD_HALF_EXTENT * 2, 0.1, BOARD_HALF_EXTENT * 2]} />
+        <meshStandardMaterial ref={grout} color={getPalette().grout} roughness={0.9} metalness={0} />
+      </mesh>
       {INDICES.map((index) => {
         const [x, , z] = cellToWorld(index);
         return (
@@ -121,7 +183,7 @@ function TileGridImpl() {
               ref={(material: MeshStandardMaterial | null) => {
                 materials.current[index] = material;
               }}
-              color={COLORS.tile}
+              color={tileColor(getPalette(), index, null)}
               roughness={0.8}
               metalness={0}
             />

@@ -5,26 +5,34 @@ Order: pure config and tests first, then the stage (visible win immediately), th
 Prerequisites: theme-foundation complete. themed-critters complete for task 6 (`createThemeSwap`, `sceneThemeStore`, `CRITTER_TOP_HEIGHT`); tasks 1-5 do not need it, but every scene component that picks a look by theme must read `sceneThemeId` (created in themed-critters task 1.4). If themed-critters is not built yet, create `sceneThemeStore.ts` here exactly as specified in `themed-critters/design.md` section 6 and tell the owner.
 
 - [ ] 1. Scene configuration
-  - [ ] 1.1 Create `src/scene/stage/sceneConfig.ts` (types per design section 2, both configs) and make `scene` a required typed field of `ThemeDefinition` (replacing the foundation placeholder)
+  - [x] 1.1 Create `src/scene/stage/sceneConfig.ts` (types per design section 2, both configs) and make `scene` a required typed field of `ThemeDefinition` (replacing the foundation placeholder)
     - _Requirements: 1.1-1.3_
-  - [ ] 1.2 Create `sceneConfigValidate.ts` with `sceneConfigValidate.test.ts` (valid for both themes; invalid cases rejected)
+    - Note: SceneThemeConfig and both configs live in src/scene/stage/sceneConfig.ts; themes.ts re-exports the type and uses SCENE_CONFIGS (the placeholder is gone). Added fields beyond design section 2: PropSpec.scale, ParticleSpec.opacity, ConfettiStyle.kinds. Label text 'TOO FAR' is kept as it is drawn today (the spec's '...' is not used); revisit in 5.1 allow-list. SHELL has empty text (art comes from the shield badge).
+  - [x] 1.2 Create `sceneConfigValidate.ts` with `sceneConfigValidate.test.ts` (valid for both themes; invalid cases rejected)
     - _Requirements: 1.4_
-  - [ ] 1.3 Create `stageTween.ts` (color/number lerps, preallocated temporaries) with `stageTween.test.ts`
+    - Note: validateSceneConfig returns a problem list (colors, ranges, fog order, particle cap 40, props 6-10, ring radii, confetti lists).
+  - [x] 1.3 Create `stageTween.ts` (color/number lerps, preallocated temporaries) with `stageTween.test.ts`
     - _Requirements: 2.5, 8.2_
+    - Note: Pure helpers lerp, clamp01, hexToRgb, rgbToHex, lerpRgb, lerpVec3 writing into caller-supplied outputs.
 
 - [ ] 2. Themed stage
-  - [ ] 2.1 Create `ThemedStage.tsx`: lights and fog from the config and palette; replace the hard-coded lights in `GameCanvas`; make sure the Canvas is `alpha: true` with no scene background (decision D12)
+  - [x] 2.1 Create `ThemedStage.tsx`: lights and fog from the config and palette; replace the hard-coded lights in `GameCanvas`; make sure the Canvas is `alpha: true` with no scene background (decision D12)
     - _Requirements: 2.1-2.4, 2.7_
-  - [ ] 2.2 Expose a stage `tweenTo(progress)` (anime.js on a progress object, writing by ref; reduced-motion bypass). Until task 6.2 exists, drive it from a temporary `themeEpoch` subscription (mark it with a comment); task 6.2 replaces that subscription with `ThemeTransition`. The same temporary-subscription rule applies to the tile retint (3.1). The `EffectPlayer` texture swap (5.2) does not need it: it follows `sceneThemeId`, which already lags behind the UI theme
+    - Note: ThemedStage.tsx renders ambient, hemisphere, key (the one shadow caster, 1024 map) and an always-present rim light plus fog, all from sceneConfig/palette.sceneFog; GameCanvas lights replaced. Canvas stays alpha:true with no scene background.
+  - [x] 2.2 Expose a stage `tweenTo(progress)` (anime.js on a progress object, writing by ref; reduced-motion bypass). Until task 6.2 exists, drive it from a temporary `themeEpoch` subscription (mark it with a comment); task 6.2 replaces that subscription with `ThemeTransition`. The same temporary-subscription rule applies to the tile retint (3.1). The `EffectPlayer` texture swap (5.2) does not need it: it follows `sceneThemeId`, which already lags behind the UI theme
     - _Requirements: 2.5, 2.6_
-  - [ ] 2.3 Check: both themes look right; toggle several times; shadows still work; `npm run build`
+    - Note: stageController.ts (begin(theme)/apply(t)/snapTo(theme), no allocation in apply, starts from current values so interruptions are smooth) is exposed through stageBridge.ts getStageController() for ThemeTransition. ThemedStage has a TEMPORARY themeEpoch subscription (marked with comments) that task 6.2 must delete. The tile retint (3.1) will need the same temporary rule.
+  - [x] 2.3 Check: both themes look right; toggle several times; shadows still work; `npm run build`
     - _Requirements: 9.2_
+    - Note: Owner approved. Dark tuned: ambient 0.45, hemisphere 0.5, key 1.25, fog 9-30. Light unchanged. Toggling 5 times quickly ends identical to a fresh load.
 
 - [ ] 3. Board, frame and props
-  - [ ] 3.1 Create `tileTextures.ts` (planks, quilt, bath tile; generated once per theme, cached, disposed on cleanup) and update `TileGrid` to use palette colors and the shared map; keep tap feedback, sandbox placement and the Bonk-reach tint; add the ref-based retint
+  - [x] 3.1 Create `tileTextures.ts` (planks, quilt, bath tile; generated once per theme, cached, disposed on cleanup) and update `TileGrid` to use palette colors and the shared map; keep tap feedback, sandbox placement and the Bonk-reach tint; add the ref-based retint
     - _Requirements: 3.1-3.4_
-  - [ ] 3.2 Create `frameGeometry.ts` and `BoardFrame.tsx` (quilted border; tub rim with corner knobs); keep the camera margin
+    - Note: tileTextures.ts (planks/quilt/bath, shared per kind, disposed on TileGrid unmount), stage/tileColors.ts (pure checker + reach tint, tested incl. the 1.15:1 and 1.3:1 contrast rules for both palettes). TileGrid now shows the tile/tileAlt checker, a grout slab under the tiles, and fades colors by ref on theme change (TEMPORARY themeEpoch subscription, marked; task 6.2 replaces it). Map and roughness swap when the fade starts. tiles.thickness from the config is not used yet (tile geometry unchanged). Sandbox reach tint logic is unchanged but was not re-checked visually.
+  - [x] 3.2 Create `frameGeometry.ts` and `BoardFrame.tsx` (quilted border; tub rim with corner knobs); keep the camera margin
     - _Requirements: 3.5_
+    - Note: frameGeometry.ts (pure, tested) + BoardFrame.tsx. Both frames are built; only the one for sceneThemeId is visible (the scale pop is added in 6.2). The frame is 0.18 wide so its outer edge stays at the camera margin (4.2 = 4 x 1.05); design's +0.25 would have cropped it. Dark (changed by D22 to an old toy fence: low rail, 112 instanced pointed pickets, corner posts with caps; frameStrips is now unused by dark). Light: white clearcoat rim, chrome-colored corner knobs (no env map, so metal is kept low). Light rim made whiter with an emissive boost. A wider frame would need a camera margin change (ask first).
   - [ ] 3.3 Create `propsLayout.ts` (pure) with `propsLayout.test.ts`, then `propBuilders.ts` and `Props.tsx` (6-10 props per theme, merged geometry, candle flicker via anime.js)
     - _Requirements: 3.6, 3.7_
   - [ ] 3.4 Check: board stays readable at 1366x768, 1024x768, 768x1024, 390x844 in both themes; note any size not checked

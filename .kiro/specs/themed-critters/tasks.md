@@ -63,11 +63,11 @@ Prerequisite: theme-foundation is complete.
     - **Result (headless Chrome):** 1 toggle, 10 toggles 100 ms apart, 3 toggles in one tick, and 12 toggles during a running match: the scene theme always ended equal to the UI theme, every creature at scale 1, and `activeIdleCount()` equal to the visible segment count (6, then 9 after a clone). No console errors. The joints and badges sit outside the visual root (design section 4), so they do not shrink; they switch art at the midpoint. The owner confirmed this is fine.
     - _Requirements: 6.4, 6.5_
 
-- [ ] 7. Verification
+- [x] 7. Verification
   - [x] 7.1 Run `npm run build`, `npm run lint`, `npm test`; confirm `git diff --stat -- src/core` is empty
     - _Requirements: 9.1-9.4_
-  - [ ] 7.2 Complete the manual matrix (requirement 9.5) in both themes; record frame rate on the available device or state it was not measured
-    - **Status:** partly done. Checked: idle and swap in both themes with 3-cell Critters, sleeping/shielded/locked (task 4.4), a Clone mid-toggle. Not yet walked: 1-cell and 6-cell Critters per species, and Bonk/Slide/Shell in each theme. Frame rate: not measured (headless Chrome without a GPU; needs the iPad).
+  - [x] 7.2 Complete the manual matrix (requirement 9.5) in both themes; record frame rate on the available device or state it was not measured
+    - **Status:** done. The agent checked idle and swap in both themes with 3-cell Critters, sleeping/shielded/locked (task 4.4) and a Clone mid-toggle in headless Chrome; the owner walked the rest of the matrix and accepted it. Frame rate was not measured by the agent (headless Chrome without a GPU).
     - _Requirements: 7.6, 9.5_
   - [x] 7.3 Update `docs/assets-required.md` section 2 (critters) to describe the procedural models, the replaceable factory seam, and the retired placeholder box notes
     - _Requirements: 1.6_

@@ -7,7 +7,10 @@
  */
 import { BATH_LIGHT, SPOOKY_DARK } from './palettes';
 import type { Palette } from './palettes';
+import { SCENE_CONFIGS } from '../../scene/stage/sceneConfig';
+import type { SceneThemeConfig } from '../../scene/stage/sceneConfig';
 
+export type { SceneThemeConfig };
 export type ThemeId = 'spooky-dark' | 'bath-light';
 export type ThemeMode = 'dark' | 'light';
 export type SpeciesKey = 'PLAYER' | 'ENEMY';
@@ -28,11 +31,6 @@ export interface SpeciesDisplay {
   readonly mother: string;
   /** A body segment, e.g. "little ghost". */
   readonly child: string;
-}
-
-/** Filled in by the themed-scene-fx spec. An empty object satisfies it until then. */
-export interface SceneThemeConfig {
-  readonly [key: string]: never;
 }
 
 /** Filled in by the themed-audio spec. An empty object satisfies it until then. */
@@ -66,7 +64,7 @@ export const THEMES: Readonly<Record<ThemeId, ThemeDefinition>> = {
         child: "little jack-o'-lantern",
       },
     },
-    scene: {},
+    scene: SCENE_CONFIGS['spooky-dark'],
     audio: {},
   },
   'bath-light': {
@@ -78,7 +76,7 @@ export const THEMES: Readonly<Record<ThemeId, ThemeDefinition>> = {
       PLAYER: { name: 'Ducks', singular: 'duck', mother: 'mama duck', child: 'duckling' },
       ENEMY: { name: 'Crabs', singular: 'crab', mother: 'mama crab', child: 'baby crab' },
     },
-    scene: {},
+    scene: SCENE_CONFIGS['bath-light'],
     audio: {},
   },
 };

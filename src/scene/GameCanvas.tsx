@@ -5,6 +5,7 @@ import { BoardScene } from './BoardScene';
 import { BOARD_HALF_EXTENT } from './boardLayout';
 import { computeCameraDistance } from './cameraFit';
 import { CRITTER_TOP_HEIGHT } from './critters/critterSpec';
+import { ThemedStage } from './stage/ThemedStage';
 
 const CAMERA_FOV_DEG = 40;
 /** Degrees away from straight-down; gives the tiles a toy-block look. */
@@ -49,17 +50,7 @@ export function GameCanvas() {
       camera={{ fov: CAMERA_FOV_DEG, near: 0.1, far: 200, position: [0, 12, 8] }}
       style={{ width: '100%', height: '100%' }}
     >
-      <ambientLight intensity={0.9} />
-      <directionalLight
-        position={[4, 10, 6]}
-        intensity={1.1}
-        castShadow
-        shadow-mapSize={[1024, 1024]}
-        shadow-camera-left={-6}
-        shadow-camera-right={6}
-        shadow-camera-top={6}
-        shadow-camera-bottom={-6}
-      />
+      <ThemedStage />
       <CameraRig />
       <BoardScene />
     </Canvas>
