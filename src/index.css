@@ -241,6 +241,44 @@ button,
   opacity: 0;
 }
 
+/* Forced colors (Windows high contrast): the decoration goes, every control keeps a real border and a clear focus ring,
+   and the winner drawings keep their own colors (they carry no information a label does not). */
+@media (forced-colors: active) {
+  .arena-backdrop,
+  .arena-atmosphere {
+    display: none;
+  }
+
+  .nb-button,
+  .level-card,
+  .territory,
+  .lock-chip,
+  .round__bar,
+  .slot-popover,
+  .winner-banner {
+    border: 2px solid CanvasText;
+  }
+
+  .nb-button:focus-visible,
+  /* Narrow phones: level, round and the toggle share the first row; the territory bar and lock chip take the second.
+   Without this the toggle wraps onto a row of its own and the header grows from two rows to three. */
+@media (max-width: 520px) {
+  .header > .territory {
+    order: 2;
+  }
+
+  .header > .lock-chip {
+    order: 3;
+  }
+}
+.theme-toggle:focus-visible {
+    outline: 3px solid Highlight;
+  }
+
+  .winner-art svg {
+    forced-color-adjust: none;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   /* No motion: bubbles rest at their own height and wisps hang still where they are. */
   .backdrop-bubble {
@@ -398,6 +436,17 @@ button,
   padding: 0;
 }
 
+/* Narrow phones: level, round and the toggle share the first row; the territory bar and lock chip take the second.
+   Without this the toggle wraps onto a row of its own and the header grows from two rows to three. */
+@media (max-width: 520px) {
+  .header > .territory {
+    order: 2;
+  }
+
+  .header > .lock-chip {
+    order: 3;
+  }
+}
 .theme-toggle:focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: 2px;
@@ -1370,11 +1419,67 @@ body.is-dragging .nb-button {
   padding: 16px 24px;
   border: var(--border);
   border-radius: var(--radius-lg);
-  background: var(--color-peek);
-  color: var(--on-bright);
+  background: var(--color-surface2); /* a calm card: the winner art is the bright thing on it */
+  color: var(--color-ink);
   box-shadow: var(--shadow-lifted);
   text-align: center;
   z-index: 100;
+}
+
+.winner-art {
+  display: block;
+  width: clamp(190px, 34vmin, 290px);
+}
+
+.winner-art svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+/* Winner art: colors from the palette; outlines use the dark on-bright color in both themes. */
+.art-line {
+  stroke: var(--on-bright);
+  stroke-width: 4;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.art-thick {
+  stroke-width: 9;
+}
+
+.art-nofill {
+  fill: none;
+}
+
+.art-dark {
+  fill: var(--on-bright);
+}
+
+.art-player {
+  fill: var(--color-player);
+}
+
+.art-player-body {
+  fill: var(--color-player-body);
+}
+
+.art-player-accent {
+  fill: var(--color-player-accent);
+}
+
+.art-enemy {
+  fill: var(--color-enemy);
+}
+
+.art-enemy-body {
+  fill: var(--color-enemy-body);
+}
+
+.art-enemy-accent {
+  fill: var(--color-enemy-accent);
 }
 
 .winner-banner__message {
@@ -1610,6 +1715,11 @@ html[data-theme='spooky-dark'] .sandbox__tab--player.sandbox__tab--on {
 
 html[data-theme='spooky-dark'] .sandbox__tab--enemy.sandbox__tab--on {
   box-shadow: 0 3px 0 var(--color-enemy), 0 0 16px color-mix(in srgb, var(--color-enemy) 45%, transparent);
+}
+
+/* The winner card glows in the winner's lamp-yellow in dark mode; light mode keeps the crisp ink lip. */
+html[data-theme='spooky-dark'] .winner-banner {
+  box-shadow: var(--shadow-lifted), 0 0 36px color-mix(in srgb, var(--color-peek) 35%, transparent);
 }
 
 /* Dark mode, the Undo toast: a raised panel with a rim, not a bright inverted bar. Light mode keeps the ink bar. */

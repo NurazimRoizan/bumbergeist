@@ -1,7 +1,9 @@
-import { Alarm, BoxingGlove, Handshake, Trophy } from '@phosphor-icons/react';
+import { Alarm, BoxingGlove, Handshake } from '@phosphor-icons/react';
 import { nextLevelId } from '../store/beltModel';
 import { selectFinishReason, selectOpponentId, selectPlayback, selectWinner } from '../store/selectors';
+import { useThemeStore } from '../store/themeStore';
 import { useGameStore } from '../store/useGameStore';
+import { WinnerArt } from './banner/WinnerArt';
 import { useSpeciesName } from './theme/useSpeciesName';
 
 /** Shown over the board when a match ends, with what to do next. */
@@ -12,6 +14,7 @@ export function WinnerBanner() {
   const opponentId = useGameStore(selectOpponentId);
   const reset = useGameStore((s) => s.reset);
   const selectOpponent = useGameStore((s) => s.selectOpponent);
+  const themeId = useThemeStore((s) => s.themeId);
   const winnerName = useSpeciesName(winner === 'ENEMY' ? 'ENEMY' : 'PLAYER');
 
   if (playback !== 'finished' || winner === null) return null;
@@ -23,9 +26,13 @@ export function WinnerBanner() {
   return (
     <div className="winner-banner">
       <div role="status" aria-live="polite" className="winner-banner__message">
-        <span className="winner-banner__icon" aria-hidden="true">
-          {isDraw ? <Handshake size={56} weight="bold" /> : <Trophy size={56} weight="bold" />}
-        </span>
+        {isDraw || winner === null ? (
+          <span className="winner-banner__icon" aria-hidden="true">
+            <Handshake size={56} weight="bold" />
+          </span>
+        ) : (
+          <WinnerArt themeId={themeId} species={winner} />
+        )}
         <span className="winner-banner__name">{isDraw ? "It's a tie!" : `${winnerName} win!`}</span>
         <span className="winner-banner__reason">
           {reason === 'KNOCKOUT' ? (
