@@ -15,7 +15,7 @@ Prerequisites: theme-foundation complete. themed-critters complete for task 6 (`
 - [ ] 2. Themed stage
   - [ ] 2.1 Create `ThemedStage.tsx`: lights and fog from the config and palette; replace the hard-coded lights in `GameCanvas`; make sure the Canvas is `alpha: true` with no scene background (decision D12)
     - _Requirements: 2.1-2.4, 2.7_
-  - [ ] 2.2 Expose a stage `tweenTo(progress)` (anime.js on a progress object, writing by ref; reduced-motion bypass). Until task 6.2 exists, drive it from a temporary `themeEpoch` subscription (mark it with a comment); task 6.2 replaces that subscription with `ThemeTransition`. The same temporary-subscription rule applies to the tile retint (3.1) and the `EffectPlayer` texture swap (5.2)
+  - [ ] 2.2 Expose a stage `tweenTo(progress)` (anime.js on a progress object, writing by ref; reduced-motion bypass). Until task 6.2 exists, drive it from a temporary `themeEpoch` subscription (mark it with a comment); task 6.2 replaces that subscription with `ThemeTransition`. The same temporary-subscription rule applies to the tile retint (3.1). The `EffectPlayer` texture swap (5.2) does not need it: it follows `sceneThemeId`, which already lags behind the UI theme
     - _Requirements: 2.5, 2.6_
   - [ ] 2.3 Check: both themes look right; toggle several times; shadows still work; `npm run build`
     - _Requirements: 9.2_
@@ -41,7 +41,7 @@ Prerequisites: theme-foundation complete. themed-critters complete for task 6 (`
 - [ ] 5. Effect cues and confetti
   - [ ] 5.1 Create `cueStyle.ts` and `cueStyle.test.ts` (every label styled in both themes; text allow-list)
     - _Requirements: 5.2, 5.3_
-  - [ ] 5.2 Create `labelTextures.ts` keyed by `(sceneThemeId, label)` and `(sceneThemeId, HAMMER)` (moving the label and hammer drawing out of `badgeTextures.ts`); update `EffectPlayer` to swap ring/label/hammer materials by ref on `themeEpoch` after `settleAll()`; change pooled POP_OUT meshes to the themed puff/bubble look; confirm `effects.test.ts` still passes untouched
+  - [ ] 5.2 Create `labelTextures.ts` keyed by `(sceneThemeId, label)` and `(sceneThemeId, HAMMER)` (moving the label and hammer drawing out of `badgeTextures.ts`); update `EffectPlayer` to swap ring/label/hammer materials by ref when `sceneThemeId` changes, after `settleAll()` (design section 6; not on `themeEpoch`, so effect art changes together with the creatures); change pooled POP_OUT meshes to the themed puff/bubble look; confirm `effects.test.ts` still passes untouched
     - _Requirements: 5.1, 5.4-5.7_
   - [ ] 5.3 Check: play Peek, Bonk (hit and miss), Clone, Shell, Sleep, Slide in both themes; toggle themes during an effect
     - _Requirements: 5.6, 9.5_
