@@ -7,7 +7,7 @@ import { buildCrab } from './crab';
 import { buildDuck } from './duck';
 import { buildGhost } from './ghost';
 import { buildPumpkin } from './pumpkin';
-import { buildBubbleChain, buildRipple, buildVine, buildWisp } from './joints';
+import { buildRocks, buildRipple, buildVine, buildWisp } from './joints';
 import { measure, mergeParts, triangleCount } from './shared';
 
 const TRIANGLE_BUDGET = { mother: 4000, little: 1500 } as const;
@@ -85,7 +85,7 @@ describe.each(factories)('%s', (name, build, themeId) => {
 
 describe('joints', () => {
   it('stay low and thin, under both silhouettes', () => {
-    for (const geometry of [buildWisp('#ffffff'), buildVine('#00ff00'), buildRipple('#00ffff'), buildBubbleChain('#ffffff')]) {
+    for (const geometry of [buildWisp('#ffffff'), buildVine('#00ff00'), buildRipple('#00ffff'), buildRocks('#ffffff', '#999999')]) {
       const m = measure(geometry);
       expect(m.maxY).toBeLessThan(LITTLE_HEIGHT.min);
       expect(m.depth).toBeLessThan(LITTLE_FOOTPRINT);

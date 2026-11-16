@@ -56,7 +56,7 @@ Constraints: strict TypeScript, no `any`; anime.js mutates refs and never React-
 
 #### Acceptance Criteria
 
-1. WHEN a segment has a grid-adjacent `jointNext`, THE renderer SHALL draw a themed joint between the two segments: ghost = wispy tapered tail; jack-o'-lantern = curly green vine; duck = small water ripple; crab = short chain of three bubbles.
+1. WHEN a segment has a grid-adjacent `jointNext`, THE renderer SHALL draw a themed joint between the two segments: ghost = wispy tapered tail; jack-o'-lantern = curly green vine; duck = small water ripple; crab = a row of three opaque sea stones (D21; was a bubble chain).
 2. A joint SHALL never be drawn between non-adjacent cells (unchanged behavior of the view model).
 3. THE joint SHALL stay beneath the heads' and bodies' silhouettes (never visually larger than a little one).
 4. Joints SHALL use the same segment group as today (they belong to the segment that owns `jointNext`), so effect animations move them together with the segment.

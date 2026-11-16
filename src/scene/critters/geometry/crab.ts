@@ -3,7 +3,7 @@ import type { BufferGeometry } from 'three';
 import type { CritterRole } from '../critterSpec';
 import type { CritterLook } from '../critterLook';
 import type { CritterParts, FaceSpec } from '../modelTypes';
-import { buildBubbleChain } from './joints';
+import { buildRocks } from './joints';
 import { mergeParts, place, withHex } from './shared';
 
 const blob = (radii: readonly [number, number, number], at: readonly [number, number, number], seg = 24) =>
@@ -93,10 +93,9 @@ export const buildCrab = (role: CritterRole, look: CritterLook): CritterParts =>
     details: mergeParts(details),
     glow: null,
     face,
-    joint: buildBubbleChain(look.water),
+    joint: buildRocks(look.rock, look.rockDark),
     bodyColor: look.enemy,
     bodyEmissive: 0,
     bodyRoughness: 0.45,
-    jointOpacity: 0.7,
   };
 };

@@ -1,7 +1,7 @@
 import { CatmullRomCurve3, SphereGeometry, TorusGeometry, TubeGeometry, Vector3 } from 'three';
 import type { BufferGeometry } from 'three';
 import { JOINT_HEIGHT } from '../critterSpec';
-import { mergeParts, place, withHex } from './shared';
+import { displaceAroundY, mergeParts, place, withHex } from './shared';
 
 /**
  * Joints run along +x from the segment's centre (0) to the next segment's centre (1) and sit low, under both
@@ -36,12 +36,18 @@ export const buildRipple = (color: string): BufferGeometry =>
     ].map(({ x, r }) => withHex(place(new TorusGeometry(r, 0.022, 8, 28), { x, y: 0.02, rx: Math.PI / 2 }), color)),
   );
 
-/** A short chain of three bubbles. */
-export const buildBubbleChain = (color: string): BufferGeometry =>
+/**
+ * Three small sea stones in a row, opaque, lying on the tile between a crab and the next. Two grays make them read as
+ * rock, and each is a lumpy, flattened sphere so no two look alike.
+ */
+export const buildRocks = (light: string, dark: string): BufferGeometry =>
   mergeParts(
     [
-      { x: 0.2, r: 0.075, y: 0.1 },
-      { x: 0.5, r: 0.058, y: 0.15 },
-      { x: 0.78, r: 0.045, y: 0.11 },
-    ].map(({ x, r, y }) => withHex(place(new SphereGeometry(r, 14, 10), { x, y }), color)),
+      { x: 0.22, r: 0.085, color: dark, turn: 0.4 },
+      { x: 0.5, r: 0.105, color: light, turn: 1.7 },
+      { x: 0.78, r: 0.075, color: dark, turn: 2.6 },
+    ].map(({ x, r, color, turn }) => {
+      const stone = displaceAroundY(new SphereGeometry(r, 14, 10), 3, 0.14);
+      return withHex(place(stone, { x, y: r * 0.5, sx: 1.2, sy: 0.62, sz: 1, ry: turn }), color);
+    }),
   );

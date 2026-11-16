@@ -14,8 +14,11 @@ export interface CritterLook {
   /** The warm carved-face glow (the palette's lamp yellow). */
   readonly glow: string;
   readonly white: string;
-  /** Pale water blue for ripples and bubbles. */
+  /** Pale water blue for ripples. */
   readonly water: string;
+  /** Two stone grays for the crabs' sea-rock joints (art constants, not theme colors). */
+  readonly rock: string;
+  readonly rockDark: string;
 }
 
 export const critterLook = (themeId: ThemeId): CritterLook => {
@@ -32,5 +35,7 @@ export const critterLook = (themeId: ThemeId): CritterLook => {
     glow: p.peek,
     white: '#FFFFFF',
     water: p.sceneBackground,
+    rock: '#B4C2CF',
+    rockDark: '#8197AB',
   };
 };
