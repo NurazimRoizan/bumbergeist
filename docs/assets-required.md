@@ -30,25 +30,22 @@ Used in the Sticker Toybox palette and on the Sticker Belt slots (next spec). Cu
 
 Optional extras: an "empty belt slot" outline, a "belt slot active" glow frame, and a "searching" state for a Peek slot that keeps missing (today a pulsing outline plus a small yellow pill with the miss count, for example `2/8`). The direction arrow in the slot's bottom-left corner must stay visible next to it.
 
-## 2. Critters - P1 (basic) / P2 (full state set)
+## 2. Critters - built in code (no files needed)
 
-Two species. Each needs to look like one segmented creature when tiles connect.
+The creatures are now **procedural Three.js models built in code** (themed-critters spec, decision D5); no model or texture files are required. Each Critter is a big **mother** (the head) leading **little ones** (the body segments), in two themes:
 
-**Placeholder today (3D primitives in `src/scene/CritterSegment.tsx`):** rounded boxes in the palette colors (head slightly bigger and taller), plain boxes as joints, white sphere eyes with black pupils (flattened when sleeping), and black box eyebrows for the Orange Spikes. The camera views them from above and slightly in front, so art should read well from a top-front angle.
+| | PLAYER | ENEMY |
+|---|---|---|
+| Spooky Toybox (dark) | Mother ghost (bow, lashes) + little ghosts; wisp joints | Mother jack-o'-lantern (leaf crown, curled vine) + little pumpkins; vine joints |
+| Bath Time (light) | Mama rubber duck (flower bonnet) + ducklings; ripple joints | Mama crab (big claws, shell flower) + baby crabs; sea-stone joints (D21) |
 
-| File name | Needed for |
-|---|---|
-| `critters/blob_head.svg` | Blue Blobs head tile (round, friendly) |
-| `critters/blob_body.svg` | Blue Blobs body segment |
-| `critters/blob_joint.svg` | Connector between two adjacent segments |
-| `critters/spike_head.svg` | Orange Spikes head tile (spiky, cheeky) |
-| `critters/spike_body.svg` | Orange Spikes body segment |
-| `critters/spike_joint.svg` | Connector |
-| `critters/eyes_awake.svg` | Eyes for awake (Blue: wide-eyed; Orange: angry brows) |
-| `critters/eyes_sleeping.svg` | Closed/sleepy eyes |
-| `critters/eyes_shielded.svg` | Eyes peeking from a shell (optional) |
+Faces show awake, sleeping (closed eyes, the little ones sleep with their mother) and spotted (wide eyes). The shielded mother wears a themed shield (bedsheet cap, leaf, seashell). Each creature has an idle loop and shrinks/grows when the theme changes.
 
-Notes: segments must tile edge-to-edge on a square cell (a pure square works; rounded outer corners are applied in-engine). Heads need the four orientations or be rotation-safe. Bodies that wrap a row end are drawn as separate pieces, so each segment must also look good alone.
+**Where the code lives:** `src/scene/critters/geometry/` holds one factory per character (`ghost.ts`, `pumpkin.ts`, `duck.ts`, `crab.ts`, plus `joints.ts` and `shields.ts`). Sizes come from `critterSpec.ts`; colors from the theme palette via `critterLook.ts`.
+
+**Replacing a model later (optional):** the factories are the seam. `critterAssets.ts` turns a factory's parts into cached geometry and materials, keyed by theme, species and role in `assetCache.ts`. A hand-made model (for example a GLB) can replace one character by returning the same `ModelAssets` shape for that key; nothing else in the scene changes. Keep the footprint (mother 0.92, little one 0.60 of a cell), the height limits in `critterSpec.ts`, and the triangle budgets (mother 4,000, little one 1,500) that `geometryBudget.test.ts` checks.
+
+The old placeholder (rounded boxes, box joints, sphere eyes) and the `critters/*.svg` file list that went with it are retired.
 
 ## 3. Status badges and callouts - P1
 

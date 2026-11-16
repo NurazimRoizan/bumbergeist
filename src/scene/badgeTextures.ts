@@ -199,8 +199,8 @@ const draw = (badge: Badge, themeId: ThemeId): CanvasTexture => {
   return texture;
 };
 
-export const getBadgeTexture = (badge: Badge): CanvasTexture => {
-  const themeId = useThemeStore.getState().themeId;
+/** The scene passes its own (lagging) theme id so the badge changes with the models, not before them. */
+export const getBadgeTexture = (badge: Badge, themeId: ThemeId = useThemeStore.getState().themeId): CanvasTexture => {
   const key = badgeKey(themeId, badge);
   const existing = cache.get(key);
   if (existing) return existing;

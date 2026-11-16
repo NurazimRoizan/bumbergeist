@@ -1,6 +1,6 @@
 import { useFrame } from '@react-three/fiber';
-import { memo, useCallback, useMemo, useRef } from 'react';
-import type { Group, Sprite } from 'three';
+import { memo, useCallback, useEffect, useMemo, useRef } from 'react';
+import type { Color, Group, Material, Sprite } from 'three';
 import type { Badge, CellView } from '../store/viewModel';
 import { BADGE_ASPECT, getBadgeTexture } from './badgeTextures';
 import { cellToWorld } from './boardLayout';
@@ -8,6 +8,10 @@ import { getCritterAssets } from './critters/assetCache';
 import { buildCritterAssets } from './critters/critterAssets';
 import { CritterJoint, CritterModel } from './critters/CritterModel';
 import { BADGE_CENTER_Y, BADGE_HEIGHT } from './critters/critterSpec';
+import { startIdle } from './critters/idle';
+import { idlePlanFor } from './critters/idlePlan';
+import type { ModelAssets } from './critters/modelTypes';
+import type { ThemeId } from '../ui/theme/themes';
 import { useSceneThemeStore } from './sceneThemeStore';
 import { useSceneRegistry } from './sceneRegistry';
 
@@ -16,9 +20,9 @@ import { useSceneRegistry } from './sceneRegistry';
  * `badgeTextures.ts`). LOCKED pulses by mutating the sprite scale each frame (a ref mutation only; no React
  * state is touched inside useFrame). Its height comes from `critterSpec`, the same constants the camera uses.
  */
-function StatusBadge({ badge }: { badge: Badge }) {
+function StatusBadge({ badge, themeId }: { badge: Badge; themeId: ThemeId }) {
   const ref = useRef<Sprite>(null);
-  const texture = useMemo(() => getBadgeTexture(badge), [badge]);
+  const texture = useMemo(() => getBadgeTexture(badge, themeId), [badge, themeId]);
   const baseWidth = BADGE_HEIGHT * BADGE_ASPECT;
 
   useFrame(({ clock }) => {
@@ -34,6 +38,12 @@ function StatusBadge({ badge }: { badge: Badge }) {
     </sprite>
   );
 }
+
+const hasColor = (material: Material | undefined): material is Material & { color: Color } => material !== undefined && 'color' in material;
+
+/** The unlit glowing materials of a model (the pumpkin's carved face) that the idle flicker dims. */
+const glowTargetsOf = (model: ModelAssets): (Material & { color: Color })[] =>
+  [model.glow?.material, model.face.spec.glowing ? model.face.material : undefined].filter(hasColor);
 
 interface CritterSegmentProps {
   view: CellView;
@@ -92,12 +102,26 @@ interface SegmentBodyProps {
 function SegmentBody({ view, species, jointDirection, familySleeping }: SegmentBodyProps) {
   const sceneThemeId = useSceneThemeStore((s) => s.sceneThemeId);
   const registry = useSceneRegistry();
+  const rootRef = useRef<Group | null>(null);
   const setVisualRoot = useCallback(
-    (group: Group | null) => registry?.registerVisualRoot(view.index, group),
+    (group: Group | null) => {
+      rootRef.current = group;
+      registry?.registerVisualRoot(view.index, group);
+    },
     [registry, view.index],
   );
   const isHead = view.kind === 'HEAD';
   const model = getCritterAssets(sceneThemeId, species, isHead ? 'mother' : 'little', buildCritterAssets).model;
+
+  // Idle loop on the visual root only (never the segment group, which the effect cues own). It restarts when the
+  // character changes (theme, species, role) and stops when the cell empties (this component unmounts).
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || !model) return undefined;
+    const plan = idlePlanFor(sceneThemeId, species, isHead ? 'mother' : 'little', view.index);
+    const handle = startIdle(root, plan, glowTargetsOf(model));
+    return () => handle.stop();
+  }, [model, sceneThemeId, species, isHead, view.index]);
   if (!model) return null; // every theme and species has a built model
 
   return (
@@ -111,7 +135,7 @@ function SegmentBody({ view, species, jointDirection, familySleeping }: SegmentB
         />
       </group>
       {jointDirection && <CritterJoint model={model} dx={jointDirection.dx} dz={jointDirection.dz} />}
-      {isHead && view.badge && <StatusBadge badge={view.badge} />}
+      {isHead && view.badge && <StatusBadge badge={view.badge} themeId={sceneThemeId} />}
     </>
   );
 }
