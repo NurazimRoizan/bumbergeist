@@ -4,6 +4,7 @@ import { getPresetBelt, OPPONENT_PRESETS } from '../core';
 import { selectOpponentId } from '../store/selectors';
 import { useGameStore } from '../store/useGameStore';
 import type { OpponentId } from '../store/useGameStore';
+import { levelDescription, levelName } from './levelCopy';
 
 interface LevelsSheetProps {
   open: boolean;
@@ -61,7 +62,7 @@ export function LevelsSheet({ open, onClose }: LevelsSheetProps) {
                 type="button"
                 className={`nb-button level-card${current ? ' level-card--current' : ''}`}
                 aria-pressed={current}
-                aria-label={`Level ${preset.level}: ${preset.name}. ${preset.description}${current ? ' Current level.' : ''}`}
+                aria-label={`Level ${preset.level}: ${levelName(preset.id)}. ${levelDescription(preset.id)}${current ? ' Current level.' : ''}`}
                 onClick={() => choose(id)}
               >
                 <span className="level-card__top" aria-hidden="true">
@@ -69,10 +70,10 @@ export function LevelsSheet({ open, onClose }: LevelsSheetProps) {
                   {current && <Check size={22} weight="bold" />}
                 </span>
                 <span className="level-card__name" aria-hidden="true">
-                  {preset.name}
+                  {levelName(preset.id)}
                 </span>
                 <span className="level-card__text" aria-hidden="true">
-                  {preset.description}
+                  {levelDescription(preset.id)}
                 </span>
                 <span className="level-card__belt" aria-hidden="true">
                   {getPresetBelt(preset).map((sticker, i) => (

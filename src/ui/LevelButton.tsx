@@ -2,6 +2,7 @@ import { CaretDown } from '@phosphor-icons/react';
 import { OPPONENT_PRESETS } from '../core';
 import { selectOpponentId } from '../store/selectors';
 import { useGameStore } from '../store/useGameStore';
+import { levelName } from './levelCopy';
 
 interface LevelButtonProps {
   /** Opens the Levels sheet. */
@@ -20,7 +21,7 @@ export function LevelButton({ onOpen }: LevelButtonProps) {
       ) : (
         <span className="level-button__text">
           <span className="level-button__level">Level {preset.level}</span>
-          <span className="level-button__name">{preset.name}</span>
+          <span className="level-button__name">{levelName(preset.id)}</span>
         </span>
       )}
       <CaretDown size={20} weight="bold" aria-hidden="true" />
