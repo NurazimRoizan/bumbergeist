@@ -16,7 +16,7 @@ Prerequisite: theme-foundation is complete.
   - [x] 1.5 Check: `npm run build`, `npm test`, play a match
     - _Requirements: 9.2_
 
-- [ ] 2. Spooky characters (dark mode)
+- [x] 2. Spooky characters (dark mode)
   - [x] 2.1 `geometry/ghost.ts`: mother (with bow and lashes) and little; wisp joint; `CritterModel` renders them; remove the box fallback for `spooky-dark` PLAYER
     - _Requirements: 1.1, 1.3-1.7, 2.1_
   - [x] 2.2 `geometry/pumpkin.ts`: ridged body, stem, vine, carved glowing face; mother with leaf crown; vine joint; enable for `spooky-dark` ENEMY
@@ -37,14 +37,14 @@ Prerequisite: theme-foundation is complete.
     - **Grayscale result (light mode, headless Chrome, CSS grayscale filter on the canvas):** the ducks render light gray and the crabs a clearly darker mid-gray, and the silhouettes differ (round body with a beak and bonnet vs wide shell with eye-stalks and raised claws), so the two species are distinguishable without hue. Dark mode: the ghost is near-white and the pumpkin mid-gray, same conclusion. Still waiting for the owner's visual review.
     - _Requirements: 8.1-8.3_
 
-- [ ] 4. Faces, states and badges
-  - [ ] 4.1 Read `CritterLayer.tsx`, then add `familySleeping` (design section 4) so little ones sleep with their mother; create `Face.tsx`: awake, sleepy (closed arcs, body settles), locked (wide eyes); enemy cheeky variants; state changes toggle `visible`, no remount
+- [x] 4. Faces, states and badges
+  - [x] 4.1 Read `CritterLayer.tsx`, then add `familySleeping` (design section 4) so little ones sleep with their mother; create `Face.tsx`: awake, sleepy (closed arcs, body settles), locked (wide eyes); enemy cheeky variants; state changes toggle `visible`, no remount
     - _Requirements: 3.1, 3.2, 3.4-3.6_
-  - [ ] 4.2 `geometry/shields.ts` (bedsheet cap, leaf shield, seashell) and wire to `badge === 'SHIELDED'`
+  - [x] 4.2 `geometry/shields.ts` (bedsheet cap, leaf shield, seashell) and wire to `badge === 'SHIELDED'`
     - _Requirements: 3.3_
-  - [ ] 4.3 Rework `badgeTextures.ts` with `(themeId, badge)` keys and themed drawings; badge height from `critterSpec`; add `badgeKey` test
+  - [x] 4.3 Rework `badgeTextures.ts` with `(themeId, badge)` keys and themed drawings; badge height from `critterSpec`; add `badgeKey` test
     - _Requirements: 4.1-4.5_
-  - [ ] 4.4 Check: trigger sleeping, shielded and locked on every character; confirm the `!` and labels stay legible
+  - [x] 4.4 Check: trigger sleeping, shielded and locked on every character; confirm the `!` and labels stay legible
     - _Requirements: 8.4, 9.5_
 
 - [ ] 5. Idle animation

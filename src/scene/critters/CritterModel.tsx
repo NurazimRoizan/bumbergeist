@@ -1,3 +1,4 @@
+import { SLEEP_SETTLE } from './critterSpec';
 import type { ModelAssets } from './modelTypes';
 
 /** Both eyes: open or closed (sleeping), and wider when the creature has spotted a target. Only `visible` and `scale` change, never the meshes. */
@@ -19,14 +20,17 @@ function Face({ face, sleepy, locked }: { face: ModelAssets['face']; sleepy: boo
  * One character role drawn from its shared, cached geometry. Nothing here is disposed on unmount: the geometries and
  * materials belong to the asset cache (`dispose={null}`).
  */
-export function CritterModel({ model, sleepy, locked }: { model: ModelAssets; sleepy: boolean; locked: boolean }) {
+export function CritterModel({ model, sleepy, locked, shielded }: { model: ModelAssets; sleepy: boolean; locked: boolean; shielded: boolean }) {
   return (
-    <>
+    // The settle group sinks a hair when asleep. It is not animated by anime.js (idle and the theme swap move the
+    // visual root above it), so a plain React prop is safe here.
+    <group position={[0, sleepy ? -SLEEP_SETTLE : 0, 0]}>
       <mesh geometry={model.body.geometry} material={model.body.material} castShadow dispose={null} />
       <mesh geometry={model.details.geometry} material={model.details.material} castShadow dispose={null} />
       {model.glow && <mesh geometry={model.glow.geometry} material={model.glow.material} dispose={null} />}
       <Face face={model.face} sleepy={sleepy} locked={locked} />
-    </>
+      {model.shield && <mesh geometry={model.shield.geometry} material={model.shield.material} visible={shielded} castShadow dispose={null} />}
+    </group>
   );
 }
 

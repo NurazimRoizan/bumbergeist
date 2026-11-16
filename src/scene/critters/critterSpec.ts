@@ -24,6 +24,9 @@ export const BADGE_CENTER_Y = MOTHER_MAX_HEIGHT + 0.12;
 /** Tallest thing on the board (the top of the badge), so the camera never crops it. */
 export const CRITTER_TOP_HEIGHT = BADGE_CENTER_Y + BADGE_HEIGHT / 2;
 
+/** How far a sleeping creature settles toward the tile, in board units. */
+export const SLEEP_SETTLE = 0.03;
+
 /** Joint thickness and height; always below both silhouettes. */
 export const JOINT_THICKNESS = { min: 0.14, max: 0.2 } as const;
 export const JOINT_HEIGHT = 0.12;

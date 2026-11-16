@@ -19,6 +19,8 @@ export interface CritterLook {
   /** Two stone grays for the crabs' sea-rock joints (art constants, not theme colors). */
   readonly rock: string;
   readonly rockDark: string;
+  /** Seashell pink for the light-mode shield (an art constant). */
+  readonly shell: string;
 }
 
 export const critterLook = (themeId: ThemeId): CritterLook => {
@@ -37,5 +39,6 @@ export const critterLook = (themeId: ThemeId): CritterLook => {
     water: p.sceneBackground,
     rock: '#B4C2CF',
     rockDark: '#8197AB',
+    shell: '#F6B3C6',
   };
 };

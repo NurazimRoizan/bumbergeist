@@ -2,6 +2,7 @@ import { CanvasTexture, SRGBColorSpace } from 'three';
 import { useThemeStore } from '../store/themeStore';
 import type { Badge } from '../store/viewModel';
 import { COLORS } from '../ui/tokens';
+import { critterLook } from './critters/critterLook';
 import type { ThemeId } from '../ui/theme/themes';
 import type { OverlayLabel } from './effects';
 
@@ -34,49 +35,164 @@ const drawText = (ctx: CanvasRenderingContext2D, text: string, color: string, fo
   ctx.fillText(text, WIDTH / 2, HEIGHT / 2 + 4);
 };
 
-const drawShield = (ctx: CanvasRenderingContext2D): void => {
-  const cx = WIDTH / 2;
+/** The cache key of a head badge texture: one per theme and badge, so a theme switch never redraws. */
+export const badgeKey = (themeId: ThemeId, badge: Badge): string => `${themeId}:${badge}`;
+
+const CX = WIDTH / 2;
+const CY = HEIGHT / 2;
+
+const burst = (ctx: CanvasRenderingContext2D, outer: number, inner: number, points: number): void => {
   ctx.beginPath();
-  ctx.moveTo(cx, 24);
-  ctx.lineTo(cx + 34, 38);
-  ctx.lineTo(cx + 34, 68);
-  ctx.quadraticCurveTo(cx + 30, 98, cx, 106);
-  ctx.quadraticCurveTo(cx - 30, 98, cx - 34, 68);
-  ctx.lineTo(cx - 34, 38);
+  for (let i = 0; i < points * 2; i++) {
+    const radius = i % 2 === 0 ? outer : inner;
+    const angle = (i * Math.PI) / points - Math.PI / 2;
+    const x = CX + Math.cos(angle) * radius;
+    const y = CY + Math.sin(angle) * radius;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
   ctx.closePath();
+};
+
+const circle = (ctx: CanvasRenderingContext2D, x: number, y: number, r: number): void => {
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+};
+
+/** Dark: a glowing eye-burst with a "!". */
+const drawLockedNight = (ctx: CanvasRenderingContext2D): void => {
+  ctx.save();
+  ctx.shadowColor = COLORS.lock;
+  ctx.shadowBlur = 22;
+  burst(ctx, 60, 42, 12);
+  ctx.fillStyle = COLORS.lock;
+  ctx.fill();
+  ctx.restore();
+  burst(ctx, 60, 42, 12);
+  ctx.lineWidth = 6;
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = COLORS.ink;
+  ctx.stroke();
+  drawText(ctx, '!', COLORS.surface, '900 70px system-ui, sans-serif');
+};
+
+/** Dark: a shield with a crescent moon on it. */
+const drawShieldedNight = (ctx: CanvasRenderingContext2D): void => {
+  ctx.beginPath();
+  ctx.moveTo(CX, 12);
+  ctx.lineTo(CX + 44, 28);
+  ctx.lineTo(CX + 44, 66);
+  ctx.quadraticCurveTo(CX + 38, 102, CX, 116);
+  ctx.quadraticCurveTo(CX - 38, 102, CX - 44, 66);
+  ctx.lineTo(CX - 44, 28);
+  ctx.closePath();
+  ctx.save();
+  ctx.shadowColor = COLORS.peek;
+  ctx.shadowBlur = 16;
   ctx.fillStyle = COLORS.surface;
+  ctx.fill();
+  ctx.restore();
+  ctx.lineWidth = 6;
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = COLORS.peek;
+  ctx.stroke();
+  // crescent: a bright disc with a dark disc cut out of it
+  circle(ctx, CX, 64, 24);
+  ctx.fillStyle = COLORS.peek;
+  ctx.fill();
+  circle(ctx, CX + 11, 58, 21);
+  ctx.fillStyle = COLORS.surface;
+  ctx.fill();
+};
+
+/** Dark: a sleepy little cloud with "Zzz". */
+const drawSleepingNight = (ctx: CanvasRenderingContext2D): void => {
+  const lumps: readonly (readonly [number, number, number])[] = [
+    [78, 72, 26],
+    [112, 52, 32],
+    [152, 54, 30],
+    [180, 76, 24],
+    [128, 82, 30],
+  ];
+  ctx.lineWidth = 14;
+  ctx.strokeStyle = COLORS.ink;
+  for (const [x, y, r] of lumps) {
+    circle(ctx, x, y, r);
+    ctx.stroke();
+  }
+  ctx.fillStyle = COLORS.surface;
+  for (const [x, y, r] of lumps) {
+    circle(ctx, x, y, r);
+    ctx.fill();
+  }
+  drawText(ctx, 'Zzz', COLORS.ink, 'italic 900 52px system-ui, sans-serif');
+};
+
+/** A round soap bubble with a glossy highlight. */
+const bubble = (ctx: CanvasRenderingContext2D, fill: string): void => {
+  circle(ctx, CX, CY, 54);
+  ctx.fillStyle = fill;
   ctx.fill();
   ctx.lineWidth = 7;
   ctx.strokeStyle = COLORS.ink;
   ctx.stroke();
-  // check mark
   ctx.beginPath();
-  ctx.moveTo(cx - 14, 66);
-  ctx.lineTo(cx - 3, 78);
-  ctx.lineTo(cx + 16, 52);
-  ctx.lineWidth = 9;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  ctx.stroke();
+  ctx.ellipse(CX - 22, CY - 24, 14, 8, -0.6, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+  ctx.fill();
 };
 
-const draw = (badge: Badge): CanvasTexture => {
+/** Light: a pink bubble with a "!". */
+const drawLockedBath = (ctx: CanvasRenderingContext2D): void => {
+  bubble(ctx, COLORS.lock);
+  drawText(ctx, '!', COLORS.surface, '900 70px system-ui, sans-serif');
+};
+
+/** Light: a seashell fan. */
+const drawShieldedBath = (ctx: CanvasRenderingContext2D, shell: string): void => {
+  const baseY = 106;
+  const radius = 72;
+  ctx.beginPath();
+  ctx.moveTo(CX, baseY);
+  ctx.arc(CX, baseY, radius, Math.PI * 1.1, Math.PI * 1.9);
+  ctx.closePath();
+  ctx.fillStyle = shell;
+  ctx.fill();
+  ctx.lineWidth = 7;
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = COLORS.ink;
+  ctx.stroke();
+  ctx.lineWidth = 4;
+  for (let i = 1; i < 6; i++) {
+    const angle = Math.PI * 1.1 + (i * Math.PI * 0.8) / 6;
+    ctx.beginPath();
+    ctx.moveTo(CX, baseY);
+    ctx.lineTo(CX + Math.cos(angle) * radius, baseY + Math.sin(angle) * radius);
+    ctx.stroke();
+  }
+  ctx.fillStyle = COLORS.ink;
+  ctx.fillRect(CX - 16, baseY, 32, 8);
+};
+
+/** Light: a white bubble with "Zzz". */
+const drawSleepingBath = (ctx: CanvasRenderingContext2D): void => {
+  bubble(ctx, COLORS.surface);
+  drawText(ctx, 'Zzz', COLORS.ink, 'italic 900 50px system-ui, sans-serif');
+};
+
+const draw = (badge: Badge, themeId: ThemeId): CanvasTexture => {
   const canvas = document.createElement('canvas');
   canvas.width = WIDTH;
   canvas.height = HEIGHT;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('2D canvas is not available');
 
-  if (badge === 'LOCKED') {
-    drawPill(ctx, COLORS.lock);
-    drawText(ctx, '!', COLORS.surface, '900 92px system-ui, sans-serif');
-  } else if (badge === 'SHIELDED') {
-    drawPill(ctx, COLORS.peek);
-    drawShield(ctx);
-  } else {
-    drawPill(ctx, COLORS.surface);
-    drawText(ctx, 'Zzz', COLORS.ink, 'italic 900 64px system-ui, sans-serif');
-  }
+  const night = themeId === 'spooky-dark';
+  if (badge === 'LOCKED') (night ? drawLockedNight : drawLockedBath)(ctx);
+  else if (badge === 'SHIELDED') {
+    if (night) drawShieldedNight(ctx);
+    else drawShieldedBath(ctx, critterLook(themeId).shell);
+  } else (night ? drawSleepingNight : drawSleepingBath)(ctx);
 
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
@@ -84,14 +200,14 @@ const draw = (badge: Badge): CanvasTexture => {
 };
 
 export const getBadgeTexture = (badge: Badge): CanvasTexture => {
-  const key = themeKey(badge);
+  const themeId = useThemeStore.getState().themeId;
+  const key = badgeKey(themeId, badge);
   const existing = cache.get(key);
   if (existing) return existing;
-  const texture = draw(badge);
+  const texture = draw(badge, themeId);
   cache.set(key, texture);
   return texture;
 };
-
 /** Width / height of the badge art, for sizing the sprite. */
 export const BADGE_ASPECT = WIDTH / HEIGHT;
 

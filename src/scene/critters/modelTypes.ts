@@ -26,6 +26,8 @@ export interface ModelAssets {
     readonly closed: BufferGeometry;
     readonly material: Material;
   };
+  /** The themed shield worn by the mother while SHIELDED (hidden otherwise), or null for the little one. */
+  readonly shield: { readonly geometry: BufferGeometry; readonly material: Material } | null;
   /** The joint toward the next little one (one geometry for all four directions), colored for this species. */
   readonly joint: { readonly geometry: BufferGeometry; readonly material: Material };
   /** The height of the model's top (the tallest point, including accessories). */

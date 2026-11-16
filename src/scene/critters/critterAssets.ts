@@ -9,6 +9,7 @@ import { buildCrab } from './geometry/crab';
 import { buildDuck } from './geometry/duck';
 import { buildGhost } from './geometry/ghost';
 import { buildPumpkin } from './geometry/pumpkin';
+import { buildShield } from './geometry/shields';
 import { measure, place } from './geometry/shared';
 import type { CritterParts, FaceSpec, ModelAssets } from './modelTypes';
 
@@ -58,6 +59,8 @@ export const buildCritterAssets: AssetBuilder = (themeId: ThemeId, species: Spec
   const glowMaterial = parts.glow ? new MeshBasicMaterial({ color: look.glow }) : null;
   const faceMaterial: Material = parts.face.glowing ? new MeshBasicMaterial({ color: look.glow }) : new MeshStandardMaterial({ color: look.eye, roughness: 0.4 });
 
+  const shieldPart = role === 'mother' ? buildShield(themeId, species, look) : null;
+  const shieldMaterial = shieldPart ? new MeshStandardMaterial({ color: shieldPart.color, roughness: 0.55 }) : null;
   const jointOpacity = parts.jointOpacity ?? 1;
   const jointMaterial = new MeshStandardMaterial({
     vertexColors: true,
@@ -66,12 +69,13 @@ export const buildCritterAssets: AssetBuilder = (themeId: ThemeId, species: Spec
     opacity: jointOpacity,
     depthWrite: jointOpacity >= 1,
   });
-  const geometries = [parts.body, parts.details, parts.joint, eyes.open, eyes.closed, ...(parts.glow ? [parts.glow] : [])];
-  const materials: Material[] = [bodyMaterial, detailsMaterial, jointMaterial, faceMaterial, ...(glowMaterial ? [glowMaterial] : [])];
+  const geometries = [parts.body, parts.details, parts.joint, eyes.open, eyes.closed, ...(parts.glow ? [parts.glow] : []), ...(shieldPart ? [shieldPart.geometry] : [])];
+  const materials: Material[] = [bodyMaterial, detailsMaterial, jointMaterial, faceMaterial, ...(glowMaterial ? [glowMaterial] : []), ...(shieldMaterial ? [shieldMaterial] : [])];
   const model: ModelAssets = {
     body: { geometry: parts.body, material: bodyMaterial },
     details: { geometry: parts.details, material: detailsMaterial },
     glow: parts.glow && glowMaterial ? { geometry: parts.glow, material: glowMaterial } : null,
+    shield: shieldPart && shieldMaterial ? { geometry: shieldPart.geometry, material: shieldMaterial } : null,
     joint: { geometry: parts.joint, material: jointMaterial },
     face: { spec: parts.face, open: eyes.open, closed: eyes.closed, material: faceMaterial },
     top: Math.max(measure(parts.body).maxY, measure(parts.details).maxY),
