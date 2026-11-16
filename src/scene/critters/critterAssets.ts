@@ -76,7 +76,7 @@ export const buildCritterAssets: AssetBuilder = (themeId: ThemeId, species: Spec
     details: { geometry: parts.details, material: detailsMaterial },
     glow: parts.glow && glowMaterial ? { geometry: parts.glow, material: glowMaterial } : null,
     accessory: parts.accessory ?? null,
-    shield: shieldPart && shieldMaterial ? { geometry: shieldPart.geometry, material: shieldMaterial } : null,
+    shield: shieldPart && shieldMaterial ? { geometry: shieldPart.geometry, material: shieldMaterial, hidesEyes: shieldPart.hidesEyes === true } : null,
     joint: { geometry: parts.joint, material: jointMaterial },
     face: { spec: parts.face, open: eyes.open, closed: eyes.closed, material: faceMaterial },
     top: Math.max(measure(parts.body).maxY, measure(parts.details).maxY),

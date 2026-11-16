@@ -3,9 +3,10 @@ import { critterLook } from '../critterLook';
 import { LITTLE_FOOTPRINT, LITTLE_HEIGHT, MIN_HEIGHT_RATIO, MIN_WIDTH_RATIO, MOTHER_FOOTPRINT, MOTHER_HEIGHT } from '../critterSpec';
 import type { CritterRole } from '../critterSpec';
 import type { CritterParts } from '../modelTypes';
-import { buildCrab } from './crab';
+import { buildCrab, CRAB_MOTHER_EYE } from './crab';
 import { buildDuck } from './duck';
 import { buildGhost } from './ghost';
+import { buildEyeShells } from './shields';
 import { buildPumpkin } from './pumpkin';
 import { buildRocks, buildRipple, buildVine, buildWisp } from './joints';
 import { measure, mergeParts, triangleCount } from './shared';
@@ -80,6 +81,24 @@ describe.each(factories)('%s', (name, build, themeId) => {
       expect(parts.face.eye.z).toBeGreaterThan(0.05);
       expect(parts.face.eye.y).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('mama crab eye shells', () => {
+  it('enclose each whole eye, from its underside to past its top and out to its sides', () => {
+    const shield = buildEyeShells(critterLook('bath-light'));
+    const m = measure(shield.geometry);
+    const { x, y, r } = CRAB_MOTHER_EYE;
+    expect(m.minY).toBeLessThanOrEqual(y - r);
+    expect(m.maxY).toBeGreaterThanOrEqual(y + r);
+    expect(m.width / 2).toBeGreaterThanOrEqual(x + r);
+    expect(shield.hidesEyes).toBe(true);
+  });
+
+  it('matches where the crab is built', () => {
+    const mother = buildCrab('mother', critterLook('bath-light'));
+    expect(mother.face.eye.y).toBeCloseTo(CRAB_MOTHER_EYE.y, 5);
+    expect(mother.face.eye.x).toBeCloseTo(CRAB_MOTHER_EYE.x, 5);
   });
 });
 

@@ -29,7 +29,7 @@ export interface ModelAssets {
   /** Hidden while the shield is worn (so it cannot poke through it), or null. */
   readonly accessory: BufferGeometry | null;
   /** The themed shield worn by the mother while SHIELDED (hidden otherwise), or null for the little one. */
-  readonly shield: { readonly geometry: BufferGeometry; readonly material: Material } | null;
+  readonly shield: { readonly geometry: BufferGeometry; readonly material: Material; readonly hidesEyes: boolean } | null;
   /** The joint toward the next little one (one geometry for all four directions), colored for this species. */
   readonly joint: { readonly geometry: BufferGeometry; readonly material: Material };
   /** The height of the model's top (the tallest point, including accessories). */

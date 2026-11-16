@@ -9,6 +9,9 @@ import { mergeParts, place, withHex } from './shared';
 const blob = (radii: readonly [number, number, number], at: readonly [number, number, number], seg = 24) =>
   place(new SphereGeometry(1, seg, Math.round(seg * 0.7)), { x: at[0], y: at[1], z: at[2], sx: radii[0], sy: radii[1], sz: radii[2] });
 
+/** Where the mama crab's eyes are (the white of the eye is a sphere of radius ), so her shield can enclose them. */
+export const CRAB_MOTHER_EYE = { x: 0.14, y: 0.87, z: 0.03, r: 0.1 } as const;
+
 /**
  * A wide, friendly crab with eyes on stalks. The mama has big raised claws, three legs a side and a shell flower on
  * her back; the baby has tiny claws and stubby stalks. The eyes stand tall so the downward-looking camera sees them.
@@ -18,11 +21,11 @@ export const buildCrab = (role: CritterRole, look: CritterLook): CritterParts =>
   const bodyCenter = mother ? ([0, 0.2, 0] as const) : ([0, 0.13, 0] as const);
   const body = blob(mother ? [0.38, 0.2, 0.32] : [0.24, 0.13, 0.2], bodyCenter, mother ? 22 : 16);
 
-  const eyeX = mother ? 0.14 : 0.09;
-  const stalkTop = mother ? 0.78 : 0.3;
+  const eyeX = mother ? CRAB_MOTHER_EYE.x : 0.09;
+  const stalkTop = mother ? CRAB_MOTHER_EYE.y - 0.09 : 0.3;
   const stalkBottom = bodyCenter[1] + (mother ? 0.1 : 0.06);
   const eyeY = stalkTop + (mother ? 0.09 : 0.08);
-  const eyeR = mother ? 0.1 : 0.075;
+  const eyeR = mother ? CRAB_MOTHER_EYE.r : 0.075;
 
   const face: FaceSpec = {
     shape: 'oval',

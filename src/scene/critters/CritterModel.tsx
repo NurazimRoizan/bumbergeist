@@ -2,14 +2,14 @@ import { SLEEP_SETTLE } from './critterSpec';
 import type { ModelAssets } from './modelTypes';
 
 /** Both eyes: open or closed (sleeping), and wider when the creature has spotted a target. Only `visible` and `scale` change, never the meshes. */
-function Face({ face, sleepy, locked }: { face: ModelAssets['face']; sleepy: boolean; locked: boolean }) {
+function Face({ face, sleepy, locked, hidden }: { face: ModelAssets['face']; sleepy: boolean; locked: boolean; hidden: boolean }) {
   const { spec } = face;
   return (
     <>
       {[-1, 1].map((side) => (
         <group key={side} position={[side * spec.eye.x, spec.eye.y, spec.eye.z]} rotation={[0, 0, side * spec.tilt]}>
-          <mesh visible={!sleepy} geometry={face.open} material={face.material} scale={locked ? 1.3 : 1} dispose={null} />
-          <mesh visible={sleepy} geometry={face.closed} material={face.material} dispose={null} />
+          <mesh visible={!sleepy && !hidden} geometry={face.open} material={face.material} scale={locked ? 1.3 : 1} dispose={null} />
+          <mesh visible={sleepy && !hidden} geometry={face.closed} material={face.material} dispose={null} />
         </group>
       ))}
     </>
@@ -29,7 +29,7 @@ export function CritterModel({ model, sleepy, locked, shielded }: { model: Model
       <mesh geometry={model.details.geometry} material={model.details.material} castShadow dispose={null} />
       {model.accessory && <mesh geometry={model.accessory} material={model.details.material} visible={!shielded} castShadow dispose={null} />}
       {model.glow && <mesh geometry={model.glow.geometry} material={model.glow.material} dispose={null} />}
-      <Face face={model.face} sleepy={sleepy} locked={locked} />
+      <Face face={model.face} sleepy={sleepy} locked={locked} hidden={shielded && model.shield?.hidesEyes === true} />
       {model.shield && <mesh geometry={model.shield.geometry} material={model.shield.material} visible={shielded} castShadow dispose={null} />}
     </group>
   );

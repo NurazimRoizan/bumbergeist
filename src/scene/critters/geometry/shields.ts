@@ -2,6 +2,7 @@ import { ConeGeometry, LatheGeometry, SphereGeometry } from 'three';
 import type { BufferGeometry } from 'three';
 import type { SpeciesKey, ThemeId } from '../../../ui/theme/themes';
 import type { CritterLook } from '../critterLook';
+import { CRAB_MOTHER_EYE } from './crab';
 import { displaceAroundY, mergeParts, place, profilePoints } from './shared';
 
 /**
@@ -11,6 +12,8 @@ import { displaceAroundY, mergeParts, place, profilePoints } from './shared';
 export interface ShieldPart {
   readonly geometry: BufferGeometry;
   readonly color: string;
+  /** True when the shield covers the eyes, so the pupils hide while it is worn (the crab). */
+  readonly hidesEyes?: boolean;
 }
 
 /** A small bedsheet cap for the ghost: a short cone with a wavy rim and a pom-pom. The bow hides while it is worn. */
@@ -49,13 +52,21 @@ export const buildSeashell = (look: CritterLook, radius: number, height: number,
   color: look.shell,
 });
 
-/** The crab wears two small shells, one over each eye (the eyes peek out below the rims). */
-export const buildEyeShells = (look: CritterLook, eyeX: number, eyeY: number, eyeZ: number): ShieldPart => ({
-  geometry: mergeParts([-1, 1].map((side) => shellDome(0.125, 0.11, [side * eyeX, eyeY - 0.025, eyeZ]))),
-  color: look.shell,
-});
+/**
+ * The crab wears two small shells, one over each eye. Each is a full dome that encloses the whole eye (radius 0.1)
+ * from just below its underside up past its top, so no white or pupil shows around it.
+ */
+export const buildEyeShells = (look: CritterLook): ShieldPart => {
+  const { x, y, z, r } = CRAB_MOTHER_EYE;
+  // The dome starts at the eye's underside (so no tip of white shows below the rim) and ends above its top.
+  return {
+    geometry: mergeParts([-1, 1].map((side) => shellDome(r + 0.035, 2 * r + 0.03, [side * x, y - r - 0.01, z]))),
+    color: look.shell,
+    hidesEyes: true,
+  };
+};
 /** The shield for a mother, or null when that character has none. */
 export const buildShield = (themeId: ThemeId, species: SpeciesKey, look: CritterLook): ShieldPart | null => {
   if (themeId === 'spooky-dark') return species === 'PLAYER' ? buildBedsheetCap(look) : buildLeafShield(look);
-  return species === 'PLAYER' ? buildSeashell(look, 0.34, 0.26, [0, 0.84, 0.08]) : buildEyeShells(look, 0.14, 0.86, 0.03);
+  return species === 'PLAYER' ? buildSeashell(look, 0.34, 0.26, [0, 0.84, 0.08]) : buildEyeShells(look);
 };
