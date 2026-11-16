@@ -15,6 +15,8 @@ Everything below is currently a placeholder (an emoji, a plain colored box, or n
 
 Used in the Sticker Toybox palette and on the Sticker Belt slots (next spec). Currently each is an emoji stored in `src/core/stickers.ts`. Deliver one icon per sticker, optionally with a pressed state. Square, 64×64 design grid.
 
+> **Theming note.** The game now has two themes, Spooky Toybox (dark) and Bath Time (light). Final sticker art is supplied by the owner and MAY come as two variants, one for the dark theme and one for the light theme (same file names with a -dark / -light suffix, for example stickers/peek_hop-dark.svg). The emoji in src/core/stickers.ts are still the placeholders; the UI draws them directly on the slot or card with no backing plate. Sticker names and tooltips are unchanged in both themes.
+
 | File name | Sticker | Placeholder | What it should communicate |
 |---|---|---|---|
 | `stickers/peek_hop.svg` | Frog Peek | 👀 | Short peek, 2 tiles ahead |
