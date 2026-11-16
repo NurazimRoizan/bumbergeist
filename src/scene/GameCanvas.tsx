@@ -45,6 +45,8 @@ export function GameCanvas() {
   return (
     <Canvas
       shadows
+      // Transparent canvas: the CSS ArenaBackdrop behind it is the sky (decision D12). No scene background is set.
+      gl={{ alpha: true }}
       camera={{ fov: CAMERA_FOV_DEG, near: 0.1, far: 200, position: [0, 12, 8] }}
       style={{ width: '100%', height: '100%' }}
     >

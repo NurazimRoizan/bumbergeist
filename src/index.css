@@ -167,8 +167,90 @@ button,
 .arena {
   grid-area: arena;
   position: relative;
+  isolation: isolate; /* the backdrop sits at z-index -1 inside this box, behind the canvas */
   min-height: 0;
   overflow: hidden;
+}
+
+/* ---------- Arena backdrop (the sky behind the transparent 3D canvas) ---------- */
+.arena-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.arena-backdrop--night {
+  background: linear-gradient(180deg, var(--color-scene-background), var(--color-scene-fog));
+}
+
+.arena-backdrop--bath {
+  background: linear-gradient(180deg, var(--color-scene-background), var(--color-scene-fog) 62%, var(--color-canvas));
+}
+
+.backdrop-moon {
+  position: absolute;
+  top: 6%;
+  right: 7%;
+  width: clamp(44px, 9vmin, 84px);
+  height: auto;
+  fill: var(--color-peek);
+  filter: drop-shadow(0 0 14px color-mix(in srgb, var(--color-peek) 55%, transparent));
+}
+
+.backdrop-star {
+  position: absolute;
+  border-radius: 50%;
+  background: var(--color-ink);
+  opacity: 0.8; /* the rest value; anime.js twinkles it */
+}
+
+/* In front of the canvas: wisps and bubbles float over the board. No pointer events, so taps reach the tiles. */
+.arena-atmosphere {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.backdrop-wisp {
+  position: absolute;
+  left: 0; /* anime.js carries it across the arena */
+  height: 16%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--color-ink) 26%, transparent), transparent);
+}
+
+.backdrop-sun {
+  position: absolute;
+  top: -12%;
+  left: -8%;
+  width: 46%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--color-peek) 70%, transparent), transparent);
+}
+
+.backdrop-bubble {
+  position: absolute;
+  bottom: -60px; /* starts below the arena; anime.js lifts it */
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, white 80%, transparent);
+  background: radial-gradient(circle at 30% 28%, color-mix(in srgb, white 85%, transparent) 0 14%, color-mix(in srgb, white 22%, transparent) 15%);
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* No motion: bubbles rest at their own height and wisps hang still where they are. */
+  .backdrop-bubble {
+    bottom: var(--rest);
+    opacity: 0.7;
+  }
+
+  .backdrop-wisp {
+    left: var(--rest-left);
+  }
 }
 
 /* The dock is a bottom panel in portrait and a side panel in landscape. */
@@ -1495,7 +1577,7 @@ html[data-theme='spooky-dark'] .trash-zone--hot {
   box-shadow: 0 0 22px color-mix(in srgb, var(--color-danger) 55%, transparent);
 }
 /* The Play button is the most prominent control in both themes (it is also the biggest). Dark: a pumpkin-amber
-   glow ring. Light: a soap-bubble sheen. The ring and the sheen are decoration; the size and label carry it. */
+   glow ring. Light: a soft glossy sheen. The ring and the sheen are decoration; the size and label carry it. */
 html[data-theme='spooky-dark'] .nb-button--go:not(:active) {
   box-shadow:
     0 3px 0 var(--edge-color),
@@ -1504,8 +1586,7 @@ html[data-theme='spooky-dark'] .nb-button--go:not(:active) {
 }
 
 html[data-theme='bath-light'] .nb-button--go {
-  background-image: radial-gradient(circle at 24% 20%, color-mix(in srgb, white 70%, transparent) 0 12%, transparent 13%),
-    linear-gradient(160deg, color-mix(in srgb, white 40%, transparent), transparent 50%);
+  background-image: linear-gradient(160deg, color-mix(in srgb, white 40%, transparent), transparent 50%);
 }
 
 /* Dark mode, the current level in the Levels sheet and the picked species tab: the dark fill with a colored

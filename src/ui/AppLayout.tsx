@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { GameCanvas } from '../scene/GameCanvas';
 import { attachPlaybackLifecycle } from '../store/lifecycle';
 import { useGameStore } from '../store/useGameStore';
+import { ArenaAtmosphere, ArenaBackdrop } from './backdrop/ArenaBackdrop';
 import { Confetti } from './Confetti';
 import { Controls } from './Controls';
 import { Header } from './Header';
@@ -18,7 +19,9 @@ export function AppLayout() {
     <div className="app-layout">
       <Header />
       <main className="arena">
+        <ArenaBackdrop />
         <GameCanvas />
+        <ArenaAtmosphere />
         <Confetti />
         <WinnerBanner />
         <UndoToast />
