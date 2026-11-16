@@ -87,6 +87,7 @@ html[data-theme='spooky-dark'] {
 .level-button__name,
 .level-card__name,
 .levels-sheet__title,
+.slot-popover__title,
 .sandbox__label,
 .sandbox__tab-name,
 .slot__number,
@@ -250,12 +251,23 @@ button,
   border-radius: 999px;
   background: var(--color-peek);
   color: var(--on-bright);
+  box-shadow: var(--shadow-pressed);
   font-weight: 800;
 }
 
 .nudge__caption {
-  min-height: 2.6em; /* two lines reserved */
+  min-height: calc(2.6em + 8px); /* two lines reserved, plus the bubble's padding */
+  padding: 4px 14px;
+  border: var(--border-width) solid transparent; /* same box with or without the bubble, so nothing moves */
+  border-radius: var(--radius-md);
   font-weight: 600;
+}
+
+/* The sticker description is a speech bubble while it has text; empty, it keeps its space and shows nothing. */
+.nudge__caption:not(:empty) {
+  border-color: var(--color-border);
+  background: var(--color-surface2);
+  box-shadow: var(--shadow-pressed);
 }
 
 .belt-row {
@@ -340,25 +352,42 @@ html.theme-fading *:not(canvas) {
   background: var(--cat);
 }
 
-.slot--see,
-.sticker-card--see {
+/* Sticker families give slots and cards their fill (decision: pastel fills with dark text). The
+   `.nb-button` prefix makes these win over the plain surface fill `.nb-button` sets further down
+   the file; without it the family colors never showed. */
+.nb-button.slot--see,
+.nb-button.sticker-card--see {
   --cat: var(--color-cat-see);
 }
-.slot--hit,
-.sticker-card--hit {
+.nb-button.slot--hit,
+.nb-button.sticker-card--hit {
   --cat: var(--color-cat-hit);
 }
-.slot--move,
-.sticker-card--move {
+.nb-button.slot--move,
+.nb-button.sticker-card--move {
   --cat: var(--color-cat-move);
 }
-.slot--make,
-.sticker-card--make {
+.nb-button.slot--make,
+.nb-button.sticker-card--make {
   --cat: var(--color-cat-make);
 }
-.slot--protect,
-.sticker-card--protect {
+.nb-button.slot--protect,
+.nb-button.sticker-card--protect {
   --cat: var(--color-cat-protect);
+}
+
+.nb-button.slot--see,
+.nb-button.slot--hit,
+.nb-button.slot--move,
+.nb-button.slot--make,
+.nb-button.slot--protect,
+.nb-button.sticker-card--see,
+.nb-button.sticker-card--hit,
+.nb-button.sticker-card--move,
+.nb-button.sticker-card--make,
+.nb-button.sticker-card--protect {
+  background: var(--cat);
+  color: var(--on-bright);
 }
 
 /* The body carries the wobble so it never fights the lift transform on the button. */
@@ -376,7 +405,8 @@ html.theme-fading *:not(canvas) {
   animation: wobble 500ms ease-out 1;
 }
 
-.slot--empty {
+/* .nb-button prefix: the plain button fill and border are declared later and would otherwise win. */
+.nb-button.slot--empty {
   display: inline-flex;
   border: 2px dashed var(--color-ink);
   border-radius: var(--radius-md);
@@ -412,6 +442,7 @@ html.theme-fading *:not(canvas) {
   border: var(--border);
   border-radius: 50%;
   background: var(--color-surface);
+  color: var(--color-ink); /* the slot's own text is dark (on a pastel fill); the badge sits on a surface */
 }
 
 .slot__arrow--pop {
@@ -606,12 +637,13 @@ html.theme-fading *:not(canvas) {
 }
 
 .icon-button[aria-disabled='true'] {
-  opacity: 0.45;
+  opacity: 0.55;
   border-style: dashed;
   box-shadow: var(--shadow-pressed);
 }
 
-.icon-button--done {
+/* .nb-button prefix: the plain .nb-button fill is declared later in this file and would otherwise win. */
+.nb-button.icon-button--done {
   background: var(--color-go);
   color: var(--on-bright);
 }
@@ -800,7 +832,7 @@ body.is-dragging .nb-button {
   animation: toast-in var(--t-med) var(--ease-pop) 1;
 }
 
-.undo-toast__button {
+.nb-button.undo-toast__button {
   min-height: var(--touch);
   padding: 4px 16px;
   flex-direction: row;
@@ -970,7 +1002,7 @@ body.is-dragging .nb-button {
 }
 
 .nb-button:disabled {
-  opacity: 0.45;
+  opacity: 0.55;
   cursor: not-allowed;
   box-shadow: var(--shadow-pressed);
 }
@@ -983,6 +1015,11 @@ body.is-dragging .nb-button {
 @media (hover: hover) {
   .nb-button:hover:not(:disabled):not([aria-disabled='true']) {
     filter: brightness(1.04);
+  }
+
+  /* Toybox cards rise a little under a mouse, so it is clear which one a click will pick. */
+  .nb-button.sticker-card:hover:not([aria-disabled='true']) {
+    transform: translateY(-2px);
   }
 }
 
@@ -1400,7 +1437,116 @@ html[data-theme='bath-light'] {
   --edge-color: var(--color-ink);
   --glow-color: color-mix(in srgb, var(--color-ink) 14%, transparent);
 }
-/* The wobble is skipped; the lifted look, ring and check still show the selection. */
+
+/* Header strip: the top bar of the game (level, round, territory, lock chip, theme toggle). */
+html[data-theme='spooky-dark'] .header {
+  /* Moonlit: a faint lift at the top and a soft glow under the bar instead of a black shadow. */
+  background: linear-gradient(180deg, var(--color-surface2), var(--color-canvas));
+  box-shadow: 0 10px 24px -14px var(--glow-color);
+}
+
+html[data-theme='bath-light'] .header {
+  /* Sunny: a soft cream-to-white wash with a crisp ink edge below (the border). */
+  background: linear-gradient(180deg, var(--color-surface), var(--color-canvas));
+}
+
+/* Territory bar and round progress: a pressed-in track, and a lit fill in dark mode. */
+html[data-theme='spooky-dark'] .territory,
+html[data-theme='spooky-dark'] .round__bar {
+  box-shadow: inset 0 2px 6px var(--glow-color);
+}
+
+html[data-theme='spooky-dark'] .round__fill {
+  box-shadow: 0 0 8px color-mix(in srgb, var(--color-ink) 60%, transparent);
+}
+
+html[data-theme='bath-light'] .territory,
+html[data-theme='bath-light'] .round__bar {
+  box-shadow: inset 0 3px 0 color-mix(in srgb, var(--color-ink) 10%, transparent);
+}
+
+/* Dark mode: a slot or card keeps the normal dark fill and sits on a lip and glow in its family color, so the
+   families read as lit-up toy blocks. Light mode uses the pastel fill with an ink lip. */
+html[data-theme='spooky-dark'] :is(.nb-button.slot, .nb-button.sticker-card):not(.slot--empty) {
+  /* The normal dark fill and light text; the family color lives in the lip and glow below. */
+  background: var(--color-surface);
+  background-image: none;
+  color: var(--color-ink);
+  /* The shadow tokens are resolved on :root, so they are redefined here rather than via --edge-color. */
+  --shadow: 0 3px 0 var(--cat), 0 8px 16px color-mix(in srgb, var(--cat) 30%, transparent);
+  --shadow-pressed: 0 1px 0 var(--cat), 0 2px 6px color-mix(in srgb, var(--cat) 30%, transparent);
+  --shadow-lifted: 0 6px 0 var(--cat), 0 14px 22px color-mix(in srgb, var(--cat) 34%, transparent);
+}
+
+/* Dark mode, D-pad: the pressed direction keeps the dark fill and shows the family color as its lip and glow,
+   like the slots (the ink ring and the 2 px dip still mark it without color). */
+html[data-theme='spooky-dark'] :is(.dpad--see, .dpad--hit, .dpad--move, .dpad--make, .dpad--protect) .dpad__button[aria-pressed='true'] {
+  background: var(--color-surface);
+  color: var(--color-ink);
+  box-shadow:
+    0 1px 0 var(--cat),
+    0 0 14px color-mix(in srgb, var(--cat) 45%, transparent);
+}
+
+/* Dark mode, trash zone: when a sticker hovers over it, it glows red instead of flashing a pastel. */
+html[data-theme='spooky-dark'] .trash-zone--hot {
+  background: color-mix(in srgb, var(--color-danger) 35%, var(--color-surface));
+  color: var(--color-ink);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--color-danger) 55%, transparent);
+}
+/* The Play button is the most prominent control in both themes (it is also the biggest). Dark: a pumpkin-amber
+   glow ring. Light: a soap-bubble sheen. The ring and the sheen are decoration; the size and label carry it. */
+html[data-theme='spooky-dark'] .nb-button--go:not(:active) {
+  box-shadow:
+    0 3px 0 var(--edge-color),
+    0 0 0 4px color-mix(in srgb, var(--color-enemy) 55%, transparent),
+    0 0 26px color-mix(in srgb, var(--color-enemy) 45%, transparent);
+}
+
+html[data-theme='bath-light'] .nb-button--go {
+  background-image: radial-gradient(circle at 24% 20%, color-mix(in srgb, white 70%, transparent) 0 12%, transparent 13%),
+    linear-gradient(160deg, color-mix(in srgb, white 40%, transparent), transparent 50%);
+}
+
+/* Dark mode, the current level in the Levels sheet and the picked species tab: the dark fill with a colored
+   edge, not a bright pastel (the check mark and the ring still mark them without color). */
+html[data-theme='spooky-dark'] .level-card--current {
+  background: var(--color-surface);
+  color: var(--color-ink);
+  outline-color: var(--color-peek);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--color-peek) 40%, transparent);
+}
+
+html[data-theme='spooky-dark'] .sandbox__tab--player.sandbox__tab--on,
+html[data-theme='spooky-dark'] .sandbox__tab--enemy.sandbox__tab--on {
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+html[data-theme='spooky-dark'] .sandbox__tab--player.sandbox__tab--on {
+  box-shadow: 0 3px 0 var(--color-player), 0 0 16px color-mix(in srgb, var(--color-player) 45%, transparent);
+}
+
+html[data-theme='spooky-dark'] .sandbox__tab--enemy.sandbox__tab--on {
+  box-shadow: 0 3px 0 var(--color-enemy), 0 0 16px color-mix(in srgb, var(--color-enemy) 45%, transparent);
+}
+
+/* Dark mode, the Undo toast: a raised panel with a rim, not a bright inverted bar. Light mode keeps the ink bar. */
+html[data-theme='spooky-dark'] .undo-toast {
+  background: var(--color-surface3);
+  color: var(--color-ink);
+  border: var(--border);
+}
+/* Slots and cards: the same soft toy sheen in both themes. It is a background-image layer over the
+   family fill, so it never changes the fill or the text contrast. */
+:is(.slot, .sticker-card):not(.slot--empty) {
+  background-image: linear-gradient(160deg, color-mix(in srgb, white 45%, transparent), transparent 45%);
+}
+/* Lock chip and level button: a soap-bubble highlight along the top edge in light mode. */
+html[data-theme='bath-light'] .lock-chip,
+html[data-theme='bath-light'] .level-button {
+  background-image: linear-gradient(180deg, color-mix(in srgb, white 55%, transparent), transparent 55%);
+}/* The wobble is skipped; the lifted look, ring and check still show the selection. */
 @media (prefers-reduced-motion: reduce) {
   .slot__body--wobble,
   .slot__arrow--pop,

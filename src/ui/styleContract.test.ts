@@ -1,5 +1,5 @@
 /// <reference types="node" />
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CSS_VAR_NAMES, paletteToCssVars } from './theme/cssVars';
 import { BATH_LIGHT } from './theme/palettes';
@@ -55,7 +55,7 @@ describe('belt drag preview', () => {
 describe('layout stability', () => {
   it('reserves room for the description so the dock never changes height', () => {
     const caption = rulesFor('.nudge__caption');
-    expect(caption.some((r) => /min-height:\s*2\.6em/.test(r.body))).toBe(true);
+    expect(caption.some((r) => /min-height:\s*(?:calc\()?2\.6em/.test(r.body))).toBe(true);
   });
 
   it('keeps padding around the scroll area so corner badges are not clipped', () => {
@@ -178,5 +178,37 @@ describe('theme switch', () => {
     const toggle = rulesFor('.theme-toggle').map((r) => r.body).join(' ');
     expect(toggle).toMatch(/width:\s*var\(--touch\)/);
     expect(toggle).toMatch(/height:\s*var\(--touch\)/);
+  });
+});
+
+describe('bright fills are not overridden by the plain button fill', () => {
+  // `.nb-button` sets a surface fill and is declared late in the file. A single-class rule above it
+  // (same specificity) loses to it, which left dark text on a dark button (the Undo button, the slots).
+  const nbButtonAt = css.indexOf('\n.nb-button {');
+  const tsxFiles = readdirSync(new URL('.', import.meta.url))
+    .filter((name) => name.endsWith('.tsx'))
+    .map((name) => read(`./${name}`));
+  const usedWithNbButton = (cls: string): boolean =>
+    tsxFiles.some((src) =>
+      src.split('\n').some((line) => {
+        const tokens = line.split(/[\s"'`{}=<>]+/);
+        return tokens.includes('nb-button') && tokens.includes(cls);
+      }),
+    );
+
+  it('finds the plain button rule', () => {
+    expect(nbButtonAt).toBeGreaterThan(0);
+  });
+
+  it('a single-class rule that uses --on-bright and sits above .nb-button is never used on a .nb-button', () => {
+    const before = rules.filter((r) => css.indexOf(r.selector) < nbButtonAt);
+    for (const rule of before) {
+      if (!/color:\s*var\(--on-bright\)/.test(rule.body)) continue;
+      for (const sel of rule.selector.split(',').map((s) => s.trim())) {
+        const single = /^\.([a-z0-9_-]+)$/.exec(sel)?.[1];
+        if (single === undefined) continue;
+        expect(usedWithNbButton(single), `.${single} is overridden by .nb-button; write it as .nb-button.${single}`).toBe(false);
+      }
+    }
   });
 });
