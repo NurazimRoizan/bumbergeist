@@ -1,4 +1,4 @@
-import { BufferGeometry, Float32BufferAttribute, Vector2, Vector3 } from 'three';
+import { BufferGeometry, Color, Euler, Float32BufferAttribute, Matrix4, Quaternion, Vector2, Vector3 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 /**
@@ -10,16 +10,16 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 export const profilePoints = (pairs: readonly (readonly [number, number])[]): Vector2[] => pairs.map(([r, y]) => new Vector2(r, y));
 
 /**
- * Displaces the radius of every vertex by `1 + depth * cos(lobes * angle)`, measured around the Y axis: ridges on a
- * pumpkin, lobes on a ghost's skirt. Changes the geometry in place and returns it.
+ * Displaces the radius of every vertex by `1 + depth * weight(y) * cos(lobes * angle)`, measured around the Y axis:
+ * ridges on a pumpkin (weight 1), lobes on a ghost's hem (weight fading with height). Changes the geometry in place.
  */
-export const displaceAroundY = <T extends BufferGeometry>(geometry: T, lobes: number, depth: number): T => {
+export const displaceAroundY = <T extends BufferGeometry>(geometry: T, lobes: number, depth: number, weight: (y: number) => number = () => 1): T => {
   const position = geometry.getAttribute('position');
   const v = new Vector3();
   for (let i = 0; i < position.count; i++) {
     v.fromBufferAttribute(position, i);
     const angle = Math.atan2(v.z, v.x);
-    const scale = 1 + depth * Math.cos(lobes * angle);
+    const scale = 1 + depth * weight(v.y) * Math.cos(lobes * angle);
     position.setXYZ(i, v.x * scale, v.y, v.z * scale);
   }
   position.needsUpdate = true;
@@ -36,13 +36,50 @@ export const withVertexColor = <T extends BufferGeometry>(geometry: T, r: number
   return geometry;
 };
 
-/** Merges parts into one geometry (one draw call). All parts must have the same attributes and indexing. */
+/** Scale, rotation (radians) and position to bake into a geometry. */
+export interface Placement {
+  readonly x?: number;
+  readonly y?: number;
+  readonly z?: number;
+  readonly sx?: number;
+  readonly sy?: number;
+  readonly sz?: number;
+  readonly rx?: number;
+  readonly ry?: number;
+  readonly rz?: number;
+}
+
+/** Bakes a placement into the geometry (scale, then rotate, then move) and returns it. */
+export const place = <T extends BufferGeometry>(geometry: T, p: Placement): T => {
+  const matrix = new Matrix4().compose(
+    new Vector3(p.x ?? 0, p.y ?? 0, p.z ?? 0),
+    new Quaternion().setFromEuler(new Euler(p.rx ?? 0, p.ry ?? 0, p.rz ?? 0)),
+    new Vector3(p.sx ?? 1, p.sy ?? 1, p.sz ?? 1),
+  );
+  geometry.applyMatrix4(matrix);
+  return geometry;
+};
+
+/** `withVertexColor` from a `#rrggbb` string. */
+export const withHex = <T extends BufferGeometry>(geometry: T, hex: string): T => {
+  const color = new Color(hex);
+  return withVertexColor(geometry, color.r, color.g, color.b);
+};
+
+/**
+ * Merges parts into one geometry (one draw call). Parts may be indexed or not and may carry UVs; they are
+ * normalised to position + normal (+ color, which every part must have or none must) before merging.
+ */
 export const mergeParts = (parts: readonly BufferGeometry[]): BufferGeometry => {
-  const merged = mergeGeometries(parts.map((part) => part.clone()));
+  const normalised = parts.map((part) => {
+    const flat = part.index ? part.toNonIndexed() : part.clone();
+    flat.deleteAttribute('uv');
+    return flat;
+  });
+  const merged = mergeGeometries(normalised);
   if (merged === null) throw new Error('mergeParts: the parts have different attributes');
   return merged;
 };
-
 export interface Measure {
   readonly width: number;
   readonly height: number;

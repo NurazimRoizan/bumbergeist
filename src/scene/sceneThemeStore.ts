@@ -17,3 +17,7 @@ export const useSceneThemeStore = create<SceneThemeState>()((set) => ({
   sceneThemeId: useThemeStore.getState().themeId,
   setSceneThemeId: (id) => set({ sceneThemeId: id }),
 }));
+// TEMPORARY (until themed-critters task 6.1): follow the theme at once. The swap animation replaces this with the lagging update.
+useThemeStore.subscribe((state) => {
+  if (state.themeId !== useSceneThemeStore.getState().sceneThemeId) useSceneThemeStore.getState().setSceneThemeId(state.themeId);
+});

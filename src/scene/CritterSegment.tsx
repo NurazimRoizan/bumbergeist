@@ -2,11 +2,15 @@ import { RoundedBox } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { memo, useCallback, useMemo, useRef } from 'react';
 import type { Group, Sprite } from 'three';
-import { useThemeStore } from '../store/themeStore';
 import type { Badge, CellView } from '../store/viewModel';
 import { COLORS } from '../ui/tokens';
 import { BADGE_ASPECT, getBadgeTexture } from './badgeTextures';
 import { cellToWorld } from './boardLayout';
+import { getCritterAssets } from './critters/assetCache';
+import { buildCritterAssets } from './critters/critterAssets';
+import { CritterJoint, CritterModel } from './critters/CritterModel';
+import { BADGE_CENTER_Y } from './critters/critterSpec';
+import { useSceneThemeStore } from './sceneThemeStore';
 import { useSceneRegistry } from './sceneRegistry';
 
 const BODY_SIZE = 0.86;
@@ -60,7 +64,7 @@ function Eyes({ angry, sleepy }: { angry: boolean; sleepy: boolean }) {
  * 2D canvas. LOCKED pulses by mutating the sprite scale each frame (a ref
  * mutation only; no React state is touched inside useFrame).
  */
-function StatusBadge({ badge }: { badge: Badge }) {
+function StatusBadge({ badge, y }: { badge: Badge; y: number }) {
   const ref = useRef<Sprite>(null);
   const texture = useMemo(() => getBadgeTexture(badge), [badge]);
   const baseWidth = BADGE_HEIGHT * BADGE_ASPECT;
@@ -73,7 +77,7 @@ function StatusBadge({ badge }: { badge: Badge }) {
   });
 
   return (
-    <sprite ref={ref} position={[0, HEAD_HEIGHT + 0.5, 0]} renderOrder={10}>
+    <sprite ref={ref} position={[0, y, 0]} renderOrder={10}>
       <spriteMaterial map={texture} transparent depthTest={false} />
     </sprite>
   );
@@ -108,6 +112,8 @@ function CritterSegmentImpl({ view }: CritterSegmentProps) {
     const dz = nz - z;
     const horizontal = Math.abs(dx) > Math.abs(dz);
     return {
+      dx,
+      dz,
       offset: [dx / 2, JOINT_HEIGHT / 2, dz / 2] as const,
       args: (horizontal ? [1, JOINT_HEIGHT, JOINT_WIDTH] : [JOINT_WIDTH, JOINT_HEIGHT, 1]) as [
         number,
@@ -125,6 +131,9 @@ function CritterSegmentImpl({ view }: CritterSegmentProps) {
 }
 
 interface JointShape {
+  /** Direction to the next segment, in cells. */
+  readonly dx: number;
+  readonly dz: number;
   readonly offset: readonly [number, number, number];
   readonly args: [number, number, number];
 }
@@ -138,32 +147,43 @@ interface JointShape {
  * creature cells, not all 64 board cells.
  */
 function SegmentBody({ view, species, joint }: { view: CellView; species: 'PLAYER' | 'ENEMY'; joint: JointShape | null }) {
-  useThemeStore((s) => s.themeId); // re-render on a switch so the materials get the new colors
+  const sceneThemeId = useSceneThemeStore((s) => s.sceneThemeId); // a switch re-renders only the occupied cells
   const registry = useSceneRegistry();
   const setVisualRoot = useCallback(
     (group: Group | null) => registry?.registerVisualRoot(view.index, group),
     [registry, view.index],
   );
-  const colors = speciesColors(species);
   const isHead = view.kind === 'HEAD';
+  const model = getCritterAssets(sceneThemeId, species, isHead ? 'mother' : 'little', buildCritterAssets).model;
+  const colors = speciesColors(species);
   const size = isHead ? HEAD_SIZE : BODY_SIZE;
   const height = isHead ? HEAD_HEIGHT : BODY_HEIGHT;
 
   return (
     <>
       <group ref={setVisualRoot}>
-        <RoundedBox args={[size, height, size]} radius={0.12} smoothness={3} position={[0, height / 2, 0]} castShadow>
-          <meshStandardMaterial color={isHead ? colors.head : colors.body} roughness={0.55} />
-        </RoundedBox>
-        {isHead && <Eyes angry={species === 'ENEMY'} sleepy={view.badge === 'SLEEPING'} />}
+        {model ? (
+          <CritterModel model={model} sleepy={isHead && view.badge === 'SLEEPING'} locked={isHead && view.badge === 'LOCKED'} />
+        ) : (
+          // Placeholder boxes for characters that have no built model yet.
+          <>
+            <RoundedBox args={[size, height, size]} radius={0.12} smoothness={3} position={[0, height / 2, 0]} castShadow>
+              <meshStandardMaterial color={isHead ? colors.head : colors.body} roughness={0.55} />
+            </RoundedBox>
+            {isHead && <Eyes angry={species === 'ENEMY'} sleepy={view.badge === 'SLEEPING'} />}
+          </>
+        )}
       </group>
-      {joint && (
-        <mesh position={[joint.offset[0], joint.offset[1], joint.offset[2]]} castShadow>
-          <boxGeometry args={joint.args} />
-          <meshStandardMaterial color={colors.body} roughness={0.55} />
-        </mesh>
-      )}
-      {isHead && view.badge && <StatusBadge badge={view.badge} />}
+      {joint &&
+        (model ? (
+          <CritterJoint model={model} dx={joint.dx} dz={joint.dz} />
+        ) : (
+          <mesh position={[joint.offset[0], joint.offset[1], joint.offset[2]]} castShadow>
+            <boxGeometry args={joint.args} />
+            <meshStandardMaterial color={colors.body} roughness={0.55} />
+          </mesh>
+        ))}
+      {isHead && view.badge && <StatusBadge badge={view.badge} y={model ? BADGE_CENTER_Y : HEAD_HEIGHT + 0.5} />}
     </>
   );
 }

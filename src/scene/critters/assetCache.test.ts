@@ -4,7 +4,7 @@ import { assetKey, cachedAssetCount, disposeThemeAssets, getCritterAssets } from
 import type { AssetBuilder } from './assetCache';
 
 const builder = (): AssetBuilder =>
-  vi.fn(() => ({ geometries: [new BoxGeometry(1, 1, 1)], materials: [new MeshStandardMaterial()] }));
+  vi.fn(() => ({ geometries: [new BoxGeometry(1, 1, 1)], materials: [new MeshStandardMaterial()], model: null }));
 
 afterEach(() => {
   disposeThemeAssets('spooky-dark');

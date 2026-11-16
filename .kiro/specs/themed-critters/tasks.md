@@ -17,11 +17,11 @@ Prerequisite: theme-foundation is complete.
     - _Requirements: 9.2_
 
 - [ ] 2. Spooky characters (dark mode)
-  - [ ] 2.1 `geometry/ghost.ts`: mother (with bow and lashes) and little; wisp joint; `CritterModel` renders them; remove the box fallback for `spooky-dark` PLAYER
+  - [x] 2.1 `geometry/ghost.ts`: mother (with bow and lashes) and little; wisp joint; `CritterModel` renders them; remove the box fallback for `spooky-dark` PLAYER
     - _Requirements: 1.1, 1.3-1.7, 2.1_
-  - [ ] 2.2 `geometry/pumpkin.ts`: ridged body, stem, vine, carved glowing face; mother with leaf crown; vine joint; enable for `spooky-dark` ENEMY
+  - [x] 2.2 `geometry/pumpkin.ts`: ridged body, stem, vine, carved glowing face; mother with leaf crown; vine joint; enable for `spooky-dark` ENEMY
     - _Requirements: 1.1, 1.3-1.7, 2.1_
-  - [ ] 2.3 `geometryBudget.test.ts` for the ghost and pumpkin factories (triangles, bounding boxes)
+  - [x] 2.3 `geometryBudget.test.ts` for the ghost and pumpkin factories (triangles, bounding boxes)
     - _Requirements: 7.3, 9.3_
   - [ ] 2.4 Check: visual pass in dark mode with 1, 3 and 6 cell Critters of each species; the mother reads bigger from the game camera; tune
     - _Requirements: 1.3, 1.7, 9.5_

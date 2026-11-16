@@ -1,11 +1,14 @@
 import type { BufferGeometry, Material } from 'three';
 import type { SpeciesKey, ThemeId } from '../../ui/theme/themes';
 import type { CritterRole } from './critterSpec';
+import type { ModelAssets } from './modelTypes';
 
 /** The shared, cached resources of one character role: built once, used by every segment of that kind. */
 export interface CritterAssets {
   readonly geometries: readonly BufferGeometry[];
   readonly materials: readonly Material[];
+  /** What the renderer draws, or null while this character has no built model (the placeholder boxes are used). */
+  readonly model: ModelAssets | null;
 }
 
 export type AssetBuilder = (themeId: ThemeId, species: SpeciesKey, role: CritterRole) => CritterAssets;
