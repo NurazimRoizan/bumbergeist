@@ -1,6 +1,8 @@
 /// <reference types="node" />
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { CSS_VAR_NAMES, paletteToCssVars } from './theme/cssVars';
+import { BATH_LIGHT } from './theme/palettes';
 import { LONG_PRESS_MS } from './useLongPress';
 
 /**
@@ -106,3 +108,75 @@ describe('reduced motion', () => {
 });
 
 
+
+describe('theme colors in the stylesheet', () => {
+  const produced = new Set<string>(CSS_VAR_NAMES);
+  const withoutComments = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  // The first :root block holds the fallback palette (and non-color tokens); it is the only place raw colors may live.
+  const fallbackStart = withoutComments.indexOf(':root {');
+  const fallbackEnd = withoutComments.indexOf('\n}', fallbackStart);
+  const fallbackBlock = withoutComments.slice(fallbackStart, fallbackEnd);
+  const outsideFallback = withoutComments.slice(0, fallbackStart) + withoutComments.slice(fallbackEnd);
+
+  it('finds the fallback block', () => {
+    expect(fallbackStart).toBeGreaterThanOrEqual(0);
+    expect(fallbackBlock).toContain('--color-canvas');
+  });
+
+  it('only references --color-* variables that a palette key produces', () => {
+    const used = new Set(Array.from(css.matchAll(/var\((--color-[a-z0-9-]+)/g), (m) => m[1] ?? ''));
+    expect(used.size).toBeGreaterThan(0);
+    for (const name of used) expect(produced.has(name), `${name} is not produced by paletteToCssVars`).toBe(true);
+  });
+
+  it('mentions every palette variable at least once (the fallback block declares them all)', () => {
+    for (const name of produced) expect(css, `${name} is missing from index.css`).toContain(`${name}:`);
+  });
+
+  it('keeps the fallback values equal to the Bath Time palette', () => {
+    const expected = paletteToCssVars(BATH_LIGHT);
+    for (const [name, value] of Object.entries(expected)) {
+      const declared = new RegExp(`${name}:\\s*([^;]+);`).exec(fallbackBlock)?.[1]?.trim().toLowerCase();
+      expect(declared, name).toBe(value.toLowerCase());
+    }
+  });
+
+  it('has no raw color outside the fallback block', () => {
+    // Allowed: named keywords such as `black` / `transparent` inside color-mix(), and var(--color-*).
+    expect(outsideFallback.match(/#[0-9a-fA-F]{3,8}\b/g) ?? []).toEqual([]);
+    expect(outsideFallback.match(/\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(/g) ?? []).toEqual([]);
+  });
+
+  it('no longer uses the pre-theme color variable names', () => {
+    expect(css).not.toMatch(/var\(--(?:ink|canvas|surface|surface-2|tile-empty|player|enemy|peek|lock|lock-text|go|focus)\)/);
+  });
+});
+
+describe('text on bright fills', () => {
+  // `--on-bright` is dark text. It is only readable on a bright fill, so a rule that uses it must
+  // set one itself (or be a family-colored D-pad button, whose fill comes from `--cat`).
+  const BRIGHT_FILL = /background:\s*var\(--(?:color-(?:peek|go|player|enemy|cat-[a-z]+)|cat)\)/;
+
+  it('uses --on-bright only in rules that also set a bright fill', () => {
+    const users = rules.filter((r) => /color:\s*var\(--on-bright\)/.test(r.body));
+    expect(users.length).toBeGreaterThan(0);
+    for (const rule of users) {
+      const isFamilyDpad = /\.dpad--(?:see|hit|move|make|protect)/.test(rule.selector);
+      expect(isFamilyDpad || BRIGHT_FILL.test(rule.body), `${rule.selector} uses --on-bright on a non-bright fill`).toBe(true);
+    }
+  });
+});
+
+describe('theme switch', () => {
+  it('has a fade rule that is tied to the fading class and skips canvas', () => {
+    const fade = rules.filter((r) => r.selector.includes('html.theme-fading'));
+    expect(fade.length).toBeGreaterThan(0);
+    expect(fade.some((r) => r.selector.includes(':not(canvas)') && /transition:/.test(r.body))).toBe(true);
+  });
+
+  it('keeps the toggle a fixed touch-size square', () => {
+    const toggle = rulesFor('.theme-toggle').map((r) => r.body).join(' ');
+    expect(toggle).toMatch(/width:\s*var\(--touch\)/);
+    expect(toggle).toMatch(/height:\s*var\(--touch\)/);
+  });
+});

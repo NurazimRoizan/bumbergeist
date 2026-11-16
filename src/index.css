@@ -1,37 +1,52 @@
-/* Design tokens: keep in sync with src/ui/tokens.ts */
+/* Design tokens. Colors come from the active theme: src/ui/theme/palettes.ts is written onto
+   <html> as --color-* by applyThemeToDocument() before the first render. The block below is only
+   a fallback (the Bath Time palette) in case that script fails; keep it equal to BATH_LIGHT. */
 :root {
-  /* Ink and surfaces */
-  --ink: #1f2430;
-  --canvas: #fff9ef;
-  --surface: #ffffff;
-  --surface-2: #f3efe6;
-  --tile-empty: #e8ecef;
+  /* Text on the bright fills (peek, go, sticker families). Dark in both themes; see the dark override below. */
+  --on-bright: var(--color-ink);
 
-  /* Species (same colors as the 3D scene) */
-  --player: #00e5ff;
-  --player-body: #00b8d4;
-  --enemy: #ff5252;
-  --enemy-body: #ff1744;
-  --peek: #ffea00;
-  --lock: #ff0055;
-  --lock-text: #c2003f; /* readable on the canvas color */
-  --go: #3ddc84;
-  --focus: #3b5bff;
-
-  /* Sticker families */
-  --cat-see: #ffe27a;
-  --cat-hit: #ff9eb5;
-  --cat-move: #8ee3b0;
-  --cat-make: #c9b6ff;
-  --cat-protect: #a9d6ff;
-
+  /* Fallback colors (Bath Time) */
+  --color-canvas: #fff8ea;
+  --color-surface: #ffffff;
+  --color-surface2: #fdefd3;
+  --color-surface3: #e6f4ff;
+  --color-ink: #1f2a44;
+  --color-ink-soft: #4a5778;
+  --color-border: #1f2a44;
+  --color-focus: #0b6bcb;
+  --color-go: #2bc17a;
+  --color-danger: #e5484d;
+  --color-peek: #ffd43b;
+  --color-lock: #e5336b;
+  --color-player: #ffd43b;
+  --color-player-body: #ffc107;
+  --color-player-accent: #ff8a00;
+  --color-enemy: #ff6b57;
+  --color-enemy-body: #e5483a;
+  --color-enemy-accent: #ffd9c9;
+  --color-tile: #0e3a5c;
+  --color-tile-alt: #164b72;
+  --color-grout: #2e78a6;
+  --color-reach-player: #1f7ab0;
+  --color-reach-enemy: #8a3f5e;
+  --color-scene-background: #bfe6ff;
+  --color-scene-fog: #e3f4ff;
+  --color-cat-see: #ffe27a;
+  --color-cat-hit: #ff9eb5;
+  --color-cat-move: #8ee3b0;
+  --color-cat-make: #c9b6ff;
+  --color-cat-protect: #a9d6ff;
   /* Shape */
-  --border: 2px solid var(--ink);
+  /* Shape: geometry is shared by both themes; only the colors below change per theme (see "Theme ornaments"). */
+  --border-width: 2px;
+  --border: var(--border-width) solid var(--color-border);
   --radius-md: 18px;
   --radius-lg: 26px;
-  --shadow: 0 3px 0 var(--ink), 0 8px 16px rgba(31, 36, 48, 0.14);
-  --shadow-pressed: 0 1px 0 var(--ink), 0 2px 6px rgba(31, 36, 48, 0.12);
-  --shadow-lifted: 0 6px 0 var(--ink), 0 14px 22px rgba(31, 36, 48, 0.2);
+  --edge-color: var(--color-border); /* the hard lip under raised things */
+  --glow-color: color-mix(in srgb, black 18%, transparent); /* the soft shadow beside it */
+  --shadow: 0 3px 0 var(--edge-color), 0 8px 16px var(--glow-color);
+  --shadow-pressed: 0 1px 0 var(--edge-color), 0 2px 6px var(--glow-color);
+  --shadow-lifted: 0 6px 0 var(--edge-color), 0 14px 22px var(--glow-color);
 
   /* Size */
   --touch: 56px; /* coarse pointers (touch) */
@@ -46,8 +61,15 @@
   --t-med: 200ms;
   --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
 
-  font-family: ui-rounded, 'SF Pro Rounded', 'Nunito', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* Fonts. Fredoka is bundled (no CDN); the fallbacks keep the header height within a few px if it is slow to load. */
+  --font-display: 'Fredoka Variable', ui-rounded, 'SF Pro Rounded', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--font-body);
   color-scheme: light;
+}
+
+html[data-theme='spooky-dark'] {
+  --on-bright: var(--color-canvas);
 }
 
 @media (pointer: fine) {
@@ -56,6 +78,22 @@
   }
 }
 
+/* Headings and short labels use the display font; running text (hints, descriptions) keeps the body stack. */
+.nb-button,
+.lock-chip,
+.round,
+.critter-size,
+.territory__side,
+.level-button__name,
+.level-card__name,
+.levels-sheet__title,
+.sandbox__label,
+.sandbox__tab-name,
+.slot__number,
+.sticker-card__name,
+.winner-banner__name {
+  font-family: var(--font-display);
+}
 * {
   box-sizing: border-box;
 }
@@ -74,8 +112,8 @@ body,
 }
 
 body {
-  background-color: var(--canvas);
-  color: var(--ink);
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
   font-size: var(--fs-md);
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
@@ -122,7 +160,7 @@ button,
   padding: 8px 12px;
   min-height: 0;
   border-bottom: var(--border);
-  background: var(--canvas);
+  background: var(--color-canvas);
 }
 
 .arena {
@@ -142,7 +180,7 @@ button,
   max-height: 62dvh;
   padding: 10px 12px;
   border-top: var(--border);
-  background: var(--canvas);
+  background: var(--color-canvas);
 }
 
 .dock__scroll {
@@ -200,7 +238,8 @@ button,
 }
 
 .nudge__hint {
-  color: var(--lock-text);
+  /* Pulled toward the ink so the text reads at 4.5:1 on the page color in both themes. */
+  color: color-mix(in srgb, var(--color-lock) 75%, var(--color-ink));
   font-weight: 800;
 }
 
@@ -209,7 +248,8 @@ button,
   padding: 2px 14px;
   border: var(--border);
   border-radius: 999px;
-  background: var(--peek);
+  background: var(--color-peek);
+  color: var(--on-bright);
   font-weight: 800;
 }
 
@@ -254,9 +294,42 @@ button,
   white-space: nowrap;
 }
 
+/* ---------- Theme toggle ---------- */
+.theme-toggle {
+  /* Fixed square so the header never shifts when the glyph swaps; pushed to the right end. */
+  flex: 0 0 auto;
+  margin-left: auto;
+  width: var(--touch);
+  height: var(--touch);
+  padding: 0;
+}
+
+.theme-toggle:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.theme-toggle__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* While the theme switches (class set by applyTheme.ts), colors cross-fade. Only for that moment,
+   so ordinary hover and press effects keep their own timing. Canvas elements are skipped. */
+html.theme-fading,
+html.theme-fading *:not(canvas) {
+  transition:
+    background-color 0.3s ease,
+    color 0.3s ease,
+    border-color 0.3s ease,
+    fill 0.3s ease,
+    stroke 0.3s ease !important;
+}
 /* ---------- Slot ---------- */
+
 .slot {
-  --cat: var(--surface);
+  --cat: var(--color-surface);
   position: relative;
   width: var(--slot);
   height: var(--slot);
@@ -269,23 +342,23 @@ button,
 
 .slot--see,
 .sticker-card--see {
-  --cat: var(--cat-see);
+  --cat: var(--color-cat-see);
 }
 .slot--hit,
 .sticker-card--hit {
-  --cat: var(--cat-hit);
+  --cat: var(--color-cat-hit);
 }
 .slot--move,
 .sticker-card--move {
-  --cat: var(--cat-move);
+  --cat: var(--color-cat-move);
 }
 .slot--make,
 .sticker-card--make {
-  --cat: var(--cat-make);
+  --cat: var(--color-cat-make);
 }
 .slot--protect,
 .sticker-card--protect {
-  --cat: var(--cat-protect);
+  --cat: var(--color-cat-protect);
 }
 
 /* The body carries the wobble so it never fights the lift transform on the button. */
@@ -305,7 +378,7 @@ button,
 
 .slot--empty {
   display: inline-flex;
-  border: 2px dashed var(--ink);
+  border: 2px dashed var(--color-ink);
   border-radius: var(--radius-md);
   background: transparent;
   box-shadow: none;
@@ -338,7 +411,7 @@ button,
   height: 26px;
   border: var(--border);
   border-radius: 50%;
-  background: var(--surface);
+  background: var(--color-surface);
 }
 
 .slot__arrow--pop {
@@ -353,11 +426,11 @@ button,
   transform: translateX(-50%);
   font-size: 1rem;
   line-height: 1;
-  color: var(--ink);
+  color: var(--color-ink);
 }
 
 .slot--next {
-  box-shadow: 0 0 0 4px var(--peek), var(--shadow);
+  box-shadow: 0 0 0 4px var(--color-peek), var(--shadow);
 }
 
 .slot--searching {
@@ -371,7 +444,8 @@ button,
   padding: 0 4px;
   border: var(--border);
   border-radius: 999px;
-  background: var(--peek);
+  background: var(--color-peek);
+  color: var(--on-bright);
   font-size: var(--fs-sm);
   font-weight: 900;
   line-height: 1.2;
@@ -382,7 +456,7 @@ button,
 .slot--selected {
   transform: translateY(-4px) rotate(-2deg);
   box-shadow: var(--shadow-lifted);
-  outline: 4px solid var(--ink);
+  outline: 4px solid var(--color-ink);
   outline-offset: 2px;
 }
 
@@ -400,7 +474,8 @@ button,
   height: 24px;
   border: var(--border);
   border-radius: 50%;
-  background: var(--go);
+  background: var(--color-go);
+  color: var(--on-bright);
   font-size: var(--fs-sm);
   font-weight: 900;
   line-height: 1;
@@ -414,7 +489,7 @@ button,
 }
 
 .sticker-card {
-  --cat: var(--surface);
+  --cat: var(--color-surface);
   min-height: 76px;
   padding: 6px 4px;
   gap: 2px;
@@ -453,7 +528,7 @@ button,
   padding: 12px;
   border: var(--border);
   border-radius: var(--radius-lg);
-  background: var(--surface);
+  background: var(--color-surface);
   box-shadow: var(--shadow-lifted);
   animation: pop var(--t-med) var(--ease-pop) 1;
 }
@@ -482,7 +557,7 @@ button,
   position: absolute;
   width: 16px;
   height: 16px;
-  background: var(--surface);
+  background: var(--color-surface);
   border: var(--border);
   transform: rotate(45deg);
 }
@@ -537,12 +612,17 @@ button,
 }
 
 .icon-button--done {
-  background: var(--go);
+  background: var(--color-go);
+  color: var(--on-bright);
 }
 
 /* ---------- Direction pad ---------- */
+:is(.dpad--see, .dpad--hit, .dpad--move, .dpad--make, .dpad--protect) .dpad__button[aria-pressed='true'] {
+  color: var(--on-bright);
+}
+
 .dpad {
-  --cat: var(--surface);
+  --cat: var(--color-surface);
   display: grid;
   grid-template-columns: repeat(3, var(--touch));
   grid-template-rows: repeat(3, var(--touch));
@@ -551,19 +631,19 @@ button,
 }
 
 .dpad--see {
-  --cat: var(--cat-see);
+  --cat: var(--color-cat-see);
 }
 .dpad--hit {
-  --cat: var(--cat-hit);
+  --cat: var(--color-cat-hit);
 }
 .dpad--move {
-  --cat: var(--cat-move);
+  --cat: var(--color-cat-move);
 }
 .dpad--make {
-  --cat: var(--cat-make);
+  --cat: var(--color-cat-make);
 }
 .dpad--protect {
-  --cat: var(--cat-protect);
+  --cat: var(--color-cat-protect);
 }
 
 .dpad__button {
@@ -593,7 +673,7 @@ button,
   background: var(--cat);
   box-shadow: var(--shadow-pressed);
   transform: translateY(2px);
-  outline: 3px solid var(--ink);
+  outline: 3px solid var(--color-ink);
   outline-offset: 1px;
 }
 
@@ -639,9 +719,9 @@ button,
 .drop-slot {
   position: fixed;
   z-index: 240;
-  border: 3px dashed var(--focus);
+  border: 3px dashed var(--color-focus);
   border-radius: var(--radius-md);
-  background: rgba(59, 91, 255, 0.08);
+  background: color-mix(in srgb, var(--color-focus) 12%, transparent);
   pointer-events: none;
   transition: left 150ms ease-out, top 150ms ease-out;
 }
@@ -664,9 +744,9 @@ button,
   align-items: center;
   justify-content: center;
   gap: 8px;
-  border: 3px dashed var(--ink);
+  border: 3px dashed var(--color-ink);
   border-radius: var(--radius-lg);
-  background: #ffe3e9;
+  background: color-mix(in srgb, var(--color-danger) 18%, var(--color-surface));
   font-size: var(--fs-md);
   font-weight: 900;
   pointer-events: none;
@@ -674,12 +754,13 @@ button,
 }
 
 .trash-zone--hot {
-  background: var(--cat-hit);
+  background: var(--color-cat-hit);
+  color: var(--on-bright);
   transform: scale(1.03);
 }
 
 .trash-zone--blocked {
-  background: var(--surface-2);
+  background: var(--color-surface2);
   opacity: 0.8;
 }
 
@@ -695,7 +776,7 @@ body.is-dragging .nb-button {
   bottom: 5px;
   width: 14px;
   height: 14px;
-  background-image: radial-gradient(circle, var(--ink) 1.5px, transparent 1.6px);
+  background-image: radial-gradient(circle, var(--color-ink) 1.5px, transparent 1.6px);
   background-size: 7px 7px;
   opacity: 0.7;
 }
@@ -712,8 +793,8 @@ body.is-dragging .nb-button {
   padding: 8px 8px 8px 16px;
   overflow: hidden;
   border-radius: var(--radius-lg);
-  background: var(--ink);
-  color: #ffffff;
+  background: var(--color-ink);
+  color: var(--color-canvas);
   box-shadow: var(--shadow);
   font-weight: 800;
   animation: toast-in var(--t-med) var(--ease-pop) 1;
@@ -724,7 +805,8 @@ body.is-dragging .nb-button {
   padding: 4px 16px;
   flex-direction: row;
   gap: 6px;
-  background: var(--peek);
+  background: var(--color-peek);
+  color: var(--on-bright);
   font-size: var(--fs-md);
 }
 
@@ -734,7 +816,8 @@ body.is-dragging .nb-button {
   right: 0;
   bottom: 0;
   height: 4px;
-  background: var(--peek);
+  background: var(--color-peek);
+  color: var(--on-bright);
   transform-origin: left;
   animation: toast-timer linear forwards;
 }
@@ -745,9 +828,9 @@ body.is-dragging .nb-button {
   flex-direction: column;
   gap: 8px;
   padding: 8px 10px;
-  border: 2px dashed var(--ink);
+  border: 2px dashed var(--color-ink);
   border-radius: var(--radius-lg);
-  background: var(--surface-2);
+  background: var(--color-surface2);
 }
 
 .sandbox__tabs {
@@ -773,14 +856,16 @@ body.is-dragging .nb-button {
 }
 
 .sandbox__tab--player.sandbox__tab--on {
-  background: var(--player);
-  outline: 3px solid var(--ink);
+  background: var(--color-player);
+  color: var(--on-bright);
+  outline: 3px solid var(--color-ink);
   outline-offset: 1px;
 }
 
 .sandbox__tab--enemy.sandbox__tab--on {
-  background: var(--enemy);
-  outline: 3px solid var(--ink);
+  background: var(--color-enemy);
+  color: var(--on-bright);
+  outline: 3px solid var(--color-ink);
   outline-offset: 1px;
 }
 
@@ -822,7 +907,8 @@ body.is-dragging .nb-button {
 }
 
 .dpad--row .dpad__button[aria-pressed='true'] {
-  background: var(--peek);
+  background: var(--color-peek);
+  color: var(--on-bright);
 }
 /* ---------- Confetti ---------- */
 .confetti {
@@ -836,11 +922,16 @@ body.is-dragging .nb-button {
 .confetti__piece {
   position: absolute;
   top: 0;
-  border: 1px solid var(--ink);
+  border: 1px solid var(--color-ink);
   border-radius: 2px;
 }
 
 /* ---------- Tactile controls ---------- */
+/* Zero specificity, so a variant's own text color (for example on a bright fill) always wins. */
+:where(.nb-button) {
+  color: var(--color-ink);
+}
+
 .nb-button {
   min-width: var(--touch);
   min-height: var(--touch);
@@ -852,8 +943,7 @@ body.is-dragging .nb-button {
   gap: 2px;
   border: var(--border);
   border-radius: var(--radius-md);
-  background: var(--surface);
-  color: var(--ink);
+  background: var(--color-surface);
   box-shadow: var(--shadow);
   font: inherit;
   font-weight: 800;
@@ -886,7 +976,7 @@ body.is-dragging .nb-button {
 }
 
 .nb-button:focus-visible {
-  outline: 4px solid var(--focus);
+  outline: 4px solid var(--color-focus);
   outline-offset: 2px;
 }
 
@@ -899,12 +989,13 @@ body.is-dragging .nb-button {
 .nb-button--go {
   min-width: 128px;
   min-height: 80px;
-  background: var(--go);
+  background: var(--color-go);
+  color: var(--on-bright);
 }
 
 .nb-button--quiet {
   margin-inline-start: 12px;
-  background: var(--surface-2);
+  background: var(--color-surface2);
   box-shadow: var(--shadow-pressed);
   font-weight: 700;
 }
@@ -966,13 +1057,13 @@ body.is-dragging .nb-button {
   overflow: hidden;
   border: var(--border);
   border-radius: 999px;
-  background: var(--surface);
+  background: var(--color-surface);
 }
 
 .round__fill {
   display: block;
   height: 100%;
-  background: var(--ink);
+  background: var(--color-ink);
   transition: width var(--t-med) ease-out;
 }
 
@@ -984,7 +1075,7 @@ body.is-dragging .nb-button {
   border: var(--border);
   border-radius: 999px;
   overflow: hidden;
-  background: var(--tile-empty);
+  background: var(--color-surface3);
 }
 
 .territory__side {
@@ -998,11 +1089,13 @@ body.is-dragging .nb-button {
 }
 
 .territory__side--player {
-  background: var(--player);
+  background: var(--color-player);
+  color: var(--on-bright);
 }
 
 .territory__side--enemy {
-  background: var(--enemy);
+  background: var(--color-enemy);
+  color: var(--on-bright);
 }
 
 .lock-chip {
@@ -1013,7 +1106,7 @@ body.is-dragging .nb-button {
   padding: 4px 14px 4px 10px;
   border: var(--border);
   border-radius: 999px;
-  background: var(--surface-2);
+  background: var(--color-surface2);
   font-size: var(--fs-md);
   font-weight: 800;
   white-space: nowrap;
@@ -1024,11 +1117,13 @@ body.is-dragging .nb-button {
 }
 
 .lock-chip--player {
-  background: var(--player);
+  background: var(--color-player);
+  color: var(--on-bright);
 }
 
 .lock-chip--enemy {
-  background: var(--enemy);
+  background: var(--color-enemy);
+  color: var(--on-bright);
 }
 
 .lock-chip--player .lock-chip__icon,
@@ -1043,15 +1138,15 @@ body.is-dragging .nb-button {
   padding: 16px;
   border: var(--border);
   border-radius: var(--radius-lg);
-  background: var(--canvas);
-  color: var(--ink);
+  background: var(--color-canvas);
+  color: var(--color-ink);
   box-shadow: var(--shadow-lifted);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 
 .levels-sheet::backdrop {
-  background: rgba(31, 36, 48, 0.45);
+  background: color-mix(in srgb, black 50%, transparent);
 }
 
 .levels-sheet[open] {
@@ -1105,8 +1200,9 @@ body.is-dragging .nb-button {
 }
 
 .level-card--current {
-  background: var(--cat-see);
-  outline: 3px solid var(--ink);
+  background: var(--color-cat-see);
+  color: var(--on-bright);
+  outline: 3px solid var(--color-ink);
   outline-offset: 1px;
 }
 
@@ -1155,7 +1251,8 @@ body.is-dragging .nb-button {
   padding: 16px 24px;
   border: var(--border);
   border-radius: var(--radius-lg);
-  background: var(--peek);
+  background: var(--color-peek);
+  color: var(--on-bright);
   box-shadow: var(--shadow-lifted);
   text-align: center;
   z-index: 100;
@@ -1273,10 +1370,10 @@ body.is-dragging .nb-button {
 @keyframes slot-search {
   0%,
   100% {
-    box-shadow: 0 0 0 4px var(--peek), var(--shadow);
+    box-shadow: 0 0 0 4px var(--color-peek), var(--shadow);
   }
   50% {
-    box-shadow: 0 0 0 8px var(--peek), var(--shadow);
+    box-shadow: 0 0 0 8px var(--color-peek), var(--shadow);
   }
 }
 
@@ -1290,6 +1387,19 @@ body.is-dragging .nb-button {
   }
 }
 
+/* ---------- Theme ornaments ----------
+   The only place that says how the two themes feel different. Component rules above stay theme-free:
+   they use the shared tokens, and these selectors change the token colors (and later add decoration).
+   Dark: moonlit rim light and a violet glow instead of black drop shadows. Light: crisp ink edges. */
+html[data-theme='spooky-dark'] {
+  --edge-color: color-mix(in srgb, var(--color-border) 75%, transparent);
+  --glow-color: color-mix(in srgb, var(--color-border) 30%, transparent);
+}
+
+html[data-theme='bath-light'] {
+  --edge-color: var(--color-ink);
+  --glow-color: color-mix(in srgb, var(--color-ink) 14%, transparent);
+}
 /* The wobble is skipped; the lifted look, ring and check still show the selection. */
 @media (prefers-reduced-motion: reduce) {
   .slot__body--wobble,
