@@ -260,18 +260,7 @@ button,
   }
 
   .nb-button:focus-visible,
-  /* Narrow phones: level, round and the toggle share the first row; the territory bar and lock chip take the second.
-   Without this the toggle wraps onto a row of its own and the header grows from two rows to three. */
-@media (max-width: 520px) {
-  .header > .territory {
-    order: 2;
-  }
-
-  .header > .lock-chip {
-    order: 3;
-  }
-}
-.theme-toggle:focus-visible {
+  .theme-toggle:focus-visible {
     outline: 3px solid Highlight;
   }
 

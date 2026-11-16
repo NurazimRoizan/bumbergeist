@@ -212,3 +212,19 @@ describe('bright fills are not overridden by the plain button fill', () => {
     }
   });
 });
+
+describe('stylesheet structure', () => {
+  it('has balanced braces', () => {
+    const stripped = css.replace(/\/\*[\s\S]*?\*\//g, '');
+    expect((stripped.match(/\{/g) ?? []).length).toBe((stripped.match(/\}/g) ?? []).length);
+  });
+
+  it('never starts an at-rule in the middle of a selector list (this once broke the production build)', () => {
+    const stripped = css.replace(/\/\*[\s\S]*?\*\//g, '');
+    for (const match of stripped.matchAll(/@(?:media|supports|keyframes|container|font-face|import|layer)\b/g)) {
+      const before = stripped.slice(0, match.index).trimEnd();
+      const previous = before.slice(-1);
+      expect(['', '}', '{', ';'], `"${match[0]}" follows "${before.slice(-40)}"`).toContain(previous);
+    }
+  });
+});

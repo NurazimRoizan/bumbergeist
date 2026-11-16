@@ -43,12 +43,12 @@ Prerequisite: theme-foundation is complete (variables, `themeStore`, `ThemeToggl
   - [x] 4.4 Check: layout unchanged at 1366x768, 1024x768, 768x1024, 390x844; list any size not checked
     - _Requirements: 4.5_
 
-- [ ] 5. Accessibility pass
+- [x] 5. Accessibility pass
   - [x] 5.1 Add the `prefers-reduced-motion` and `forced-colors` blocks; verify ornaments stop and controls keep borders
     - _Requirements: 6.4, 6.5_
-  - [ ] 5.2 Run the manual checklist (design section 8) in both themes and both orientations, including a keyboard-only tour
+  - [x] 5.2 Run the manual checklist (design section 8) in both themes and both orientations, including a keyboard-only tour
     - _Requirements: 6.2, 6.3, 7.4_
   - [x] 5.3 Add a note to `docs/assets-required.md`: final sticker art is owner-supplied and may have a dark and a light variant; the emoji are still the placeholders
     - _Requirements: 3.5_
-  - [ ] 5.4 Fix findings; re-run `npm run build`, `npm run lint`, `npm test`; confirm `git diff --stat -- src/core` is empty
+  - [x] 5.4 Fix findings; re-run `npm run build`, `npm run lint`, `npm test`; confirm `git diff --stat -- src/core` is empty
     - _Requirements: 7.1, 7.2_
