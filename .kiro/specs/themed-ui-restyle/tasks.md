@@ -5,9 +5,9 @@ Order: shared tokens and type first, then component skins, then sticker plates, 
 Prerequisite: theme-foundation is complete (variables, `themeStore`, `ThemeToggle`, species names).
 
 - [ ] 1. Type, tokens and ornament scaffolding
-  - [ ] 1.1 Install the pinned display font package (exact version), import it in `main.tsx`, set `--font-display` and `--font-body`; confirm the fallback has no layout jump on the header
+  - [x] 1.1 Install the pinned display font package (exact version), import it in `main.tsx`, set `--font-display` and `--font-body`; confirm the fallback has no layout jump on the header
     - _Requirements: 1.1-1.3_
-  - [ ] 1.2 Add shared shape tokens (radius, border width, shadow geometry) and the "Theme ornaments" section skeleton in `src/index.css` with `[data-theme]` selectors
+  - [x] 1.2 Add shared shape tokens (radius, border width, shadow geometry) and the "Theme ornaments" section skeleton in `src/index.css` with `[data-theme]` selectors
     - _Requirements: 1.5, 2.2_
   - [ ] 1.3 Add `uiContrastPairs.ts` and `uiContrast.test.ts` for component-level pairs in both themes; tune palette values in the foundation palettes if needed
     - _Requirements: 6.1, 7.3_

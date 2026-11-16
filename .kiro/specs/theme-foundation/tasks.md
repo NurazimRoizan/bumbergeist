@@ -25,31 +25,31 @@ Order keeps the app compiling and playable after each step: pure data and tests 
     - _Requirements: 3.1, 8.2_
 
 - [ ] 3. Stylesheet migration
-  - [ ] 3.1 Replace palette-related colors in `src/index.css` with `var(--color-*)` (keep a light fallback `:root` block); convert colored shadows to `color-mix` on `--color-ink`
+  - [x] 3.1 Replace palette-related colors in `src/index.css` with `var(--color-*)` (keep a light fallback `:root` block); convert colored shadows to `color-mix` on `--color-ink`
     - _Requirements: 3.4_
-  - [ ] 3.2 Make `COLORS` in `src/ui/tokens.ts` a view over `getPalette()`; update scene readers (`TileGrid`, `badgeTextures`, `EffectPlayer`, `CritterSegment`) to call it at use time, not at module load
+  - [x] 3.2 Make `COLORS` in `src/ui/tokens.ts` a view over `getPalette()`; update scene readers (`TileGrid`, `badgeTextures`, `EffectPlayer`, `CritterSegment`) to call it at use time, not at module load
     - _Requirements: 3.6_
-  - [ ] 3.3 Extend `styleContract.test.ts` (design section 7, item 8) and fix every violation it finds
+  - [x] 3.3 Extend `styleContract.test.ts` (design section 7, item 8) and fix every violation it finds
     - _Requirements: 3.4, 3.7_
-  - [ ] 3.4 Check: both themes run through the app by calling `setTheme` from the console; nothing is unreadable (note anything left for themed-ui-restyle)
+  - [x] 3.4 Check: both themes run through the app by calling `setTheme` from the console; nothing is unreadable (note anything left for themed-ui-restyle)
     - _Requirements: 8.5_
 
 - [ ] 4. Toggle and transition
-  - [ ] 4.1 Create `ThemeToggle.tsx` (switch semantics, Phosphor Sun/Moon, anime.js spin on the icon ref, cancel on unmount/repeat, reduced-motion bypass) and place it in `Header` in both orientations with reserved space
+  - [x] 4.1 Create `ThemeToggle.tsx` (switch semantics, Phosphor Sun/Moon, anime.js spin on the icon ref, cancel on unmount/repeat, reduced-motion bypass) and place it in `Header` in both orientations with reserved space
     - _Requirements: 4.1-4.7_
-  - [ ] 4.2 Add the `theme-fading` CSS (excludes `canvas`); manual check: 10 rapid toggles in 3 s leave a clean final state and no stuck class
+  - [x] 4.2 Add the `theme-fading` CSS (excludes `canvas`); manual check: 10 rapid toggles in 3 s leave a clean final state and no stuck class
     - _Requirements: 5.1, 5.5_
-  - [ ] 4.3 Check with the OS "reduce motion" setting on: toggle is instant, icon does not spin
+  - [x] 4.3 Check with the OS "reduce motion" setting on: toggle is instant, icon does not spin
     - _Requirements: 4.5, 5.2_
 
 - [ ] 5. Theme-aware names
-  - [ ] 5.1 Find every use of `SPECIES_NAMES`, "Blue Blobs", "Orange Spikes", "Blobs", "Spikes" in `src/ui/` and `src/store/`; replace with `speciesName(themeId, species)` (read the id with a primitive selector); remove `SPECIES_NAMES`
+  - [x] 5.1 Find every use of `SPECIES_NAMES`, "Blue Blobs", "Orange Spikes", "Blobs", "Spikes" in `src/ui/` and `src/store/`; replace with `speciesName(themeId, species)` (read the id with a primitive selector); remove `SPECIES_NAMES`
     - _Requirements: 6.1-6.3_
-  - [ ] 5.2 Update tests that asserted the old names; add a test that scans `src/ui` and `src/store` sources (non-test) for the retired names and fails if found
+  - [x] 5.2 Update tests that asserted the old names; add a test that scans `src/ui` and `src/store` sources (non-test) for the retired names and fails if found
     - _Requirements: 6.4_
 
 - [ ] 6. Verification
-  - [ ] 6.1 Run `npm run build`, `npm run lint`, `npm test`; confirm `git diff --stat -- src/core` is empty
+  - [x] 6.1 Run `npm run build`, `npm run lint`, `npm test`; confirm `git diff --stat -- src/core` is empty
     - _Requirements: 8.1-8.4_
   - [ ] 6.2 Play one full match in each theme and toggle mid-match; confirm the match, belts, selection and undo are unchanged by the switch. List any device or size not checked
     - _Requirements: 2.8, 8.5_
