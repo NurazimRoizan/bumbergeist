@@ -36,6 +36,7 @@ The five specs are `theme-foundation`, `themed-ui-restyle`, `themed-critters`, `
 | D17 | **Ambient music is off by default** (opt-in); sound effects are on after the first tap. |
 | D18 | **Light-mode board is deep pool blue** (tiles #0E3A5C / #164B72, grout #2E78A6), not pale tiles. A yellow duck measured only 1.1-1.3:1 on pale tiles and the coral crab 2.2-2.6:1; on deep blue the duck is 6.5-8.3:1 and the crab 3.3-4.2:1. The page/UI around the board stays warm cream. Tests in palettes.contrast.test.ts keep heads at 3:1 and bodies at 2:1 against both tile colors. |
 | D19 | **Sticker family colors are pastel fills.** Belt slots and Toybox cards use the family color (see/hit/move/make/protect) as the fill, with dark text (--on-bright). The stylesheet ordering bug that hid these colors is fixed with .nb-button.slot--* / .nb-button.sticker-card--* selectors. Decided by the owner during themed-ui-restyle task 2.2. |
+| D20 | **No plates behind sticker emoji.** The owner tried the rounded plate (themed-ui-restyle task 3.1) and preferred the emoji directly on the slot or card; it read as a box inside a box. Requirement 3.3 and design section 4 of themed-ui-restyle are superseded: the emoji sit straight on the pastel (light) or dark (dark) fill, at the original sizes. |
 
 ### Pending proposals
 

@@ -64,7 +64,7 @@ Constraints: strict TypeScript, no `any`; `src/core` untouched; no reactive stat
 
 1. THE sticker glyphs (cards, belt slots, slot popover, drag ghost, nudge) SHALL keep using the emoji from `src/core/stickers.ts`; no new sticker icons are drawn in this spec.
 2. Sticker **names and tooltips SHALL stay exactly as in `src/core`** ("Frog Peek", "Mega Bonk", "Hidey Shell" ...) in both themes, and so do the accessible names ("Add Frog Peek").
-3. Each sticker glyph SHALL sit on a themed backing (a rounded plate in the card or slot face color) so that the emoji stays readable on both dark and light surfaces; the plate color pair SHALL pass the 3:1 contrast check against the surrounding surface.
+3. ~~Each sticker glyph SHALL sit on a themed backing (plate).~~ **Superseded by D20:** no plate; the emoji sit directly on the slot or card fill, which already keeps them readable in both themes.
 4. THE direction badge in the slot corner SHALL stay visible next to the emoji in both themes.
 5. `docs/assets-required.md` SHALL state that final sticker art is owner-supplied and MAY have a dark and a light variant; the final task updates it (no code seam is added now; replacing the emoji later is a separate task).
 ### Requirement 4: Themed backdrop and layout dressing

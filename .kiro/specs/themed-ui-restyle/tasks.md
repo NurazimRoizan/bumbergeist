@@ -29,14 +29,14 @@ Prerequisite: theme-foundation is complete (variables, `themeStore`, `ThemeToggl
     - _Requirements: 8.1-8.6_
 
 - [ ] 3. Sticker glyph plates (emoji stay, decision D13)
-  - [ ] 3.1 Put each sticker emoji on a themed rounded plate in the Toybox cards, belt slots, slot popover, drag ghost and nudge, keeping the direction badge visible; add the plate/surface pairs to `uiContrastPairs.ts`
-    - _Requirements: 3.1, 3.3, 3.4_
+  - [x] 3.1 ~~Put each sticker emoji on a themed rounded plate~~ **Dropped (D20):** tried, then removed at the owner's request; the emoji stay directly on the slot or card fill, at their original size
+    - _Requirements: 3.1, 3.4 (3.3 superseded)_
   - [ ] 3.2 Check: sticker names, tooltips and accessible names are unchanged ("Add Frog Peek"); the emoji codepoints are unchanged; both themes look right at 64 px and 40 px
     - _Requirements: 3.1, 3.2_
 - [ ] 4. Backdrop and banner
-  - [ ] 4.1 Create `backdropConfig.ts` (seeded layout) with a determinism test
+  - [x] 4.1 Create `backdropConfig.ts` (seeded layout) with a determinism test
     - _Requirements: 4.2, 7.3_
-  - [ ] 4.2 Create `ArenaBackdrop.tsx` (dark: sky, moon, stars, wisps; light: gradient, bubbles, sun glow) with anime.js ambient motion on refs, cleanup on unmount and theme change, pause when hidden, none under reduced motion; set the Canvas to `alpha: true` with no scene background (decision D12, confirmed); mount the backdrop in `AppLayout` behind the canvas
+  - [x] 4.2 Create `ArenaBackdrop.tsx` (dark: sky, moon, stars, wisps; light: gradient, bubbles, sun glow) with anime.js ambient motion on refs, cleanup on unmount and theme change, pause when hidden, none under reduced motion; set the Canvas to `alpha: true` with no scene background (decision D12, confirmed); mount the backdrop in `AppLayout` behind the canvas
     - _Requirements: 4.1-4.4_
   - [ ] 4.3 **Ask the owner first** (open question 2: do they want to supply the winner art?). If they say no or do not answer, create `WinnerArt.tsx` (four simple inline SVGs) and rework `WinnerBanner.tsx` (pop-in animation on refs, reduced-motion bypass, themed names)
     - _Requirements: 5.1, 5.2, 5.4_
