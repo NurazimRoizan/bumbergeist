@@ -4,16 +4,16 @@ Order: pure specs and the segment restructure first (so the game still plays wit
 
 Prerequisite: theme-foundation is complete.
 
-- [ ] 1. Specs, constants and structure
-  - [ ] 1.1 Create `src/scene/critters/critterSpec.ts` (footprints, heights, `MOTHER_MAX_HEIGHT`, role scale ratios) with `critterSpec.test.ts`
+- [x] 1. Specs, constants and structure
+  - [x] 1.1 Create `src/scene/critters/critterSpec.ts` (footprints, heights, `MOTHER_MAX_HEIGHT`, role scale ratios) with `critterSpec.test.ts`
     - _Requirements: 1.3, 1.8_
-  - [ ] 1.2 Restructure `CritterSegment.tsx` into the nested groups (segment group for effects, visual root inside, joint and badge outside the visual root) while still rendering the old boxes; confirm every effect (Bonk, Clone, Slide, Shell, Peek) still plays exactly as before
+  - [x] 1.2 Restructure `CritterSegment.tsx` into the nested groups (segment group for effects, visual root inside, joint and badge outside the visual root) while still rendering the old boxes; confirm every effect (Bonk, Clone, Slide, Shell, Peek) still plays exactly as before
     - _Requirements: 2.4, 5.3_
-  - [ ] 1.3 Export `MOTHER_MAX_HEIGHT`, `BADGE_CENTER_Y`, `BADGE_HEIGHT` and `CRITTER_TOP_HEIGHT` from `critterSpec.ts`; make `GameCanvas` use `CRITTER_TOP_HEIGHT` instead of its hard-coded `TOP_HEIGHT`; extend `cameraFit` tests
+  - [x] 1.3 Export `MOTHER_MAX_HEIGHT`, `BADGE_CENTER_Y`, `BADGE_HEIGHT` and `CRITTER_TOP_HEIGHT` from `critterSpec.ts`; make `GameCanvas` use `CRITTER_TOP_HEIGHT` instead of its hard-coded `TOP_HEIGHT`; extend `cameraFit` tests
     - _Requirements: 1.8_
-  - [ ] 1.4 Create `src/scene/sceneThemeStore.ts` (`sceneThemeId` initialised from `themeStore`; the scene follows this, not `themeId`) and `assetCache.ts` (keyed by scene theme, species, role; `disposeThemeAssets`) and `geometry/shared.ts` helpers (lathe profile, ridge displacement, merge) with `assetCache.test.ts`
+  - [x] 1.4 Create `src/scene/sceneThemeStore.ts` (`sceneThemeId` initialised from `themeStore`; the scene follows this, not `themeId`) and `assetCache.ts` (keyed by scene theme, species, role; `disposeThemeAssets`) and `geometry/shared.ts` helpers (lathe profile, ridge displacement, merge) with `assetCache.test.ts`
     - _Requirements: 7.1, 7.2_
-  - [ ] 1.5 Check: `npm run build`, `npm test`, play a match
+  - [x] 1.5 Check: `npm run build`, `npm test`, play a match
     - _Requirements: 9.2_
 
 - [ ] 2. Spooky characters (dark mode)

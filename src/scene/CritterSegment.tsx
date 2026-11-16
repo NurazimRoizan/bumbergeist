@@ -130,11 +130,20 @@ interface JointShape {
 }
 
 /**
- * The meshes of an occupied cell. Only occupied cells mount this, so only they subscribe to the
- * theme id: a theme switch re-renders the few creature cells, not all 64 board cells.
+ * The parts of an occupied cell. Two levels, on purpose:
+ *  - the segment group (above) belongs to the effect runner (cues: wobble, bump, slide, pop...);
+ *  - the visual root (here) holds the model and belongs to idle and theme-swap animations.
+ * The joint and the badge sit outside the visual root, so an idle sway never detaches them.
+ * Only occupied cells mount this, so only they subscribe to the theme id: a switch re-renders the few
+ * creature cells, not all 64 board cells.
  */
 function SegmentBody({ view, species, joint }: { view: CellView; species: 'PLAYER' | 'ENEMY'; joint: JointShape | null }) {
   useThemeStore((s) => s.themeId); // re-render on a switch so the materials get the new colors
+  const registry = useSceneRegistry();
+  const setVisualRoot = useCallback(
+    (group: Group | null) => registry?.registerVisualRoot(view.index, group),
+    [registry, view.index],
+  );
   const colors = speciesColors(species);
   const isHead = view.kind === 'HEAD';
   const size = isHead ? HEAD_SIZE : BODY_SIZE;
@@ -142,16 +151,18 @@ function SegmentBody({ view, species, joint }: { view: CellView; species: 'PLAYE
 
   return (
     <>
-      <RoundedBox args={[size, height, size]} radius={0.12} smoothness={3} position={[0, height / 2, 0]} castShadow>
-        <meshStandardMaterial color={isHead ? colors.head : colors.body} roughness={0.55} />
-      </RoundedBox>
+      <group ref={setVisualRoot}>
+        <RoundedBox args={[size, height, size]} radius={0.12} smoothness={3} position={[0, height / 2, 0]} castShadow>
+          <meshStandardMaterial color={isHead ? colors.head : colors.body} roughness={0.55} />
+        </RoundedBox>
+        {isHead && <Eyes angry={species === 'ENEMY'} sleepy={view.badge === 'SLEEPING'} />}
+      </group>
       {joint && (
         <mesh position={[joint.offset[0], joint.offset[1], joint.offset[2]]} castShadow>
           <boxGeometry args={joint.args} />
           <meshStandardMaterial color={colors.body} roughness={0.55} />
         </mesh>
       )}
-      {isHead && <Eyes angry={species === 'ENEMY'} sleepy={view.badge === 'SLEEPING'} />}
       {isHead && view.badge && <StatusBadge badge={view.badge} />}
     </>
   );

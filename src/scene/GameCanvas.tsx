@@ -4,12 +4,11 @@ import { PerspectiveCamera } from 'three';
 import { BoardScene } from './BoardScene';
 import { BOARD_HALF_EXTENT } from './boardLayout';
 import { computeCameraDistance } from './cameraFit';
+import { CRITTER_TOP_HEIGHT } from './critters/critterSpec';
 
 const CAMERA_FOV_DEG = 40;
 /** Degrees away from straight-down; gives the tiles a toy-block look. */
 const CAMERA_TILT_DEG = 35;
-/** Tallest thing on the board (a head) so it never pokes out of frame. */
-const TOP_HEIGHT = 0.5;
 
 /**
  * Fixed camera (no user orbit) that re-frames the whole board whenever the
@@ -29,7 +28,7 @@ function CameraRig() {
       fovDeg: CAMERA_FOV_DEG,
       tiltDeg: CAMERA_TILT_DEG,
       halfExtent: BOARD_HALF_EXTENT,
-      topHeight: TOP_HEIGHT,
+      topHeight: CRITTER_TOP_HEIGHT, // the badge above the tallest mother, so it never leaves the frame
       margin: 1.05,
     });
     camera.fov = CAMERA_FOV_DEG;
