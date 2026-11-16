@@ -9,23 +9,23 @@ Prerequisite: theme-foundation is complete (variables, `themeStore`, `ThemeToggl
     - _Requirements: 1.1-1.3_
   - [x] 1.2 Add shared shape tokens (radius, border width, shadow geometry) and the "Theme ornaments" section skeleton in `src/index.css` with `[data-theme]` selectors
     - _Requirements: 1.5, 2.2_
-  - [ ] 1.3 Add `uiContrastPairs.ts` and `uiContrast.test.ts` for component-level pairs in both themes; tune palette values in the foundation palettes if needed
+  - [x] 1.3 Add `uiContrastPairs.ts` and `uiContrast.test.ts` for component-level pairs in both themes; tune palette values in the foundation palettes if needed
     - _Requirements: 6.1, 7.3_
 
 - [ ] 2. Component skins (behavior unchanged)
-  - [ ] 2.1 Header, territory bar, lock chip, level button, round progress, theme toggle spacing
+  - [x] 2.1 Header, territory bar, lock chip, level button, round progress, theme toggle spacing
     - _Requirements: 2.1, 2.5_
-  - [ ] 2.2 Belt and slots: next marker, selected/lifted, searching, empty, with non-color cues
+  - [x] 2.2 Belt and slots: next marker, selected/lifted, searching, empty, with non-color cues
     - _Requirements: 2.4_
-  - [ ] 2.3 Toybox cards, long-press info bubble, nudge bubble, notice
+  - [x] 2.3 Toybox cards, long-press info bubble, nudge bubble, notice
     - _Requirements: 2.1, 2.5, 5.3_
-  - [ ] 2.4 Slot popover, D-pad, drag ghost and trash zone
+  - [x] 2.4 Slot popover, D-pad, drag ghost and trash zone
     - _Requirements: 2.1, 2.5_
-  - [ ] 2.5 Controls and the primary Play button (themed ornament, most prominent control), levels sheet, undo toast, sandbox panel
+  - [x] 2.5 Controls and the primary Play button (themed ornament, most prominent control), levels sheet, undo toast, sandbox panel
     - _Requirements: 2.3, 5.3_
-  - [ ] 2.6 Check: `npm run build`, `npm run lint`, `npm test`; the foundation style contract test still passes (no raw hex)
+  - [x] 2.6 Check: `npm run build`, `npm run lint`, `npm test`; the foundation style contract test still passes (no raw hex)
     - _Requirements: 2.6, 7.2_
-  - [ ] 2.7 Read `src/core/presets.ts` (preset id type and text), then create `src/ui/levelCopy.ts` with `levelCopy.test.ts` (design section 10, text approved in decision D14) and switch every display use of level/opponent names and descriptions (LevelButton, LevelsSheet, Dock hints, SandboxPanel, WinnerBanner, aria-labels) to `levelName` / `levelDescription`; update tests that assert the old names. Sticker text is NOT touched
+  - [x] 2.7 Read `src/core/presets.ts` (preset id type and text), then create `src/ui/levelCopy.ts` with `levelCopy.test.ts` (design section 10, text approved in decision D14) and switch every display use of level/opponent names and descriptions (LevelButton, LevelsSheet, Dock hints, SandboxPanel, WinnerBanner, aria-labels) to `levelName` / `levelDescription`; update tests that assert the old names. Sticker text is NOT touched
     - _Requirements: 8.1-8.6_
 
 - [ ] 3. Sticker glyph plates (emoji stay, decision D13)
