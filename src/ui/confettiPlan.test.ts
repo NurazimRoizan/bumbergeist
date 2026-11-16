@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CONFETTI_MAX_TOTAL_MS, CONFETTI_PALETTE, planConfetti } from './confettiPlan';
+import { CONFETTI_MAX_TOTAL_MS, confettiPalette, planConfetti } from './confettiPlan';
 
 /** Small seeded generator (mulberry32) so tests are repeatable. */
 const seeded = (seed: number): (() => number) => {
@@ -38,13 +38,13 @@ describe('planConfetti', () => {
     for (const extreme of [() => 0, () => 0.999999999]) {
       for (const piece of planConfetti(20, extreme)) {
         expect(piece.delay + piece.duration).toBeLessThanOrEqual(CONFETTI_MAX_TOTAL_MS);
-        expect(CONFETTI_PALETTE).toContain(piece.color);
+        expect(confettiPalette()).toContain(piece.color);
       }
     }
   });
 
   it('only uses palette colors', () => {
-    for (const piece of planConfetti(300, seeded(3))) expect(CONFETTI_PALETTE).toContain(piece.color);
+    for (const piece of planConfetti(300, seeded(3))) expect(confettiPalette()).toContain(piece.color);
   });
 
   it('is deterministic for the same random sequence and differs for another', () => {

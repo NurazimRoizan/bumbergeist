@@ -24,6 +24,7 @@ import { useDragStore } from './drag/dragStore';
 import { Nudge } from './Nudge';
 import { SandboxPanel } from './SandboxPanel';
 import { SlotPopover } from './SlotPopover';
+import { useSpeciesName } from './theme/useSpeciesName';
 import { Toybox } from './Toybox';
 
 const KEY_SELECTORS = { PLAYER: selectBeltKeyOf('PLAYER'), ENEMY: selectBeltKeyOf('ENEMY') } as const;
@@ -66,7 +67,7 @@ export function Dock() {
   const isCustom = opponentId === 'CUSTOM';
   // Presets can't be edited: the store keeps the edit target on the Player outside the sandbox.
   const target: SpeciesId = isCustom ? editTarget : 'PLAYER';
-  const targetName = target === 'PLAYER' ? 'Blue Blobs' : 'Orange Spikes';
+  const targetName = useSpeciesName(target);
 
   const beltKey = useGameStore(KEY_SELECTORS[target]);
   const hasHammer = useGameStore(HAMMER_SELECTORS[target]);

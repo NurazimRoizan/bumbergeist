@@ -19,13 +19,8 @@ export interface ConfettiPiece {
   color: string;
 }
 
-export const CONFETTI_PALETTE: readonly string[] = [
-  COLORS.player,
-  COLORS.enemy,
-  COLORS.peek,
-  COLORS.lock,
-  COLORS.go,
-];
+/** The confetti colors of the active theme. Read at use time so a theme switch is picked up. */
+export const confettiPalette = (): readonly string[] => [COLORS.player, COLORS.enemy, COLORS.peek, COLORS.lock, COLORS.go];
 
 /** The whole burst, delays included, ends within this many ms. */
 export const CONFETTI_MAX_TOTAL_MS = 2500;
@@ -36,9 +31,10 @@ const between = (random: () => number, min: number, max: number): number => min 
  * Describes a burst of `count` pieces. `random` must return values in [0, 1)
  * and is injectable so the plan is deterministic in tests.
  */
-export const planConfetti = (count: number, random: () => number): ConfettiPiece[] =>
-  Array.from({ length: Math.max(0, Math.floor(count)) }, () => {
-    const colorIndex = Math.min(CONFETTI_PALETTE.length - 1, Math.floor(random() * CONFETTI_PALETTE.length));
+export const planConfetti = (count: number, random: () => number): ConfettiPiece[] => {
+  const palette = confettiPalette();
+  return Array.from({ length: Math.max(0, Math.floor(count)) }, () => {
+    const colorIndex = Math.min(palette.length - 1, Math.floor(random() * palette.length));
     return {
       x: between(random, 0, 1),
       drift: between(random, -120, 120),
@@ -47,6 +43,7 @@ export const planConfetti = (count: number, random: () => number): ConfettiPiece
       size: between(random, 6, 12),
       delay: between(random, 0, 600),
       duration: between(random, 1200, 1900),
-      color: CONFETTI_PALETTE[colorIndex] ?? COLORS.peek,
+      color: palette[colorIndex] ?? COLORS.peek,
     };
   });
+};

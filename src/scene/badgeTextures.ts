@@ -1,16 +1,20 @@
 import { CanvasTexture, SRGBColorSpace } from 'three';
+import { useThemeStore } from '../store/themeStore';
 import type { Badge } from '../store/viewModel';
 import { COLORS } from '../ui/tokens';
+import type { ThemeId } from '../ui/theme/themes';
 import type { OverlayLabel } from './effects';
 
 /**
  * Placeholder badge art drawn with the 2D canvas API (no network, no DOM
  * overlay). Replace with the real badge assets listed in docs/assets-required.md.
- * Textures are created lazily in the browser and cached per badge type.
+ * Textures are created lazily in the browser and cached per badge type and theme (the art uses
+ * theme colors, so a theme switch must not reuse the other theme's textures).
  */
 const WIDTH = 256;
 const HEIGHT = 128;
-const cache = new Map<Badge, CanvasTexture>();
+const cache = new Map<string, CanvasTexture>();
+const themeKey = (name: string, themeId: ThemeId = useThemeStore.getState().themeId): string => `${themeId}:${name}`;
 
 const drawPill = (ctx: CanvasRenderingContext2D, fill: string): void => {
   ctx.beginPath();
@@ -40,7 +44,7 @@ const drawShield = (ctx: CanvasRenderingContext2D): void => {
   ctx.quadraticCurveTo(cx - 30, 98, cx - 34, 68);
   ctx.lineTo(cx - 34, 38);
   ctx.closePath();
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = COLORS.surface;
   ctx.fill();
   ctx.lineWidth = 7;
   ctx.strokeStyle = COLORS.ink;
@@ -65,12 +69,12 @@ const draw = (badge: Badge): CanvasTexture => {
 
   if (badge === 'LOCKED') {
     drawPill(ctx, COLORS.lock);
-    drawText(ctx, '!', '#ffffff', '900 92px system-ui, sans-serif');
+    drawText(ctx, '!', COLORS.surface, '900 92px system-ui, sans-serif');
   } else if (badge === 'SHIELDED') {
     drawPill(ctx, COLORS.peek);
     drawShield(ctx);
   } else {
-    drawPill(ctx, '#ffffff');
+    drawPill(ctx, COLORS.surface);
     drawText(ctx, 'Zzz', COLORS.ink, 'italic 900 64px system-ui, sans-serif');
   }
 
@@ -80,17 +84,18 @@ const draw = (badge: Badge): CanvasTexture => {
 };
 
 export const getBadgeTexture = (badge: Badge): CanvasTexture => {
-  const existing = cache.get(badge);
+  const key = themeKey(badge);
+  const existing = cache.get(key);
   if (existing) return existing;
   const texture = draw(badge);
-  cache.set(badge, texture);
+  cache.set(key, texture);
   return texture;
 };
 
 /** Width / height of the badge art, for sizing the sprite. */
 export const BADGE_ASPECT = WIDTH / HEIGHT;
 
-const labelCache = new Map<OverlayLabel, CanvasTexture>();
+const labelCache = new Map<string, CanvasTexture>();
 
 const drawLabel = (label: OverlayLabel): CanvasTexture => {
   if (label === 'ZZZ') return getBadgeTexture('SLEEPING');
@@ -106,15 +111,15 @@ const drawLabel = (label: OverlayLabel): CanvasTexture => {
     drawPill(ctx, COLORS.peek);
     drawText(ctx, 'BONK!', COLORS.ink, '900 62px system-ui, sans-serif');
   } else if (label === 'TOO_FAR') {
-    drawPill(ctx, '#ffffff');
+    drawPill(ctx, COLORS.surface);
     drawText(ctx, 'TOO FAR', COLORS.ink, '900 46px system-ui, sans-serif');
   } else if (label === 'MISS') {
-    drawPill(ctx, '#ffffff');
+    drawPill(ctx, COLORS.surface);
     drawText(ctx, '?', COLORS.ink, '900 92px system-ui, sans-serif');
   } else {
     // LOCK_LOST: the magenta "!" with a line through it
     drawPill(ctx, COLORS.lock);
-    drawText(ctx, '!', '#ffffff', '900 92px system-ui, sans-serif');
+    drawText(ctx, '!', COLORS.surface, '900 92px system-ui, sans-serif');
     ctx.beginPath();
     ctx.moveTo(40, 100);
     ctx.lineTo(WIDTH - 40, 28);
@@ -149,10 +154,11 @@ export const getHammerTexture = (): CanvasTexture => {
 };
 
 /** Art for the short-lived effect sprites (BONK!, ?, floating Zzz, shell, lock lost). */
-export const getLabelTexture = (label: OverlayLabel): CanvasTexture => {
-  const existing = labelCache.get(label);
+export const getLabelTexture = (label: OverlayLabel, themeId?: ThemeId): CanvasTexture => {
+  const key = themeKey(label, themeId);
+  const existing = labelCache.get(key);
   if (existing) return existing;
   const texture = drawLabel(label);
-  labelCache.set(label, texture);
+  labelCache.set(key, texture);
   return texture;
 };

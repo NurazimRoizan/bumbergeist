@@ -2,6 +2,7 @@ import { RoundedBox } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { memo, useCallback, useMemo, useRef } from 'react';
 import type { Group, Sprite } from 'three';
+import { useThemeStore } from '../store/themeStore';
 import type { Badge, CellView } from '../store/viewModel';
 import { COLORS } from '../ui/tokens';
 import { BADGE_ASPECT, getBadgeTexture } from './badgeTextures';
@@ -16,10 +17,11 @@ const JOINT_WIDTH = 0.5;
 const JOINT_HEIGHT = 0.22;
 const BADGE_HEIGHT = 0.4;
 
-const SPECIES_COLORS = {
-  PLAYER: { head: COLORS.player, body: COLORS.playerBody },
-  ENEMY: { head: COLORS.enemy, body: COLORS.enemyBody },
-} as const;
+/** Read at use time, never cached, so a theme switch is picked up on the next render. */
+const speciesColors = (species: 'PLAYER' | 'ENEMY'): { head: string; body: string } =>
+  species === 'PLAYER'
+    ? { head: COLORS.player, body: COLORS.playerBody }
+    : { head: COLORS.enemy, body: COLORS.enemyBody };
 
 /**
  * Two eyes side by side on top of the head, nearer the camera. The Enemy gets
@@ -33,7 +35,7 @@ function Eyes({ angry, sleepy }: { angry: boolean; sleepy: boolean }) {
         <group key={side} position={[side * 0.2, 0, 0]}>
           <mesh scale={[1, sleepy ? 0.2 : 1, 1]}>
             <sphereGeometry args={[0.14, 16, 12]} />
-            <meshStandardMaterial color="#ffffff" />
+            <meshStandardMaterial color={COLORS.surface} />
           </mesh>
           {!sleepy && (
             <mesh position={[0, 0.06, 0.07]}>
@@ -96,10 +98,6 @@ function CritterSegmentImpl({ view }: CritterSegmentProps) {
   );
 
   const occupied = view.kind !== 'EMPTY' && view.species !== null;
-  const isHead = view.kind === 'HEAD';
-  const colors = view.species ? SPECIES_COLORS[view.species] : null;
-  const size = isHead ? HEAD_SIZE : BODY_SIZE;
-  const height = isHead ? HEAD_HEIGHT : BODY_HEIGHT;
 
   // Joint toward the next body segment, only when it is grid-adjacent.
   const joint = useMemo(() => {
@@ -121,31 +119,43 @@ function CritterSegmentImpl({ view }: CritterSegmentProps) {
 
   return (
     <group ref={setRef} position={position} visible={occupied}>
-      {occupied && colors && (
-        <>
-          <RoundedBox
-            args={[size, height, size]}
-            radius={0.12}
-            smoothness={3}
-            position={[0, height / 2, 0]}
-            castShadow
-          >
-            <meshStandardMaterial color={isHead ? colors.head : colors.body} roughness={0.55} />
-          </RoundedBox>
-          {joint && (
-            <mesh position={[joint.offset[0], joint.offset[1], joint.offset[2]]} castShadow>
-              <boxGeometry args={joint.args} />
-              <meshStandardMaterial color={colors.body} roughness={0.55} />
-            </mesh>
-          )}
-          {isHead && <Eyes angry={view.species === 'ENEMY'} sleepy={view.badge === 'SLEEPING'} />}
-          {isHead && view.badge && <StatusBadge badge={view.badge} />}
-        </>
-      )}
+      {occupied && view.species !== null && <SegmentBody view={view} species={view.species} joint={joint} />}
     </group>
   );
 }
 
+interface JointShape {
+  readonly offset: readonly [number, number, number];
+  readonly args: [number, number, number];
+}
+
+/**
+ * The meshes of an occupied cell. Only occupied cells mount this, so only they subscribe to the
+ * theme id: a theme switch re-renders the few creature cells, not all 64 board cells.
+ */
+function SegmentBody({ view, species, joint }: { view: CellView; species: 'PLAYER' | 'ENEMY'; joint: JointShape | null }) {
+  useThemeStore((s) => s.themeId); // re-render on a switch so the materials get the new colors
+  const colors = speciesColors(species);
+  const isHead = view.kind === 'HEAD';
+  const size = isHead ? HEAD_SIZE : BODY_SIZE;
+  const height = isHead ? HEAD_HEIGHT : BODY_HEIGHT;
+
+  return (
+    <>
+      <RoundedBox args={[size, height, size]} radius={0.12} smoothness={3} position={[0, height / 2, 0]} castShadow>
+        <meshStandardMaterial color={isHead ? colors.head : colors.body} roughness={0.55} />
+      </RoundedBox>
+      {joint && (
+        <mesh position={[joint.offset[0], joint.offset[1], joint.offset[2]]} castShadow>
+          <boxGeometry args={joint.args} />
+          <meshStandardMaterial color={colors.body} roughness={0.55} />
+        </mesh>
+      )}
+      {isHead && <Eyes angry={species === 'ENEMY'} sleepy={view.badge === 'SLEEPING'} />}
+      {isHead && view.badge && <StatusBadge badge={view.badge} />}
+    </>
+  );
+}
 const sameView = (prev: CritterSegmentProps, next: CritterSegmentProps): boolean => {
   const a = prev.view;
   const b = next.view;

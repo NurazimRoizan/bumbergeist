@@ -33,8 +33,6 @@ export interface EffectRunner {
   settleAll(): void;
 }
 
-const GHOST_COLORS = { PLAYER: COLORS.player, ENEMY: COLORS.enemy } as const;
-
 /**
  * Plays animation plans by mutating three.js objects directly with animejs.
  * No React state is touched, so effects never cause a re-render.
@@ -165,7 +163,7 @@ export const createEffectRunner = (
       const [x, , z] = cellToWorld(cell);
       ghost.position.set(x, GHOST_Y, z);
       ghost.scale.set(1, 1, 1);
-      ghost.material.color.set(GHOST_COLORS[cue.species]);
+      ghost.material.color.set((cue.species === 'PLAYER' ? COLORS.player : COLORS.enemy));
       ghost.material.opacity = 1;
       ghost.visible = true;
       // The ghost stands in for the target until the hammer lands (delay), then pops away.

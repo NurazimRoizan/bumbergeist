@@ -1,39 +1,56 @@
+import { getPalette } from '../store/themeStore';
+
 /**
- * Design tokens: soft, bright, tactile. The same values are mirrored as CSS
- * variables in src/index.css (`:root`); keep both in sync.
- * The 3D scene also reads COLORS (Critter colors, tile tints, badge outlines).
+ * Design tokens. Colors are a live view over the active theme's palette
+ * (src/ui/theme/palettes.ts): every property is a getter that reads `getPalette()` when it is
+ * accessed, so scene code always gets the current theme's color. Never copy a value into a
+ * module-level constant; read `COLORS.x` at the point of use.
+ * The stylesheet (src/index.css) gets the same palette as `--color-*` variables.
  */
 export const COLORS = {
-  canvasLight: '#FFF9EF',
-  canvasDark: '#121316',
-  ink: '#1F2430',
-  surface: '#FFFFFF',
-  surface2: '#F3EFE6',
-  emptyTile: '#E8ECEF',
-  player: '#00E5FF',
-  playerBody: '#00B8D4',
-  enemy: '#FF5252',
-  enemyBody: '#FF1744',
-  peek: '#FFEA00',
-  lock: '#FF0055',
+  get ink(): string {
+    return getPalette().ink;
+  },
+  get surface(): string {
+    return getPalette().surface;
+  },
+  get surface2(): string {
+    return getPalette().surface2;
+  },
+  /** Floor tile color. */
+  get tile(): string {
+    return getPalette().tile;
+  },
+  get player(): string {
+    return getPalette().player;
+  },
+  get playerBody(): string {
+    return getPalette().playerBody;
+  },
+  get enemy(): string {
+    return getPalette().enemy;
+  },
+  get enemyBody(): string {
+    return getPalette().enemyBody;
+  },
+  get peek(): string {
+    return getPalette().peek;
+  },
+  get lock(): string {
+    return getPalette().lock;
+  },
   /** Scene-only tints for tiles within Bonk reach of a Critter's head (sandbox placement aid). */
-  reachPlayer: '#BDF3FB',
-  reachEnemy: '#FFD0D0',
+  get reachPlayer(): string {
+    return getPalette().reachPlayer;
+  },
+  get reachEnemy(): string {
+    return getPalette().reachEnemy;
+  },
   /** The "giant green" Play button. */
-  go: '#3DDC84',
-} as const;
-
-/** Sticker family colors (cards, slots, D-pad accent). */
-export const CATEGORY_COLORS = {
-  see: '#FFE27A',
-  hit: '#FF9EB5',
-  move: '#8EE3B0',
-  make: '#C9B6FF',
-  protect: '#A9D6FF',
-} as const;
-
+  get go(): string {
+    return getPalette().go;
+  },
+};
 export const BORDER_WIDTH_PX = 2;
 /** Minimum touch target on coarse pointers (iPad / phone); 48 on fine pointers. */
 export const MIN_TOUCH_TARGET_PX = 56;
-
-export const SPECIES_NAMES = { PLAYER: 'Blue Blobs', ENEMY: 'Orange Spikes' } as const;

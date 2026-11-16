@@ -1,13 +1,14 @@
 import { Crosshair, Eye } from '@phosphor-icons/react';
 import { selectLockHolder } from '../store/selectors';
 import { useGameStore } from '../store/useGameStore';
-import { SPECIES_NAMES } from './tokens';
+import { useSpeciesName } from './theme/useSpeciesName';
 
 /** Says in words who has spotted a target. Icon, words and color together, never color alone. */
 export function LockChip() {
   const lockHolder = useGameStore(selectLockHolder);
   const spotted = lockHolder !== 'NONE';
-  const text = spotted ? `${SPECIES_NAMES[lockHolder]} spotted a target!` : 'No target spotted yet';
+  const holderName = useSpeciesName(lockHolder === 'ENEMY' ? 'ENEMY' : 'PLAYER');
+  const text = spotted ? `${holderName} spotted a target!` : 'No target spotted yet';
 
   return (
     <div

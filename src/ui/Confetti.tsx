@@ -7,7 +7,7 @@ import { planConfetti } from './confettiPlan';
 
 const PIECE_COUNT = 70;
 
-/** True while the Blue Blobs have won and the match is over. */
+/** True while the player's species has won and the match is over. */
 const playerHasWon = (s: GameStore): boolean =>
   s.playback === 'finished' && s.sim.winner === 'PLAYER';
 

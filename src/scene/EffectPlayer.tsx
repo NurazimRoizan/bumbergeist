@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { DoubleSide } from 'three';
 import type { BoxGeometry, Mesh, MeshBasicMaterial, MeshStandardMaterial, RingGeometry, Sprite } from 'three';
 import type { SimulationState } from '../core';
+import { useThemeStore } from '../store/themeStore';
 import { TICK_MS, useGameStore } from '../store/useGameStore';
 import { COLORS } from '../ui/tokens';
 import { getHammerTexture, getLabelTexture } from './badgeTextures';
@@ -24,14 +25,16 @@ const GHOST_INDICES = Array.from({ length: GHOST_COUNT }, (_, i) => i);
  */
 export function EffectPlayer() {
   const registry = useSceneRegistry();
+  // Re-render on a theme switch: badge art and the ring/ghost colors are theme colors.
+  const themeId = useThemeStore((s) => s.themeId);
   const ringRef = useRef<Mesh<RingGeometry, MeshBasicMaterial>>(null);
   const ghostRefs = useRef<(Mesh<BoxGeometry, MeshStandardMaterial> | null)[]>([]);
   const labelRefs = useRef<Partial<Record<OverlayLabel, Sprite | null>>>({});
   const hammerRef = useRef<Sprite>(null);
   const hammerTexture = useMemo(() => getHammerTexture(), []);
   const textures = useMemo(
-    () => LABELS.map((label) => [label, getLabelTexture(label)] as const),
-    [],
+    () => LABELS.map((label) => [label, getLabelTexture(label, themeId)] as const),
+    [themeId],
   );
 
   useEffect(() => {

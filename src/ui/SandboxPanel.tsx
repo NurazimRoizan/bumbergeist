@@ -4,7 +4,7 @@ import type { SpeciesId, StartFacing } from '../core';
 import { selectBeltLengthOf, selectFacingOf, selectPatienceOf } from '../store/selectors';
 import { useGameStore } from '../store/useGameStore';
 import { DirectionPad } from './DirectionPad';
-import { SPECIES_NAMES } from './tokens';
+import { useSpeciesName } from './theme/useSpeciesName';
 
 const SPECIES: readonly SpeciesId[] = ['PLAYER', 'ENEMY'];
 const LENGTHS = { PLAYER: selectBeltLengthOf('PLAYER'), ENEMY: selectBeltLengthOf('ENEMY') } as const;
@@ -29,7 +29,7 @@ function SpeciesTab({
   onSelect: (species: SpeciesId) => void;
 }) {
   const length = useGameStore(LENGTHS[species]);
-  const name = SPECIES_NAMES[species];
+  const name = useSpeciesName(species);
   const tiles = `${length} ${length === 1 ? 'tile' : 'tiles'}`;
   return (
     <button
@@ -58,7 +58,7 @@ function SpeciesTab({
 export function SandboxPanel({ target, onTarget, onFacing, onPatience }: SandboxPanelProps) {
   const facing = useGameStore(FACINGS[target]);
   const misses = useGameStore(PATIENCES[target]);
-  const name = SPECIES_NAMES[target];
+  const name = useSpeciesName(target);
 
   return (
     <section className="sandbox" aria-label="Sandbox settings" data-keep-clear="">

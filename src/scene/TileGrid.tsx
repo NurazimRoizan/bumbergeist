@@ -5,6 +5,7 @@ import { memo, useEffect, useRef } from 'react';
 import type { Mesh, MeshStandardMaterial } from 'three';
 import { BONK_RANGE, torusDistance } from '../core';
 import { useEditorStore } from '../store/editorStore';
+import { useThemeStore } from '../store/themeStore';
 import { useGameStore } from '../store/useGameStore';
 import { COLORS } from '../ui/tokens';
 import { cellToWorld } from './boardLayout';
@@ -75,18 +76,24 @@ function TileGridImpl() {
     let lastKey = '';
     const paint = (): void => {
       const source = reachSource();
-      const key = source === null ? '' : `${source.species}:${source.head}`;
+      const key = `${useThemeStore.getState().themeId}|${source === null ? '' : `${source.species}:${source.head}`}`;
       if (key === lastKey) return;
       lastKey = key;
       const tint = source?.species === 'ENEMY' ? COLORS.reachEnemy : COLORS.reachPlayer;
       materials.current.forEach((material, index) => {
         if (!material) return;
         const inReach = source !== null && torusDistance(source.head, index) <= BONK_RANGE;
-        material.color.set(inReach ? tint : COLORS.emptyTile);
+        material.color.set(inReach ? tint : COLORS.tile);
       });
     };
     paint();
-    return useGameStore.subscribe(paint);
+    // A theme change repaints too (the key includes the theme id), outside React's render path.
+    const unsubscribeGame = useGameStore.subscribe(paint);
+    const unsubscribeTheme = useThemeStore.subscribe(paint);
+    return () => {
+      unsubscribeGame();
+      unsubscribeTheme();
+    };
   }, []);
 
   return (
@@ -114,7 +121,7 @@ function TileGridImpl() {
               ref={(material: MeshStandardMaterial | null) => {
                 materials.current[index] = material;
               }}
-              color={COLORS.emptyTile}
+              color={COLORS.tile}
               roughness={0.8}
               metalness={0}
             />
