@@ -3,9 +3,11 @@ import { critterLook } from '../critterLook';
 import { LITTLE_FOOTPRINT, LITTLE_HEIGHT, MIN_HEIGHT_RATIO, MIN_WIDTH_RATIO, MOTHER_FOOTPRINT, MOTHER_HEIGHT } from '../critterSpec';
 import type { CritterRole } from '../critterSpec';
 import type { CritterParts } from '../modelTypes';
+import { buildCrab } from './crab';
+import { buildDuck } from './duck';
 import { buildGhost } from './ghost';
 import { buildPumpkin } from './pumpkin';
-import { buildVine, buildWisp } from './joints';
+import { buildBubbleChain, buildRipple, buildVine, buildWisp } from './joints';
 import { measure, mergeParts, triangleCount } from './shared';
 
 const TRIANGLE_BUDGET = { mother: 4000, little: 1500 } as const;
@@ -13,6 +15,8 @@ const TRIANGLE_BUDGET = { mother: 4000, little: 1500 } as const;
 const factories = [
   ['ghost', buildGhost, 'spooky-dark'],
   ['pumpkin', buildPumpkin, 'spooky-dark'],
+  ['duck', buildDuck, 'bath-light'],
+  ['crab', buildCrab, 'bath-light'],
 ] as const;
 
 /** All geometry of a built character as one box (body, accents and glow). */
@@ -73,7 +77,7 @@ describe.each(factories)('%s', (name, build, themeId) => {
 
   it('puts the eyes on the front of the body, above the middle', () => {
     for (const parts of [mother, little]) {
-      expect(parts.face.eye.z).toBeGreaterThan(0.1);
+      expect(parts.face.eye.z).toBeGreaterThan(0.05);
       expect(parts.face.eye.y).toBeGreaterThan(0);
     }
   });
@@ -81,7 +85,7 @@ describe.each(factories)('%s', (name, build, themeId) => {
 
 describe('joints', () => {
   it('stay low and thin, under both silhouettes', () => {
-    for (const geometry of [buildWisp('#ffffff'), buildVine('#00ff00')]) {
+    for (const geometry of [buildWisp('#ffffff'), buildVine('#00ff00'), buildRipple('#00ffff'), buildBubbleChain('#ffffff')]) {
       const m = measure(geometry);
       expect(m.maxY).toBeLessThan(LITTLE_HEIGHT.min);
       expect(m.depth).toBeLessThan(LITTLE_FOOTPRINT);

@@ -27,13 +27,14 @@ Prerequisite: theme-foundation is complete.
     - _Requirements: 1.3, 1.7, 9.5_
 
 - [ ] 3. Bath characters (light mode)
-  - [ ] 3.1 `geometry/duck.ts`: glossy duck mother (flower bonnet) and duckling; ripple joint
+  - [x] 3.1 `geometry/duck.ts`: glossy duck mother (flower bonnet) and duckling; ripple joint
     - _Requirements: 1.2, 1.3-1.7, 2.1_
-  - [ ] 3.2 `geometry/crab.ts`: crab mother (large claws, shell flower) and baby; bubble-chain joint
+  - [x] 3.2 `geometry/crab.ts`: crab mother (large claws, shell flower) and baby; bubble-chain joint
     - _Requirements: 1.2, 1.3-1.7, 2.1_
-  - [ ] 3.3 Extend `geometryBudget.test.ts` for the duck and crab factories
+  - [x] 3.3 Extend `geometryBudget.test.ts` for the duck and crab factories
     - _Requirements: 7.3_
   - [ ] 3.4 Check: visual pass in light mode as in 2.4; run the grayscale silhouette check on all four characters and record the result; if the duck and crab are too close in tone, do NOT recolor the duck (it stays yellow, decision D4): adjust crab luminance, silhouette or accessories, and show the owner before changing any hue
+    - **Grayscale result (light mode, headless Chrome, CSS grayscale filter on the canvas):** the ducks render light gray and the crabs a clearly darker mid-gray, and the silhouettes differ (round body with a beak and bonnet vs wide shell with eye-stalks and raised claws), so the two species are distinguishable without hue. Dark mode: the ghost is near-white and the pumpkin mid-gray, same conclusion. Still waiting for the owner's visual review.
     - _Requirements: 8.1-8.3_
 
 - [ ] 4. Faces, states and badges

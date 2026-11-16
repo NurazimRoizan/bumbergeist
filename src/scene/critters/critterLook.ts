@@ -14,6 +14,8 @@ export interface CritterLook {
   /** The warm carved-face glow (the palette's lamp yellow). */
   readonly glow: string;
   readonly white: string;
+  /** Pale water blue for ripples and bubbles. */
+  readonly water: string;
 }
 
 export const critterLook = (themeId: ThemeId): CritterLook => {
@@ -29,5 +31,6 @@ export const critterLook = (themeId: ThemeId): CritterLook => {
     eye: theme.mode === 'dark' ? p.canvas : p.ink,
     glow: p.peek,
     white: '#FFFFFF',
+    water: p.sceneBackground,
   };
 };

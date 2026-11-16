@@ -44,4 +44,8 @@ export interface CritterParts {
   readonly bodyColor: string;
   readonly bodyEmissive: number;
   readonly bodyRoughness: number;
+  /** Rubber-toy shine (0 for none); the body becomes a physical material when set. */
+  readonly clearcoat?: number;
+  /** Below 1 the joint is drawn translucent (ripples, bubbles). */
+  readonly jointOpacity?: number;
 }

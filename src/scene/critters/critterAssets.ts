@@ -1,10 +1,12 @@
-import { ExtrudeGeometry, MeshBasicMaterial, MeshStandardMaterial, Shape, SphereGeometry, TorusGeometry } from 'three';
+import { ExtrudeGeometry, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, Shape, SphereGeometry, TorusGeometry } from 'three';
 import type { BufferGeometry, Material } from 'three';
 import type { SpeciesKey, ThemeId } from '../../ui/theme/themes';
 import type { AssetBuilder, CritterAssets } from './assetCache';
 import { critterLook } from './critterLook';
 import type { CritterLook } from './critterLook';
 import type { CritterRole } from './critterSpec';
+import { buildCrab } from './geometry/crab';
+import { buildDuck } from './geometry/duck';
 import { buildGhost } from './geometry/ghost';
 import { buildPumpkin } from './geometry/pumpkin';
 import { measure, place } from './geometry/shared';
@@ -14,6 +16,8 @@ import type { CritterParts, FaceSpec, ModelAssets } from './modelTypes';
 const FACTORIES: Readonly<Record<string, ((role: CritterRole, look: CritterLook) => CritterParts) | undefined>> = {
   'spooky-dark:PLAYER': buildGhost,
   'spooky-dark:ENEMY': buildPumpkin,
+  'bath-light:PLAYER': buildDuck,
+  'bath-light:ENEMY': buildCrab,
 };
 
 /** Open and closed (sleeping) eye geometries for a face spec. */
@@ -43,17 +47,25 @@ export const buildCritterAssets: AssetBuilder = (themeId: ThemeId, species: Spec
   const parts = factory(role, look);
   const eyes = buildEyes(parts.face);
 
-  const bodyMaterial = new MeshStandardMaterial({
+  const bodyParams = {
     color: parts.bodyColor,
     emissive: parts.bodyColor,
     emissiveIntensity: parts.bodyEmissive,
     roughness: parts.bodyRoughness,
-  });
+  };
+  const bodyMaterial: Material = parts.clearcoat ? new MeshPhysicalMaterial({ ...bodyParams, clearcoat: parts.clearcoat, clearcoatRoughness: 0.25 }) : new MeshStandardMaterial(bodyParams);
   const detailsMaterial = new MeshStandardMaterial({ vertexColors: true, roughness: 0.6 });
   const glowMaterial = parts.glow ? new MeshBasicMaterial({ color: look.glow }) : null;
   const faceMaterial: Material = parts.face.glowing ? new MeshBasicMaterial({ color: look.glow }) : new MeshStandardMaterial({ color: look.eye, roughness: 0.4 });
 
-  const jointMaterial = new MeshStandardMaterial({ vertexColors: true, roughness: 0.6, emissive: look.player, emissiveIntensity: 0 });
+  const jointOpacity = parts.jointOpacity ?? 1;
+  const jointMaterial = new MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.6,
+    transparent: jointOpacity < 1,
+    opacity: jointOpacity,
+    depthWrite: jointOpacity >= 1,
+  });
   const geometries = [parts.body, parts.details, parts.joint, eyes.open, eyes.closed, ...(parts.glow ? [parts.glow] : [])];
   const materials: Material[] = [bodyMaterial, detailsMaterial, jointMaterial, faceMaterial, ...(glowMaterial ? [glowMaterial] : [])];
   const model: ModelAssets = {
