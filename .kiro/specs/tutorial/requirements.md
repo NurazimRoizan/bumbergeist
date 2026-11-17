@@ -1,6 +1,6 @@
 # Requirements: Tutorial
 
-> Spec 3 of 4 in the "game shell" series: mobile-ui -> home-and-settings -> **tutorial** -> campaign-and-daily. Depends on **mobile-ui** (the phone layout and touch sizes), **home-and-settings** (the "How to play" button on the home screen, the settings and saved-data reset) and **theme-foundation** (themes, species names). Decisions D1-D27 are in the "Series context and decision log" at the top of `theme-foundation/requirements.md`; read it first. D9 matters most here: the design target is a 5-year-old, widening to older players.
+> Spec 3 of 5 in the "game shell" series: mobile-ui -> home-and-settings -> **tutorial** -> campaign -> daily-puzzle. Depends on **mobile-ui** (the phone layout and touch sizes), **home-and-settings** (the "How to play" button on the home screen, the settings and saved-data reset) and **theme-foundation** (themes, species names). Decisions D1-D27 are in the "Series context and decision log" at the top of `theme-foundation/requirements.md`; read it first. D9 matters most here: the design target is a 5-year-old, widening to older players.
 
 ## Introduction
 
@@ -25,7 +25,7 @@ Today a new player meets a board, a belt of pictures and four buttons, with only
 
 ### Out of scope
 
-- New levels or progress (the campaign spec) and the daily puzzle.
+- New levels or progress (the campaign spec) and the daily puzzle (its own spec).
 - Teaching Clone Egg, Hidey Shell and the two hops in depth (open question 5: a light first-use tip, or left to the campaign spec).
 - Voice acting or recorded audio. Read-aloud with the browser's speech voice is an open question (1).
 - Changing the engine, belts, stickers or levels (`src/core` is untouched), or the store contract beyond reading it and setting the opponent and belt through existing actions.

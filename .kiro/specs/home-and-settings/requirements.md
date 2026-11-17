@@ -1,6 +1,6 @@
 # Requirements: Home and Settings
 
-> Spec 2 of 4 in the "game shell" series: mobile-ui -> **home-and-settings** -> tutorial -> campaign-and-daily. Depends on **mobile-ui** (the phone layout bands and the 48 px touch rules) and uses **theme-foundation** (themes, storage wrappers). Decisions D1-D27 are in the "Series context and decision log" at the top of `theme-foundation/requirements.md`; read it first. Independent of themed-audio, but the sound rows of the settings plug into the sound settings that spec creates.
+> Spec 2 of 5 in the "game shell" series: mobile-ui -> **home-and-settings** -> tutorial -> campaign -> daily-puzzle. Depends on **mobile-ui** (the phone layout bands and the 48 px touch rules) and uses **theme-foundation** (themes, storage wrappers). Decisions D1-D27 are in the "Series context and decision log" at the top of `theme-foundation/requirements.md`; read it first. Independent of themed-audio, but the sound rows of the settings plug into the sound settings that spec creates.
 
 ## Introduction
 

@@ -1,6 +1,6 @@
 # Requirements: Mobile UI (portrait phones)
 
-> Spec 1 of 4 in the "game shell" series: **mobile-ui** -> home-and-settings -> tutorial -> campaign-and-daily. Mobile comes first because every later screen is built on the layout this spec fixes. Decisions D1-D25 are in the "Series context and decision log" at the top of `theme-foundation/requirements.md`; read it first (D26, portrait only, is added there by this spec).
+> Spec 1 of 5 in the "game shell" series: **mobile-ui** -> home-and-settings -> tutorial -> campaign -> daily-puzzle. Mobile comes first because every later screen is built on the layout this spec fixes. Decisions D1-D25 are in the "Series context and decision log" at the top of `theme-foundation/requirements.md`; read it first (D26, portrait only, is added there by this spec).
 
 ## Introduction
 
