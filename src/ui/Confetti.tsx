@@ -1,8 +1,10 @@
 import { animate } from 'animejs';
 import type { JSAnimation } from 'animejs';
 import { useEffect, useRef } from 'react';
+import { useThemeStore } from '../store/themeStore';
 import { useGameStore } from '../store/useGameStore';
 import type { GameStore } from '../store/useGameStore';
+import { CONFETTI_SHAPES, confettiKinds, duckImage, flowerImage } from './confettiKinds';
 import { planConfetti } from './confettiPlan';
 
 const PIECE_COUNT = 70;
@@ -36,13 +38,23 @@ export function Confetti() {
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       const width = overlay.clientWidth;
       const height = overlay.clientHeight;
-      for (const piece of planConfetti(PIECE_COUNT, Math.random)) {
+      const themeId = useThemeStore.getState().themeId;
+      const pieces = planConfetti(PIECE_COUNT, Math.random);
+      const kinds = confettiKinds(themeId, pieces.length, Math.random);
+      pieces.forEach((piece, i) => {
+        const kind = kinds[i];
+        const shape = CONFETTI_SHAPES[kind];
         const element = document.createElement('span');
-        element.className = 'confetti__piece';
+        element.className = `confetti__piece confetti__piece--${shape.cssClass}`;
         element.style.left = `${piece.x * width}px`;
-        element.style.width = `${piece.size}px`;
-        element.style.height = `${piece.size * 0.6}px`;
-        element.style.backgroundColor = piece.color;
+        element.style.width = `${piece.size * shape.scale}px`;
+        element.style.height = `${piece.size * shape.scale * shape.aspect}px`;
+        if (kind === 'duck') element.style.backgroundImage = duckImage();
+        else if (kind === 'flower') element.style.backgroundImage = flowerImage(piece.color);
+        else if (kind === 'candyCorn') element.style.backgroundImage = `linear-gradient(to bottom, #FFFFFF 0 33%, #FFE066 33% 66%, ${piece.color} 66%)`;
+        else if (kind === 'bubble') {
+          element.style.backgroundImage = `radial-gradient(circle at 30% 30%, #FFFFFF 0 12%, transparent 13%), radial-gradient(circle, transparent 45%, ${piece.color} 100%)`;
+        } else element.style.backgroundColor = piece.color;
         element.style.opacity = '0';
         overlay.appendChild(element);
         animations.push(
@@ -56,7 +68,7 @@ export function Confetti() {
             ease: 'inQuad',
           }),
         );
-      }
+      });
     };
 
     const unsubscribe = useGameStore.subscribe(playerHasWon, (won) => {

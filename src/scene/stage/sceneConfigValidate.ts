@@ -61,6 +61,7 @@ export const validateSceneConfig = (config: SceneThemeConfig): string[] => {
   particles.forEach((p, i) => {
     if (!Number.isInteger(p.count) || p.count < 0) problems.push(`particles[${i}].count: ${p.count} must be a whole number >= 0`);
     hex(`particles[${i}].color`, p.color);
+    p.colors?.forEach((color, k) => hex(`particles[${i}].colors[${k}]`, color));
     positive(`particles[${i}].size`, p.size);
     unit(`particles[${i}].opacity`, p.opacity);
   });

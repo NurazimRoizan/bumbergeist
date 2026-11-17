@@ -1,3 +1,5 @@
+import { useThemeStore } from '../store/themeStore';
+import { THEMES } from './theme/themes';
 import { COLORS } from './tokens';
 
 /** One confetti piece. Pure data; the component turns it into a DOM element and an animation. */
@@ -19,8 +21,8 @@ export interface ConfettiPiece {
   color: string;
 }
 
-/** The confetti colors of the active theme. Read at use time so a theme switch is picked up. */
-export const confettiPalette = (): readonly string[] => [COLORS.player, COLORS.enemy, COLORS.peek, COLORS.lock, COLORS.go];
+/** The confetti colors of the active theme (from its scene config). Read at use time so a theme switch is picked up. */
+export const confettiPalette = (): readonly string[] => THEMES[useThemeStore.getState().themeId].scene.confetti.colors;
 
 /** The whole burst, delays included, ends within this many ms. */
 export const CONFETTI_MAX_TOTAL_MS = 2500;

@@ -1,9 +1,8 @@
 import { animate } from 'animejs';
 import type { JSAnimation } from 'animejs';
-import type { BoxGeometry, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, RingGeometry, Sprite } from 'three';
+import type { BufferGeometry, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, RingGeometry, Sprite } from 'three';
 import { stepCell } from '../core';
 import { areGridAdjacent } from '../store/viewModel';
-import { COLORS } from '../ui/tokens';
 import { BADGE_ASPECT } from './badgeTextures';
 import { cellToWorld } from './boardLayout';
 import type { Cue, EffectPlan, OverlayLabel } from './effects';
@@ -12,7 +11,8 @@ const LABEL_HEIGHT = 0.42;
 const LABEL_BASE_Y = 0.95;
 const LABEL_RISE = 0.45;
 const RING_Y = 0.06;
-const GHOST_Y = 0.15;
+/** The pooled POP_OUT puff is a sphere of radius POP_RADIUS (see EffectPlayer), so its center sits one radius up. */
+const GHOST_Y = 0.35;
 const HAMMER_START_Y = 1.0;
 const HAMMER_PEAK_Y = 1.9;
 const HAMMER_LAND_Y = 0.6;
@@ -21,7 +21,8 @@ const HAMMER_SIZE = 0.9;
 /** The pooled, always-mounted objects effects borrow. All start hidden. */
 export interface OverlayObjects {
   ring: Mesh<RingGeometry, MeshBasicMaterial>;
-  ghosts: readonly Mesh<BoxGeometry, MeshStandardMaterial>[];
+  /** Soft puffs of smoke (dark) or bubbles (light); the theme's look is applied to them by EffectPlayer. */
+  ghosts: readonly Mesh<BufferGeometry, MeshStandardMaterial>[];
   labels: Readonly<Record<OverlayLabel, Sprite>>;
   hammer: Sprite;
 }
@@ -163,7 +164,6 @@ export const createEffectRunner = (
       const [x, , z] = cellToWorld(cell);
       ghost.position.set(x, GHOST_Y, z);
       ghost.scale.set(1, 1, 1);
-      ghost.material.color.set((cue.species === 'PLAYER' ? COLORS.player : COLORS.enemy));
       ghost.material.opacity = 1;
       ghost.visible = true;
       // The ghost stands in for the target until the hammer lands (delay), then pops away.

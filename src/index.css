@@ -1078,6 +1078,40 @@ body.is-dragging .nb-button {
   border-radius: 2px;
 }
 
+/* One class per themed shape (confettiKinds.ts). Clipped shapes drop the border, which clip-path would cut off. */
+.confetti__piece--star,
+.confetti__piece--candy-corn,
+.confetti__piece--bat {
+  border: 0;
+  border-radius: 0;
+  filter: drop-shadow(0 1px 0 var(--color-ink));
+}
+.confetti__piece--star {
+  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+}
+.confetti__piece--candy-corn {
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.confetti__piece--bat {
+  clip-path: polygon(50% 25%, 57% 0, 62% 25%, 100% 8%, 86% 58%, 70% 46%, 60% 100%, 50% 76%, 40% 100%, 30% 46%, 14% 58%, 0 8%, 38% 25%, 43% 0);
+}
+.confetti__piece--dot {
+  border-radius: 50%;
+}
+.confetti__piece--bubble {
+  border: 2px solid var(--color-surface);
+  border-radius: 50%;
+}
+.confetti__piece--duck,
+.confetti__piece--flower {
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+}
+
 /* ---------- Tactile controls ---------- */
 /* Zero specificity, so a variant's own text color (for example on a bright fill) always wins. */
 :where(.nb-button) {

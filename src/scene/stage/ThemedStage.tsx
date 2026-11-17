@@ -1,14 +1,9 @@
-import { animate } from 'animejs';
-import type { JSAnimation } from 'animejs';
 import { useEffect, useRef, useState } from 'react';
 import type { AmbientLight, DirectionalLight, Fog, HemisphereLight } from 'three';
 import { useThemeStore } from '../../store/themeStore';
 import { THEMES } from '../../ui/theme/themes';
 import { setStageController } from './stageBridge';
-import { createStageController, STAGE_TWEEN_MS } from './stageController';
-
-const prefersReducedMotion = (): boolean =>
-  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+import { createStageController } from './stageController';
 
 /**
  * Lights and fog for the active theme (themed-scene-fx design section 3). There is no Three.js background: the canvas is
@@ -42,39 +37,8 @@ export function ThemedStage() {
     });
     setStageController(controller);
 
-    // TEMPORARY: themed-scene-fx task 6.2 (ThemeTransition) replaces this subscription and drives the stage from its own
-    // progress object. Delete this block (and keep the controller) when that task lands.
-    let running: JSAnimation | null = null;
-    const stop = (): void => {
-      running?.cancel();
-      running = null;
-    };
-    const toTheme = (): void => {
-      const themeId = useThemeStore.getState().themeId;
-      stop();
-      if (prefersReducedMotion()) {
-        controller.snapTo(themeId);
-        return;
-      }
-      controller.begin(themeId);
-      const progress = { t: 0 };
-      running = animate(progress, {
-        t: 1,
-        duration: STAGE_TWEEN_MS,
-        ease: 'inOutSine',
-        onUpdate: () => controller.apply(progress.t),
-        onComplete: () => {
-          controller.apply(1);
-          running = null;
-        },
-      });
-    };
-    const unsubscribe = useThemeStore.subscribe((state) => state.themeEpoch, toTheme);
-    // END TEMPORARY
 
     return () => {
-      unsubscribe();
-      stop();
       setStageController(null, controller);
     };
   }, []);

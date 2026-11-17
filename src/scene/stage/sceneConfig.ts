@@ -30,7 +30,7 @@ export type PropKind =
   | 'candleJack'
   | 'gravestone'
   | 'batBunting'
-  | 'moonLamp'
+  | 'candyPail'
   | 'soapBar'
   | 'sponge'
   | 'bubbleCluster'
@@ -44,12 +44,14 @@ export interface PropSpec {
   readonly scale: number;
 }
 
-export type ParticleKind = 'fireflies' | 'wisps' | 'bubbles';
+export type ParticleKind = 'fireflies' | 'wisps' | 'bubbles' | 'sparkles';
 
 export interface ParticleSpec {
   readonly kind: ParticleKind;
   readonly count: number;
   readonly color: string;
+  /** Optional tints handed out to the particles in turn (soap bubbles shimmer in several colors); color is used when absent. */
+  readonly colors?: readonly string[];
   /** Instance radius in world units. */
   readonly size: number;
   readonly opacity: number;
@@ -125,10 +127,10 @@ const SPOOKY_DARK_SCENE: SceneThemeConfig = {
     { kind: 'candleJack', scale: 1.1 },
     { kind: 'gravestone', scale: 1 },
     { kind: 'batBunting', scale: 1 },
-    { kind: 'moonLamp', scale: 1 },
+    { kind: 'candyPail', scale: 1 },
   ],
   particles: [
-    { kind: 'fireflies', count: 24, color: '#FFE08A', size: 0.07, opacity: 0.9 },
+    { kind: 'fireflies', count: 24, color: '#FFE08A', size: 0.1, opacity: 0.9 },
     { kind: 'wisps', count: 6, color: '#CFC4FF', size: 0.22, opacity: 0.3 },
   ],
   cues: {
@@ -139,7 +141,7 @@ const SPOOKY_DARK_SCENE: SceneThemeConfig = {
       MISS: { text: '?', fill: '#221A42', stroke: '#F4EEFF' },
       ZZZ: { text: 'Zzz', fill: '#2D2354', stroke: '#F4EEFF' },
       SHELL: { text: '', fill: '#3A2E68', stroke: '#F4EEFF' },
-      LOCK_LOST: { text: '!', fill: '#FF5C93', stroke: '#F4EEFF' },
+      LOCK_LOST: { text: '!', fill: '#FF5C93', stroke: '#15112B' },
       TOO_FAR: { text: 'TOO FAR', fill: '#221A42', stroke: '#F4EEFF' },
     },
     popOut: { kind: 'smoke', color: '#9C94C4' },
@@ -161,14 +163,18 @@ const BATH_LIGHT_SCENE: SceneThemeConfig = {
   tiles: { roughness: 0.35, texture: 'bath', thickness: 0.12 },
   frame: { kind: 'tubRim', color: '#FFFFFF', accent: '#C9D3DD' },
   props: [
-    { kind: 'soapBar', scale: 1 },
-    { kind: 'sponge', scale: 1 },
-    { kind: 'bubbleCluster', scale: 1 },
     { kind: 'shampooBottle', scale: 1 },
-    { kind: 'swimRing', scale: 1 },
+    { kind: 'sponge', scale: 0.85 },
+    { kind: 'bubbleCluster', scale: 0.85 },
+    { kind: 'soapBar', scale: 1 },
     { kind: 'towel', scale: 1 },
+    { kind: 'swimRing', scale: 0.75 },
   ],
-  particles: [{ kind: 'bubbles', count: 18, color: '#FFFFFF', size: 0.12, opacity: 0.5 }],
+  particles: [
+    // Shimmering soap bubbles (a pastel rainbow of tints) and twinkling sparkles of sunlight.
+    { kind: 'bubbles', count: 10, color: '#FFFFFF', colors: ['#FFFFFF', '#7FCBFF', '#FF9FCF', '#B79BFF', '#FFD84D', '#7FE3B5'], size: 0.26, opacity: 1 },
+    { kind: 'sparkles', count: 12, color: '#FFC21F', size: 0.2, opacity: 1 },
+  ],
   cues: {
     ring: { color: '#FFFFFF', innerRadius: 0.34, outerRadius: 0.48, shape: 'bubble' },
     hammer: 'squeakyHammer',

@@ -8,7 +8,7 @@ Everything below is currently a placeholder (an emoji, a plain colored box, or n
 - **Style:** playful tactile neobrutalism: `3px` near-black outlines (`#111111`), flat fills, hard offset shadows. Chunky, rounded, readable at 64 px.
 - **Palette:** Warm Cream `#FFFDF7` (or dark slate `#121316`), empty tile `#E8ECEF`, Blue Blobs `#00E5FF` head / `#00B8D4` body, Orange Spikes `#FF5252` head / `#FF1744` body, radar yellow `#FFEA00`, target-lock magenta `#FF0055`, Play green `#3DDC84`.
 - **Touch targets:** any tappable icon sits in a slot of at least `64×64 px`.
-- **No text baked into art** (zero-text for a 5-year-old); the only exceptions are the cartoon words `BONK!`, `Zzz`, `?`, `!`, which may be drawn.
+- **No text baked into art** (zero-text for a 5-year-old); the only exceptions are the cartoon words `BONK!`, `BOO!` (the dark-mode Bonk label, decision D15), `Zzz`, `?`, `!`, which may be drawn.
 - **Suggested folder:** `public/assets/` with the sub-folders and file names below. File names match the code IDs so wiring is mechanical.
 
 ## 1. Stickers (8) - P1
@@ -65,20 +65,21 @@ The old placeholder (rounded boxes, box joints, sphere eyes) and the `critters/*
 
 ## 4. Board and arena - P1
 
-**Placeholder today:** 64 light-grey rounded boxes (`#E8ECEF`, 0.94 wide, 0.2 thick) on a plain cream page, lit by one ambient and one directional light. The board is a 3D scene viewed from a fixed camera tilted 35 degrees from straight-down.
+**Built in code today (themed-scene-fx spec, no files needed).** The 3D scene is procedural and follows the lagging `sceneThemeId`, so everything below changes together with the creatures. Each part can be replaced by art later without moving anything; the notes say where.
 
-| File name | Needed for |
-|---|---|
-| `board/tile_empty.svg` or `.png` | The `#E8ECEF` empty tile with a subtle recessed inner border (64 of them) |
-| `board/tile_ring.svg` | Yellow `#FFEA00` radar ring shown on a Peeked tile |
-| `board/arena_frame.svg` | Optional frame/trim around the 8×8 grid |
-| `board/background.svg` | Optional cream backdrop/pattern behind the board |
+| Part | What it is today | Where it lives | Replace it with |
+|---|---|---|---|
+| Tiles | 64 rounded boxes in two alternating deep-blue colors (dark: indigo planks, light: pool blue, bath-tile bevel) over a grout slab, with a small procedural texture per theme | `TileGrid.tsx`, `stage/tileTextures.ts`, `stage/tileColors.ts` | `board/tile_*.png` (a tile texture per theme), or `.glb` tiles |
+| Frame | Dark: a low old toy fence (rail, 112 pointed pickets, corner posts). Light: a white tub rim with four corner knobs | `stage/BoardFrame.tsx`, `stage/frameGeometry.ts` | `board/arena_frame_dark` and `board/arena_frame_light` models; keep the outer edge inside 4.2 (the camera margin) |
+| Props | Dark: three candle jack-o'-lanterns, a gravestone, a bat bunting, a trick-or-treat candy pail. Light: shampoo bottle, sponge, bubble cluster, soap bar, two towels on a rail, swim ring. Both themes share six slots, so a light prop stands where its dark partner stands | `stage/propBuilders.ts` (one builder per prop), `stage/propsLayout.ts` (slots and footprints) | One model per prop, kept inside its footprint; only the builder changes |
+| Particles | Dark: soft fireflies and wisps. Light: shimmering soap bubbles and twinkling sparkles. Soft sprites drawn on a canvas, at most 40 | `stage/AmbientParticles.tsx`, `stage/particleTextures.ts` | `fx/particle_glow`, `fx/particle_bubble`, `fx/particle_sparkle` (white on transparent, tinted in code) |
+| Lights, fog | Per-theme ambient, hemisphere, key and rim lights and fog; the canvas is transparent and the CSS backdrop is the sky | `stage/sceneConfig.ts`, `stage/ThemedStage.tsx` | No art needed |
+| Backdrop | CSS gradient sky with a moon and stars (dark) or sun (light), and floating wisps or bubbles in front of the canvas | `src/ui/backdrop/` | `board/background_*.svg` |
 
-(The board is a 3D scene. If you prefer 3D models for tiles/segments, provide `.glb` files with the same names instead.)
-
+Old placeholder files this replaces: `board/tile_empty.svg`, `board/arena_frame.svg`, `board/background.svg`. The yellow radar ring for a Peeked tile is now the themed effect ring (section 5).
 ## 5. Effect sprites - P2
 
-Short, cartoony; the code animates scale/position, so these can be static.
+Short, cartoony; the code animates scale/position, so these can be static. **Today these are drawn in code per theme** (`labelTextures.ts`, `stage/cueStyle.ts`): a lantern ring (dark) or sonar bubble ring (light) for the Peek ping, a candy mallet (dark) or squeaky toy hammer (light) for the flying hammer, themed label pills (`BOO!` / `BONK!`, `?`, `Zzz`, `!`, `TOO FAR`), and grey-violet smoke puffs (dark) or glossy bubbles (light) where a defeated Critter pops away. Art may replace any of them one by one.
 
 | File name | Effect |
 |---|---|
@@ -89,7 +90,7 @@ Short, cartoony; the code animates scale/position, so these can be static.
 | `fx/shell_pop.svg` | Shell appearing over the head |
 | `fx/slide_dust.svg` | Dust puff for Rocket Hop and Chase Hop |
 | `fx/stolen_lock.svg` | `!` getting crossed out (enemy lock revoked) |
-| `fx/confetti_*.svg` | 3-5 confetti pieces for the victory burst (P3) |
+| `fx/confetti_*.svg` | Victory burst pieces (P3). Today drawn in CSS and inline SVG per theme (`ui/confettiKinds.ts`): stars, candy corn, bats and dots (dark); soap bubbles, rubber ducks, flowers and dots (light) |
 
 ## 6. UI icons - P1
 

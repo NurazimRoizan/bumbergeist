@@ -11,13 +11,13 @@ import { useGameStore } from '../store/useGameStore';
 import { THEMES } from '../ui/theme/themes';
 import type { ThemeId } from '../ui/theme/themes';
 import { BOARD_HALF_EXTENT, cellToWorld } from './boardLayout';
+import { setTileController } from './stage/tileBridge';
+import type { TileController } from './stage/tileBridge';
 import { disposeTileTextures, getTileTexture } from './stage/tileTextures';
 import { tileColor } from './stage/tileColors';
 
 const TILE_SIZE = 0.94;
 const TILE_THICKNESS = 0.2;
-/** How long the tiles take to fade to the new theme's colors. */
-const TILE_RETINT_MS = 350;
 const INDICES = Array.from({ length: 64 }, (_, i) => i);
 /** A touch or click that moved more than this many pixels is a drag, not a tap. */
 const TAP_MAX_MOVE_PX = 10;
@@ -80,16 +80,13 @@ function TileGridImpl() {
   }, []);
 
   useEffect(() => {
+    // The theme the tiles show, or are fading to. Starts as the UI theme; ThemeTransition moves it on a switch.
+    let shown: ThemeId = useThemeStore.getState().themeId;
     let lastKey = '';
-    let tween: JSAnimation | null = null;
     const from = Array.from({ length: 64 }, () => new Color());
     const to = Array.from({ length: 64 }, () => new Color());
     const groutFrom = new Color();
     const groutTo = new Color();
-    const stop = (): void => {
-      tween?.cancel();
-      tween = null;
-    };
     const setShared = (themeId: ThemeId): void => {
       const { tiles: look } = THEMES[themeId].scene;
       const map = getTileTexture(look.texture);
@@ -100,13 +97,22 @@ function TileGridImpl() {
         material.needsUpdate = true;
       });
     };
-    const paint = (animated: boolean): void => {
-      const themeId = useThemeStore.getState().themeId;
+    const write = (t: number): void => {
+      grout.current?.color.lerpColors(groutFrom, groutTo, t);
+      materials.current.forEach((material, index) => {
+        if (material) material.color.lerpColors(from[index], to[index], t);
+      });
+    };
+    const reachKey = (themeId: ThemeId): string => {
       const source = reachSource();
-      const key = `${themeId}|${source === null ? '' : `${source.species}:${source.head}`}`;
-      if (key === lastKey) return;
-      const themeChanged = lastKey.split('|')[0] !== themeId;
-      lastKey = key;
+      return `${themeId}|${source === null ? '' : `${source.species}:${source.head}`}`;
+    };
+    // Starts a fade from the colors the tiles have now to the colors of `themeId` (with the sandbox reach tint on top).
+    // The map and roughness swap at the start; the colors fade as `apply(t)` is called.
+    const begin = (themeId: ThemeId): void => {
+      shown = themeId;
+      lastKey = reachKey(themeId);
+      const source = reachSource();
       const { palette } = THEMES[themeId];
       materials.current.forEach((material, index) => {
         if (!material) return;
@@ -118,37 +124,26 @@ function TileGridImpl() {
         groutFrom.copy(grout.current.color);
         groutTo.set(palette.grout);
       }
-      stop();
-      if (themeChanged) setShared(themeId);
-      const write = (t: number): void => {
-        grout.current?.color.lerpColors(groutFrom, groutTo, t);
-        materials.current.forEach((material, index) => {
-          if (material) material.color.lerpColors(from[index], to[index], t);
-        });
-      };
-      if (!themeChanged || !animated || prefersReducedMotion()) {
-        write(1);
-        return;
-      }
-      const progress = { t: 0 };
-      tween = animate(progress, {
-        t: 1,
-        duration: TILE_RETINT_MS,
-        ease: 'inOutSine',
-        onUpdate: () => write(progress.t),
-        onComplete: () => write(1),
-      });
+      setShared(themeId);
     };
-    paint(false);
-    // Game changes (the sandbox reach tint) repaint at once. A theme change fades the colors, outside React's render path.
-    // TEMPORARY: themed-scene-fx task 6.2 (ThemeTransition) replaces this theme subscription and drives the retint from
-    // its shared progress object, so it stays in step with the stage.
-    const unsubscribeGame = useGameStore.subscribe(() => paint(false));
-    const unsubscribeTheme = useThemeStore.subscribe(() => paint(true));
+    const controller: TileController = {
+      begin,
+      apply: write,
+      snapTo(themeId) {
+        begin(themeId);
+        write(1);
+      },
+    };
+    setTileController(controller);
+    controller.snapTo(shown);
+    // Game changes (the sandbox reach tint) repaint at once. A theme change is NOT handled here: ThemeTransition drives the
+    // fade through the controller, so the tiles stay in step with the stage, the frame and the props.
+    const unsubscribeGame = useGameStore.subscribe(() => {
+      if (reachKey(shown) !== lastKey) controller.snapTo(shown);
+    });
     return () => {
       unsubscribeGame();
-      unsubscribeTheme();
-      stop();
+      setTileController(null, controller);
       disposeTileTextures();
     };
   }, []);
@@ -167,7 +162,7 @@ function TileGridImpl() {
             key={index}
             args={[TILE_SIZE, TILE_THICKNESS, TILE_SIZE]}
             radius={0.05}
-            smoothness={3}
+            smoothness={1}
             position={[x, -TILE_THICKNESS / 2, z]}
             receiveShadow
             ref={(mesh: Mesh | null) => {

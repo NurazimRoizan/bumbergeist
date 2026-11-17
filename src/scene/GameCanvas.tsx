@@ -5,6 +5,7 @@ import { BoardScene } from './BoardScene';
 import { BOARD_HALF_EXTENT } from './boardLayout';
 import { computeCameraDistance } from './cameraFit';
 import { CRITTER_TOP_HEIGHT } from './critters/critterSpec';
+import { SceneStatsProbe } from './stage/SceneStatsProbe';
 import { ThemedStage } from './stage/ThemedStage';
 
 const CAMERA_FOV_DEG = 40;
@@ -51,6 +52,7 @@ export function GameCanvas() {
       style={{ width: '100%', height: '100%' }}
     >
       <ThemedStage />
+      {import.meta.env.DEV && <SceneStatsProbe />}
       <CameraRig />
       <BoardScene />
     </Canvas>

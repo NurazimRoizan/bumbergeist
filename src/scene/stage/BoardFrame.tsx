@@ -1,10 +1,11 @@
 import { RoundedBox } from '@react-three/drei';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { ExtrudeGeometry, Object3D, Shape } from 'three';
-import type { InstancedMesh } from 'three';
+import type { Group, InstancedMesh } from 'three';
 import { THEMES } from '../../ui/theme/themes';
 import type { ThemeId } from '../../ui/theme/themes';
 import { useSceneThemeStore } from '../sceneThemeStore';
+import { registerThemeGroup } from './themeGroups';
 import {
   FRAME_BOTTOM,
   FRAME_TOP,
@@ -44,6 +45,9 @@ const dummy = new Object3D();
 function FenceFrame({ visible }: { visible: boolean }) {
   const { color, accent } = THEMES['spooky-dark'].scene.frame;
   const pickets = useRef<InstancedMesh>(null);
+  const group = useRef<Group>(null);
+  // ThemeTransition squashes this group down and pops it up (by ref) when the theme changes.
+  useEffect(() => (group.current ? registerThemeGroup('spooky-dark', group.current) : undefined), []);
   const geometry = useMemo(() => createPicketGeometry(), []);
   useEffect(() => () => geometry.dispose(), [geometry]);
 
@@ -63,7 +67,7 @@ function FenceFrame({ visible }: { visible: boolean }) {
   }, []);
 
   return (
-    <group visible={visible}>
+    <group ref={group} visible={visible}>
       {BARS.map((bar, i) => (
         <mesh key={`rail${i}`} position={[...bar.position]} castShadow receiveShadow>
           <boxGeometry args={[...bar.size]} />
@@ -91,16 +95,18 @@ function FenceFrame({ visible }: { visible: boolean }) {
 /** Light: a white tub rim with chrome-colored knobs on the corners. */
 function TubRimFrame({ visible }: { visible: boolean }) {
   const { color, accent } = THEMES['bath-light'].scene.frame;
+  const group = useRef<Group>(null);
+  useEffect(() => (group.current ? registerThemeGroup('bath-light', group.current) : undefined), []);
   return (
-    <group visible={visible}>
+    <group ref={group} visible={visible}>
       {BARS.map((bar, i) => (
-        <RoundedBox key={`bar${i}`} args={[...bar.size]} radius={0.07} smoothness={4} position={[...bar.position]} castShadow receiveShadow>
+        <RoundedBox key={`bar${i}`} args={[...bar.size]} radius={0.07} smoothness={2} position={[...bar.position]} castShadow receiveShadow>
           <meshPhysicalMaterial color={color} emissive={color} emissiveIntensity={0.45} roughness={0.25} metalness={0} clearcoat={1} clearcoatRoughness={0.15} />
         </RoundedBox>
       ))}
       {CORNERS.map((position, i) => (
         <mesh key={`knob${i}`} position={[...position]} castShadow>
-          <sphereGeometry args={[0.15, 20, 14]} />
+          <sphereGeometry args={[0.15, 14, 10]} />
           <meshStandardMaterial color={accent} roughness={0.2} metalness={0.5} />
         </mesh>
       ))}
