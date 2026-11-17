@@ -120,26 +120,21 @@ Currently the dropdown shows text only. For the future visual opponent picker:
 | `opponents/sneaky_fox.svg` | Level 4 - Sneaky Fox |
 | `opponents/custom_sandbox.svg` | Custom Sandbox |
 
-## 8. Audio - P3 (no audio system exists yet)
+## 8. Audio - not needed (the sounds are synthesized)
 
-Short one-shots, `.mp3`/`.ogg`, normalized, under about 1 s unless noted.
+No audio files are required. Every sound and both music loops are synthesized in code with the Web Audio API (themed-audio spec, `src/audio/`), in a Spooky and a Bath Time version, so there is nothing to record, license or download.
 
-| File name | Trigger |
-|---|---|
-| `audio/peek_ping.ogg` | Peek (hit and miss versions welcome) |
-| `audio/lock_on.ogg` | Target locked |
-| `audio/hammer_smash.ogg` | Bonk hit |
-| `audio/fizzle_squeak.ogg` | Bonk with no target |
-| `audio/egg_hatch.ogg` | Clone success |
-| `audio/cramped.ogg` | Clone fails |
-| `audio/shell_up.ogg` | Hidey Shell |
-| `audio/slide.ogg` | Rocket Hop and Chase Hop |
-| `audio/hammer_throw.ogg` | The hammer flying to its target (a hit and a short "whiff" version) |
-| `audio/sleep_zzz.ogg` | Turn ends |
-| `audio/ui_tap.ogg` | Any button press |
-| `audio/win.ogg` (about 2 s) | Victory fanfare |
-| `audio/draw.ogg` | Draw |
-| `audio/music_loop.ogg` (optional) | Background loop |
+- **Sound effects:** 21 named cues (`uiTap`, `stickerAdd`, `bonkHit`, `peekMiss`, `win`, `lose`, `themeSwitch`, ...). Each one is a small data recipe per theme in `src/audio/catalog.ts` (`CUE_NAMES` lists them all).
+- **Music:** one quiet loop per theme in `src/audio/melody.ts`. It is on by default (it starts with the first tap); the player can turn it off with the Music switch in the sound menu.
+- **Tuning:** the owner tunes by ear. Change the numbers in `catalog.ts` / `melody.ts`. The tests (`catalog.test.ts`, `melody.test.ts`) keep the rules: pitch 80 Hz to 6 kHz, the loudest cue at most 6 dB above the quietest, durations under 1.5 s (2 s for `win`, `lose`, `themeSwitch`), and music at least 12 dB under the cues.
+
+### If a recorded sound is wanted later (optional)
+
+Recorded files are only added when the owner asks (themed-audio open question 4). A recorded file replaces one cue by name, and every call site stays the same:
+
+1. Supply the file as `.ogg` (with an `.mp3` copy for older Safari): mono, 44.1 or 48 kHz, peak-normalized to about -6 dBFS with a soft start (no click). Keep it under 1.5 s, or 2 s for `win`, `lose` and `themeSwitch`. Supply one per theme if it should differ, for example `audio/bonkHit.spooky.ogg` and `audio/bonkHit.bath.ogg`.
+2. Add a `sample` kind of catalog entry (a URL plus a level) next to the synthesized recipe, and make the engine decode it once (`decodeAudioData`) and play it through the same sfx bus, limiter and rate limit. This is a new task in the themed-audio spec; it is not built yet.
+3. Set its level so the 6 dB loudness rule still passes, then listen in both themes.
 
 ## 9. Typography - P3
 

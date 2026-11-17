@@ -1,5 +1,6 @@
 import { ArrowUUpLeft } from '@phosphor-icons/react';
 import { useEffect } from 'react';
+import { getAudio } from '../audio';
 import { useEditorStore } from '../store/editorStore';
 import { UNDO_WINDOW_MS } from '../store/undoModel';
 import type { UndoEntry } from '../store/undoModel';
@@ -47,6 +48,7 @@ export function UndoToast() {
           applyUndo(undo);
           clearUndo();
           clearSelection();
+          getAudio().play('undo'); // after the edit, which cancels pending sounds
         }}
       >
         <ArrowUUpLeft size={24} weight="bold" aria-hidden="true" />

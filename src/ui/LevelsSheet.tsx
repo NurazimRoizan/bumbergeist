@@ -2,6 +2,7 @@ import { Check, X } from '@phosphor-icons/react';
 import { useEffect, useRef } from 'react';
 import { getPresetBelt, OPPONENT_PRESETS } from '../core';
 import { selectOpponentId } from '../store/selectors';
+import { getAudio } from '../audio';
 import { useGameStore } from '../store/useGameStore';
 import type { OpponentId } from '../store/useGameStore';
 import { levelDescription, levelName } from './levelCopy';
@@ -29,6 +30,7 @@ export function LevelsSheet({ open, onClose }: LevelsSheetProps) {
 
   const choose = (id: OpponentId): void => {
     selectOpponent(id);
+    getAudio().play('playStart'); // level start; after the change, which cancels pending sounds
     onClose();
   };
 

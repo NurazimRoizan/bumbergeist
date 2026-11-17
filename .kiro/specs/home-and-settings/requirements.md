@@ -85,7 +85,7 @@ Constraints from the project rules apply: strict TypeScript, no `any`; `src/core
 1. THE settings button (a gear icon, accessible name "Settings") SHALL open a native `<dialog>` opened with `showModal()`: a bottom sheet on portrait phones and a centered card elsewhere, with the browser's focus trap, Escape to close and a close button of at least 48 x 48 px.
 2. THE sheet SHALL contain these sections, each with a heading: **Look** (theme), **Sound** (effects on or off, volume in three steps, music on or off), **Motion** (a short note), **About**, **Saved data**.
 3. **Look** SHALL show the two themes as two large buttons (dark: "Spooky", light: "Bath time", with their icons), in one `radiogroup`, and SHALL change the theme at once through the existing theme store (including the scene transition).
-4. **Sound** SHALL read and write the sound settings of themed-audio (mute, three volume steps, the ambience switch that is off by default, D17). Until that spec has landed, THE section SHALL be absent (not disabled), and adding it later SHALL NOT need a change to the sheet's structure.
+4. **Sound** SHALL read and write the sound settings of themed-audio (mute, three volume steps, the ambience switch that is on by default, D35). Until that spec has landed, THE section SHALL be absent (not disabled), and adding it later SHALL NOT need a change to the sheet's structure.
 5. **Motion** SHALL say that the game follows the device's "reduce motion" setting, and SHALL NOT offer its own switch unless the owner asks (open question 6).
 6. EVERY control SHALL apply immediately (no Save button), be operable by touch, mouse and keyboard, and show its state to screen readers (`role="radio"`, `aria-pressed` or native inputs).
 7. THE sheet SHALL work on the home screen and on the game screen, and opening it during a match SHALL pause the match, like leaving the screen does.
@@ -112,7 +112,7 @@ Constraints from the project rules apply: strict TypeScript, no `any`; `src/core
 1. NEW settings introduced by this spec (if any) SHALL live in one `settingsStore` with a single key `chompchomp.settings`, a version field and validation, reading and writing through `keyValueStorage` (never throws; a corrupt value falls back to defaults).
 2. THE theme and sound settings SHALL stay where they are (`chompchomp.theme`, `chompchomp.sound`); the settings sheet reads and writes those stores and does not copy them.
 3. THE last chosen level MAY be remembered (open question 4); if it is, it SHALL be validated against the level list on load.
-4. DEFAULTS SHALL be applied when nothing is saved: dark theme (D11), effects on and music off (D17).
+4. DEFAULTS SHALL be applied when nothing is saved: dark theme (D11), effects on and music on (D35, which replaced D17).
 5. THE storage logic SHALL be pure and tested with an injectable storage; no DOM library is added.
 
 ### Requirement 6: Header and game screen integration

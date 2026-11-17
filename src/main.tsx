@@ -4,9 +4,23 @@ import '@fontsource-variable/fredoka/wght.css'
 import './index.css'
 import App from './App.tsx'
 import { initTheme } from './ui/theme/applyTheme'
+import { getAudio } from './audio'
+import { persistSoundSettings } from './audio/soundStore'
+import { startAudioWiring } from './audio/wiring'
+import { useSceneThemeStore } from './scene/sceneThemeStore'
 
 // Apply the saved (or default dark) theme before React renders, so the first paint has the right colors.
 initTheme()
+
+// Sound: silent until the first tap or key press. It follows the scene theme (decision D28).
+persistSoundSettings()
+startAudioWiring({
+  engine: getAudio(),
+  sceneTheme: {
+    get: () => useSceneThemeStore.getState().sceneThemeId,
+    subscribe: (listener) => useSceneThemeStore.subscribe(listener),
+  },
+})
 
 // iOS Safari pinch-zooms the page through gesture events that CSS touch-action does not cover.
 document.addEventListener('gesturestart', (event) => event.preventDefault())

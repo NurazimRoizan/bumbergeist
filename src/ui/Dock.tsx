@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { getAudio } from '../audio';
 import { entriesOf, getSticker } from '../core';
 import type { BeltEntry, Direction, SpeciesId, StartFacing, StickerType } from '../core';
 import {
@@ -177,30 +178,33 @@ export function Dock() {
     const current = currentBelt();
     if (!canAddSticker(current.length)) {
       showNotice(MESSAGE_FULL);
+      getAudio().play('notAllowed');
       return;
     }
     // The new slot is selected and wobbles; a directional one opens its direction pad right away.
-    applyBelt(appendSticker(current, defaultEntry(type)), current.length, true);
+    // Sounds play after the edit: the edit restarts the match, which cancels pending sounds.
+    if (applyBelt(appendSticker(current, defaultEntry(type)), current.length, true)) getAudio().play('stickerAdd');
   };
 
   const changeDirection = (direction: Direction): void => {
     if (selectedIndex === null) return;
-    applyBelt(setDirectionAt(currentBelt(), selectedIndex, direction), selectedIndex, false);
+    if (applyBelt(setDirectionAt(currentBelt(), selectedIndex, direction), selectedIndex, false)) getAudio().play('uiTap');
   };
 
   const moveSelected = (delta: -1 | 1): void => {
     if (selectedIndex === null) return;
     const to = selectedIndex + delta;
-    applyBelt(moveSticker(currentBelt(), selectedIndex, to), to, false);
+    if (applyBelt(moveSticker(currentBelt(), selectedIndex, to), to, false)) getAudio().play('uiTap');
   };
 
   const removeSelected = (): void => {
     if (selectedIndex === null) return;
     if (!canRemoveSticker(types.length)) {
       showNotice(MESSAGE_MIN);
+      getAudio().play('notAllowed');
       return;
     }
-    applyBelt(removeAt(currentBelt(), selectedIndex), null, false);
+    if (applyBelt(removeAt(currentBelt(), selectedIndex), null, false)) getAudio().play('stickerRemove');
   };
 
   // Drops from the drag layer come back here, so a drag edits the belt exactly like a tap does.
@@ -211,16 +215,19 @@ export function Dock() {
         return { canAdd: canAddSticker(length), canRemove: canRemoveSticker(length), filled: length };
       },
       onMove: (from, to) => {
-        applyBelt(moveToIndex(currentBelt(), from, to), to, false);
+        if (applyBelt(moveToIndex(currentBelt(), from, to), to, false)) getAudio().play('stickerDrop');
       },
       onInsert: (at, type) => {
         setCaption(type);
-        applyBelt(insertAt(currentBelt(), at, defaultEntry(type)), at, true);
+        if (applyBelt(insertAt(currentBelt(), at, defaultEntry(type)), at, true)) getAudio().play('stickerDrop');
       },
       onTrash: (index) => {
-        applyBelt(removeAt(currentBelt(), index), null, false);
+        if (applyBelt(removeAt(currentBelt(), index), null, false)) getAudio().play('stickerRemove');
       },
-      onBlocked: (reason) => showNotice(reason === 'FULL' ? MESSAGE_FULL : MESSAGE_MIN),
+      onBlocked: (reason) => {
+        showNotice(reason === 'FULL' ? MESSAGE_FULL : MESSAGE_MIN);
+        getAudio().play('notAllowed');
+      },
     });
     return () => registerDropHandlers(null);
   });

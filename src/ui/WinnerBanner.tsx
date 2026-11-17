@@ -2,6 +2,7 @@ import { Alarm, BoxingGlove, Handshake } from '@phosphor-icons/react';
 import { nextLevelId } from '../store/beltModel';
 import { selectFinishReason, selectOpponentId, selectPlayback, selectWinner } from '../store/selectors';
 import { useThemeStore } from '../store/themeStore';
+import { getAudio } from '../audio';
 import { useGameStore } from '../store/useGameStore';
 import { WinnerArt } from './banner/WinnerArt';
 import { useSpeciesName } from './theme/useSpeciesName';
@@ -47,14 +48,24 @@ export function WinnerBanner() {
         </span>
       </div>
       <div className="winner-banner__actions">
-        <button type="button" className="nb-button winner-banner__button" onClick={reset}>
+        <button
+          type="button"
+          className="nb-button winner-banner__button"
+          onClick={() => {
+            reset();
+            getAudio().play('uiTap');
+          }}
+        >
           Play again
         </button>
         {next !== null && (
           <button
             type="button"
             className="nb-button nb-button--go winner-banner__button"
-            onClick={() => selectOpponent(next)}
+            onClick={() => {
+              selectOpponent(next);
+              getAudio().play('playStart'); // level start
+            }}
           >
             Next level
           </button>

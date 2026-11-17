@@ -126,16 +126,16 @@ Tests (pure): all melody notes belong to the declared pentatonic scale; at most 
 3. Pending timers: delayed cues are scheduled with `engine.play(cue, { delayMs })` which uses Web Audio `start(when)`, not `setTimeout`; a generation counter cancels cues scheduled before a reset by calling `engine.cancelPending()` (not `stopAll()`, which would also kill the ambience) when `published` becomes `null` or the match id changes.
 4. UI events: `editorStore` has no sticker add/remove events (it only holds selection, caption, notice and undo), so the calls are made **explicitly from the existing action handlers** in `Dock.tsx` (add, remove, drop, undo, play/pause/step, not-allowed notice) through `getAudio().play(...)`. Read `Dock.tsx` and the drag code to find the exact handler for each; if a handler does not exist where expected, ask the owner rather than inventing a new event system.
 5. Match end: subscribe to `playback === 'finished'` and play `win` or `lose` once per `matchId`.
-6. Theme: `themeStore.subscribe` -> `engine.setTheme(id)` then `play('themeSwitch')`.
+6. Theme (decision D28): subscribe to `sceneThemeId` in `src/scene/sceneThemeStore.ts`, not `themeStore.themeId`. When it changes: `engine.setTheme(id)` (recipes and ambience crossfade), then `play('themeSwitch')`. This lands with the visual swap (about 160 ms after the tap, or at once under reduced motion).
 7. Settings: `soundStore.subscribe` -> `engine.setMuted/setVolume/setAmbience`.
 
 The engine singleton lives in `src/audio/index.ts` (`getAudio()`), created lazily; tests inject a fake through `setAudioForTests`.
 
 ## 7. UI
 
-`SoundToggle`: native button, `aria-pressed={!muted}`, name "Sound", Phosphor `SpeakerHighIcon` / `SpeakerSlashIcon`, anime.js pulse on the icon ref. Long-press (500 ms, reusing `useLongPress`) or a small adjacent chevron opens a mini popover with 3 volume steps (radio group, arrow keys) and an Ambience switch; placement uses `placePopover`. Sits next to `ThemeToggle` with reserved space in the header.
+`SoundToggle` (decision D31 supersedes the long-press and chevron): a native button named "Sound" whose icon shows the state; a plain tap opens the menu (`SoundSettingsPanel`: Sound switch, 3 volume steps, Music switch). Original text, kept for history: native button, `aria-pressed={!muted}`, name "Sound", Phosphor `SpeakerHighIcon` / `SpeakerSlashIcon`, anime.js pulse on the icon ref. Long-press (500 ms, reusing `useLongPress`) or a small adjacent chevron opens a mini popover with 3 volume steps (radio group, arrow keys) and an Ambience switch; placement uses `placePopover`. Sits next to `ThemeToggle` with reserved space in the header.
 
-Settings storage key `chompchomp.sound`, JSON `{ muted, volume: 0|1|2, ambience }` (defaults: `muted: false`, `volume: 1`, `ambience: false`); invalid values fall back to defaults; the storage wrapper never throws (it reuses `createSafeStorage` from `src/store/keyValueStorage.ts`, created by theme-foundation task 1.5; do not write a second wrapper).
+Settings storage key `chompchomp.sound`, JSON `{ muted, volume: 0|1|2, ambience }` (defaults: `muted: false`, `volume: 1`, `ambience: true`, decision D35); invalid values fall back to defaults; the storage wrapper never throws (it reuses `createSafeStorage` from `src/store/keyValueStorage.ts`, created by theme-foundation task 1.5; do not write a second wrapper).
 
 ## 8. Testing plan
 
@@ -157,5 +157,5 @@ Node environment with `fakeAudio` (records created nodes, parameter automation c
 | Synthesized sounds feel cheap | Recipes are data and each cue name can be backed by a recorded file later (`catalog` entry kind `sample`), same call sites |
 | Safari quirks (`webkitAudioContext`, unlock) | Prefixed constructor fallback; unlock on the first `pointerdown` (capture); resume on every user gesture while suspended |
 | Overlapping cues produce harshness | Compressor, voice cap, rate limit, per-recipe gain ceilings, pitch variation tests |
-| Ambient annoys or tires the player | Very quiet, opt-in (default OFF, decision D17), separate toggle, ducks under important cues |
+| Ambient annoys or tires the player | Very quiet, its own Music switch (default ON since D35, replacing D17's opt-in), ducks under important cues |
 | New top-level folder breaks the structure rule | Decided (D7): `src/audio/` is added and `.kiro/steering/structure.md` already lists it |

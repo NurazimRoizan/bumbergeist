@@ -1,5 +1,6 @@
 import { ArrowCounterClockwise, Pause, PersonSimpleRun, PersonSimpleWalk, Play, Rabbit, SkipForward } from '@phosphor-icons/react';
 import type { ReactNode } from 'react';
+import { getAudio } from '../audio';
 import { selectPlayback, selectSpeed } from '../store/selectors';
 import { useGameStore } from '../store/useGameStore';
 import type { Speed } from '../store/useGameStore';
@@ -54,6 +55,24 @@ export function Controls() {
   const isPlaying = playback === 'playing';
   const isFinished = playback === 'finished';
 
+  const onPlayPause = (): void => {
+    const wasPlaying = useGameStore.getState().playback === 'playing';
+    togglePlay();
+    getAudio().play(wasPlaying ? 'pause' : 'playStart');
+  };
+  const onSpeed = (): void => {
+    cycleSpeed();
+    getAudio().play('uiTap');
+  };
+  const onReset = (): void => {
+    reset(); // cancels pending sounds, so the tap comes after
+    getAudio().play('uiTap');
+  };
+  const onStep = (): void => {
+    step(); // the step's own effect sound comes through the wiring
+    getAudio().play('uiTap');
+  };
+
   return (
     <div className="controls" role="group" aria-label="Playback controls" data-keep-clear="">
       <ControlButton
@@ -61,28 +80,28 @@ export function Controls() {
         icon={isPlaying ? <Pause size={36} weight="bold" /> : <Play size={36} weight="bold" />}
         label={isPlaying ? 'Pause' : 'Play'}
         ariaLabel={isPlaying ? 'Pause' : 'Play'}
-        onClick={togglePlay}
+        onClick={onPlayPause}
         disabled={isFinished}
       />
       <ControlButton
         icon={<SkipForward size={30} weight="bold" />}
         label="Step"
         ariaLabel="Step one action"
-        onClick={step}
+        onClick={onStep}
         disabled={isPlaying || isFinished}
       />
       <ControlButton
         icon={SPEED_ICON[speed]}
         label={`${speed}×`}
         ariaLabel={`Change speed, currently ${speed} times`}
-        onClick={cycleSpeed}
+        onClick={onSpeed}
       />
       <ControlButton
         className="nb-button--quiet"
         icon={<ArrowCounterClockwise size={26} weight="bold" />}
         label="Reset"
         ariaLabel="Reset"
-        onClick={reset}
+        onClick={onReset}
       />
     </div>
   );
