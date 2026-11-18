@@ -2068,7 +2068,7 @@ html[data-theme='bath-light'] .level-button {
     --slot: clamp(48px, 15vw, 64px);
     grid-template-columns: repeat(6, var(--slot)); /* always one row (the narrow-container rule above would make two) */
     gap: 4px; /* six slots and five gaps leave about 8 px at each side at 360 px: room for the ring and the delete badge */
-    padding: 14px 0 2px;
+    padding: 14px 0 12px; /* room above for the marker and the lifted slot, and as much below before the control bar */
   }
   .critter-size {
     display: none;
@@ -2089,7 +2089,7 @@ html[data-theme='bath-light'] .level-button {
   .controls {
     flex-wrap: nowrap;
     gap: 8px;
-    padding: 4px 12px 6px;
+    padding: 12px 12px 14px; /* the same 12 px at the sides, above and below the buttons */
     border-top: var(--border);
   }
   .controls .nb-button {
