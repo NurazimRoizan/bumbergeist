@@ -21,6 +21,11 @@ src/ui/home/Mascot.tsx          wraps winnerFigures with a calm entrance
 src/ui/settings/SettingsSheet.tsx   the dialog and its sections
 src/ui/settings/sections/*.tsx  Look, Sound, Motion, About, SavedData
 src/ui/settings/credits.ts      data: name, licence, link kind; + test against package.json
+src/store/lightLevel.ts         pure: 'dim' | 'normal' | 'bright', LIGHT_LEVEL_SCALE, parse  (+ test)
+src/ui/loading/loadingModel.ts  pure: when the loading screen shows, how long it stays, when it fails  (+ test)
+src/ui/loading/LoadingScreen.tsx  the picture, the words, the failure message
+src/ui/loading/Splash.ts        colors and markup shared with index.html (+ test that index.html matches the palettes)
+index.html                      the splash (HTML and CSS only, plus a few lines to pick the theme colors)
 ```
 
 `App` becomes `AppShell`. `AppLayout` (the game screen) is unchanged except for the header buttons.
@@ -81,7 +86,7 @@ A native `<dialog>` like `LevelsSheet`, opened with `showModal()`. One component
 
 | Section | Content | Source of truth |
 | --- | --- | --- |
-| Look | Two big radio buttons (Spooky, Bath time) with the theme icons | `themeStore` (`setTheme`) |
+| Look | Two big radio buttons (Spooky, Bath time) with the theme icons; under them the Light control: Dim, Normal, Bright with a live preview (section 13) | `themeStore` (`setTheme`); `settingsStore` (`lightLevel`) |
 | Sound | effects on/off, volume low/medium/high, music on/off | themed-audio's sound store; **not rendered until it exists** |
 | Motion | one line: "Calm animations follow your device's reduce-motion setting" | none |
 | About | name, version (`package.json`, read at build time via Vite's `define` or a JSON import), Credits list | `credits.ts` |
@@ -93,7 +98,7 @@ The sheet is a bottom sheet in portrait up to 640 px wide, a centered card other
 
 ## 7. Settings storage
 
-`settingsStore` is created now only if there are settings of our own to keep. With the recommendations in the requirements it holds one value, `lastLevel` (open question 4); if the owner declines, the store is not created and requirement 5 reduces to "no new saved setting". Shape: `{ version: 1, lastLevel: OpponentId | null }` under `chompchomp.settings`, validated with a pure `parseSettings(raw)` that falls back to defaults on anything unexpected.
+`settingsStore` holds the settings of our own. It always has `lightLevel` (requirement 9) and, with the recommendation in the requirements, `lastLevel` (open question 4). Shape: `{ version: 1, lightLevel: 'dim' | 'normal' | 'bright', lastLevel: OpponentId | null }` under `chompchomp.settings`, validated with a pure `parseSettings(raw)` that falls back to defaults field by field on anything unexpected (a bad `lightLevel` does not throw away a good `lastLevel`).
 
 ## 8. Header changes
 
@@ -106,7 +111,8 @@ The sheet is a bottom sheet in portrait up to 640 px wide, a centered card other
 ## 10. Testing
 
 - Pure (Vitest, node): `screenStore` transitions; `historySync` with a fake history; `parseSettings`; `resetSavedData` (only `chompchomp.` keys, never throws on a blocked storage); the credits check; the hold-to-confirm timing with fake timers.
-- Scripted visual check (puppeteer, mobile emulation for the phone sizes): home and settings at 360 x 640, 375 x 667, 390 x 844, 768 x 1024 and 1366 x 768, both themes; a click-through (Play, Home, Play, Back; settings open and close; theme change in the sheet while the scene stays correct).
+- Pure additions: `loadingModel` (states and times with a fake clock), `lightLevel` (table bounds, parse), the scaled lights of `stageController` (a fake set of light objects), the splash colors against the palettes.
+- Scripted visual check (puppeteer, mobile emulation for the phone sizes): home and settings at 360 x 640, 375 x 667, 390 x 844, 768 x 1024 and 1366 x 768, both themes; a click-through (Play, Home, Play, Back; settings open and close; theme change in the sheet while the scene stays correct); the loading screens; the board at Dim, Normal and Bright.
 - Manual: audio unlock on the first home tap (when themed-audio exists); the real OnePlus 15.
 
 ## 11. Risks
@@ -117,3 +123,37 @@ The sheet is a bottom sheet in portrait up to 640 px wide, a centered card other
 | Back button handling traps the player | only one pushed entry, handled in one small module with a fake-history test; Back from the home screen is left alone |
 | The credits list goes stale | the test against `package.json` |
 | The header buttons crowd the phone header | they move the theme and sound toggles out on phones (requirement 6.2), so the row budget stays the same |
+| The loading screen flashes on a fast load or flickers | the 300 ms and 600 ms rules in `loadingModel`, tested with a fake clock |
+| The splash and the real first screen look different (a visible jump) | the same mascot art, name and colors; the test against the palettes; the fade-out of 250 ms |
+| Bright washes out the board or Dim hides the critters | one bounded table, screenshots of all three steps in both themes, and the owner approves Dim and Bright before the control is wired |
+| The light level drifts from the theme tween | the factor is part of `fillTarget`, so every begin, apply and snap uses it; a test covers an interrupted tween |
+
+## 12. Loading UI
+
+Three layers, each hands over to the next without a jump:
+
+1. **Splash (before JavaScript).** `index.html` holds a small block inside `#root`: the mascot as inline SVG, the name, three dots and "Getting ready...", with its CSS in a `<style>` in the head. A short inline script (about ten lines, in the head) reads `chompchomp.theme` through a try/catch (storage may be blocked), falls back to dark, and sets `data-theme` and the two or three colors the splash needs. React replaces the contents of `#root` when it renders, so the splash disappears the moment the real tree paints; to avoid a blank gap the loading screen (layer 2) renders the same picture on its first React render. The splash colors are copied from the palettes into `Splash.ts` and `index.html`; `Splash.test.ts` reads `index.html` and compares them with `THEMES[...].palette`.
+2. **Loading screen (React, app start).** `LoadingScreen` renders the same picture over the app until `useLoadingModel` says the app is ready: `document.fonts.ready` (or a 3 s limit) and the home screen mounted. It then fades out over 250 ms (opacity only, anime.js on a ref; none under reduced motion) and unmounts.
+3. **Board loading (first game entry).** The shell mounts the game screen on the first `goGame()` (design section 3). The canvas calls a ready callback after its first frame (`onCreated`, then one `requestAnimationFrame` after the theme textures and labels are built). Until then `LoadingScreen` with "Getting the board ready..." covers the game screen. The callback is a plain function that sets a flag in a small store (`loadingStore`); nothing is set from `useFrame`.
+
+`loadingModel` is a pure state machine: `waiting` (under 300 ms: show nothing), `shown` (stays at least 600 ms), `ready`, `failed` (after about 20 s, or after `fail()`). It takes the current time as an argument, so a fake clock tests every path (fast load never shows; a load that finishes at 350 ms still shows for 600 ms; a failure shows the message at once).
+
+**Failure.** A small error boundary around the game screen and a check for WebGL (`canvas.getContext('webgl2' | 'webgl')`) before the canvas mounts call `fail()`. The message is two short sentences and a Try again button (`location.reload()`); the technical error goes to `console.error` only.
+
+**Measuring (requirement 8.10).** A puppeteer script uses a CPU slowdown of 4x and a slow 4G profile and records: time to the splash (first contentful paint), time to the home screen, time to the first board frame, and the script size. The numbers go into the task note. If the home screen takes more than about 3 s on that profile, the game screen (`AppLayout` and the scene) becomes a separate chunk with `React.lazy`, and the Suspense fallback is the loading screen; the home screen then paints from the small first chunk.
+
+## 13. Ambient light level
+
+**Pure part.** `lightLevel.ts` exports `type LightLevel = 'dim' | 'normal' | 'bright'`, `LIGHT_LEVELS` (the three in order), `LIGHT_LEVEL_SCALE: Readonly<Record<LightLevel, number>>` (first proposal 0.7, 1, 1.35) and `parseLightLevel(raw: unknown): LightLevel` (anything else is `'normal'`). A test checks the bounds in requirement 9.5.
+
+**Reaching the lights.** `stageController` already owns the ambient and hemisphere objects and writes them by ref. It gets one more input, the current scale:
+
+- `setLightScale(scale, { animate })` stores the scale and, when `animate`, runs the same 350 ms tween the theme change uses (`begin` from the current values to the new target, then `apply`); otherwise it calls `snap`.
+- `fillTarget` multiplies `out.ambient` and `out.hemisphere` by the scale. `snapTo` and `begin` use `fillTarget`, so a theme change that starts while a light tween runs, or the other way round, always ends at `theme value x scale`.
+- Normal is 1, so with no saved setting the numbers are exactly today's (the screenshots at Normal must match HEAD).
+
+**Wiring.** `ThemedStage` does not read the setting in render. A small effect in the shell subscribes to `settingsStore` (`lightLevel`) and calls `getStageController()?.setLightScale(LIGHT_LEVEL_SCALE[level], { animate: !reducedMotion })`. The saved level is applied when the controller registers (first board frame), so the board never shows Normal for a moment before changing.
+
+**Control.** In the Look section, under the two theme buttons: a heading "Light", then three radio buttons (a sun with rays small, a sun, a sun with long rays; the words Dim, Normal, Bright) and, beside them, a preview swatch: the home mascot (or a lit tile) with CSS `filter: brightness(scale)`, so the effect is visible even when the sheet covers the board. The preview is decoration (`aria-hidden`).
+
+**What does not change.** Key and rim lights, fog, tile and prop materials, the CSS backdrop and every palette color stay as they are, so the contrast tests and the owner-approved look at Normal are untouched. If the owner prefers that Dim and Bright also move the key light or the CSS sky (open question 11), the factor goes into `fillTarget` for the key light too, or into a CSS variable on the backdrop; the table stays one place.
