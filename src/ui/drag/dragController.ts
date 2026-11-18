@@ -44,6 +44,8 @@ interface Session {
 }
 
 const RETURN_MS = 160;
+/** Height of the phone layout's trash band above the belt strip. */
+const TRASH_BAND_PX = 48;
 /** Clicks right after a drag ends are the drag's own mouse-up, not a tap. */
 const CLICK_GUARD_MS = 120;
 
@@ -125,9 +127,19 @@ const startDrag = (s: Session): void => {
   const slotRects = Array.from(document.querySelectorAll<HTMLElement>('.belt__item')).map((el) =>
     toRect(el.getBoundingClientRect()),
   );
-  // The message area above the belt doubles as the trash zone while a slot is being dragged.
+  // The message area above the belt doubles as the trash zone while a slot is being dragged. On the phone layout that area is a thin
+  // strip (the picker panel may sit there), so the trash zone is a band just above the belt strip instead ([data-trash-above]).
   const nudge = document.querySelector<HTMLElement>('.nudge');
-  const trash = s.source.kind === 'SLOT' && nudge !== null ? toRect(nudge.getBoundingClientRect()) : null;
+  const above = document.querySelector<HTMLElement>('[data-trash-above]');
+  let trash: Rect | null = null;
+  if (s.source.kind === 'SLOT') {
+    if (above !== null) {
+      const r = above.getBoundingClientRect();
+      trash = { left: r.left + 8, top: r.top - TRASH_BAND_PX - 8, width: r.width - 16, height: TRASH_BAND_PX };
+    } else if (nudge !== null) {
+      trash = toRect(nudge.getBoundingClientRect());
+    }
+  }
   s.geometry = { slotRects, filled: info.filled, trash };
   s.started = true;
   document.body.classList.add('is-dragging');

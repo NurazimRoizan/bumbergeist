@@ -1,3 +1,4 @@
+import { Plus, X } from '@phosphor-icons/react';
 import { useMemo } from 'react';
 import type { CSSProperties, Ref } from 'react';
 import type { SpeciesId } from '../core';
@@ -46,6 +47,14 @@ interface BeltProps {
   showSize: boolean;
   /** The list element, for anchoring the popover. */
   listRef?: Ref<HTMLOListElement>;
+  /** Phone layout only: shows a remove badge on the selected slot (decision D38). Omitted elsewhere. */
+  onRemoveSelected?: () => void;
+  /** False when the belt is at its minimum, so the badge looks unavailable (it still explains why). */
+  canRemove?: boolean;
+  /** Phone layout only: empty slots become buttons showing a plus that open the sticker picker (decision D41). */
+  onOpenPicker?: (viaKeyboard: boolean) => void;
+  /** The first empty slot pulses to say where to start (until the picker has been opened once). */
+  pulseEmpty?: boolean;
 }
 
 /** A species' Sticker Belt: 6 slots in run order. Tapping a filled slot selects it. */
@@ -58,6 +67,10 @@ export function Belt({
   onPreviewSlot,
   showSize,
   listRef,
+  onRemoveSelected,
+  canRemove = true,
+  onOpenPicker,
+  pulseEmpty = false,
 }: BeltProps) {
   const selectors = SELECTORS[species];
   const beltKey = useGameStore(selectors.key);
@@ -69,6 +82,8 @@ export function Belt({
   // While dragging, the stickers slide to show the belt as it would be if dropped now.
   const preview = useDragPreview();
   const dragRects = useDragStore((s) => s.slotRects);
+
+  const firstEmpty = slots.findIndex((slot) => slot.type === null);
 
   /** Class and slide offset for the slot at i while a drag is previewing. */
   const itemProps = (i: number): { className: string; style?: CSSProperties } => {
@@ -88,16 +103,27 @@ export function Belt({
   };
 
   return (
-    <div className="belt-row">
+    <div className="belt-row" data-trash-above={onOpenPicker === undefined ? undefined : ''}>
       <ol className={`belt${preview === null ? '' : ' belt--previewing'}`} aria-label="Sticker belt" ref={listRef}>
         {slots.map((slot, i) =>
           slot.type === null ? (
             <li key={slot.position} {...itemProps(i)}>
-              <span className="nb-button slot slot--empty" role="img" aria-label={`Slot ${slot.position}: empty`}>
-                <span className="slot__number" aria-hidden="true">
-                  {slot.position}
+              {onOpenPicker === undefined ? (
+                <span className="nb-button slot slot--empty" role="img" aria-label={`Slot ${slot.position}: empty`}>
+                  <span className="slot__number" aria-hidden="true">
+                    {slot.position}
+                  </span>
                 </span>
-              </span>
+              ) : (
+                <button
+                  type="button"
+                  className={`nb-button slot slot--empty slot--empty-button${pulseEmpty && i === firstEmpty ? ' slot--empty-pulse' : ''}`}
+                  aria-label={`Slot ${slot.position}: empty. Tap to add a sticker.`}
+                  onClick={(event) => onOpenPicker(event.detail === 0)}
+                >
+                  <Plus size={22} weight="bold" aria-hidden="true" />
+                </button>
+              )}
             </li>
           ) : (
             <li key={slot.position} {...itemProps(i)}>
@@ -114,6 +140,19 @@ export function Belt({
                 onSelect={onSelect}
                 onPreview={onPreviewSlot}
               />
+              {onRemoveSelected !== undefined && i === selectedIndex && (
+                <button
+                  type="button"
+                  className={`slot-remove${canRemove ? '' : ' slot-remove--disabled'}`}
+                  aria-label={`Remove slot ${slot.position}`}
+                  aria-disabled={!canRemove}
+                  onClick={onRemoveSelected}
+                >
+                  <span className="slot-remove__dot" aria-hidden="true">
+                    <X size={14} weight="bold" />
+                  </span>
+                </button>
+              )}
             </li>
           ),
         )}

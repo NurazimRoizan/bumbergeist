@@ -86,7 +86,7 @@ html[data-theme='spooky-dark'] {
 .territory__side,
 .level-button__name,
 .level-card__name,
-.levels-sheet__title,
+.bottom-sheet__title,
 .slot-popover__title,
 .sandbox__label,
 .sandbox__tab-name,
@@ -362,6 +362,10 @@ button,
   color: var(--on-bright);
   box-shadow: var(--shadow-pressed);
   font-weight: 800;
+}
+
+.nudge__short {
+  display: none; /* the phone layout shows this one-line text instead of the full one (decision D39) */
 }
 
 .nudge__caption {
@@ -1044,6 +1048,14 @@ body.is-dragging .nb-button {
   background-size: 7px 7px;
   opacity: 0.7;
 }
+/* Phone-layout-only pieces (mobile-ui). They are only rendered on the phone layout (see usePhoneLayout);
+   this keeps them out of the way if one is ever on screen elsewhere. */
+.slot-remove,
+.slot-editor,
+.slot-moves {
+  display: none;
+}
+
 /* ---------- Undo toast ---------- */
 .undo-toast {
   position: absolute;
@@ -1434,8 +1446,8 @@ body.is-dragging .nb-button {
   animation: lock-pulse 900ms ease-in-out infinite;
 }
 
-/* ---------- Levels sheet ---------- */
-.levels-sheet {
+/* ---------- Sheets: every BottomSheet, including the levels sheet (decision D40) ---------- */
+.bottom-sheet {
   width: min(720px, calc(100% - 24px));
   max-height: calc(100dvh - 24px);
   padding: 16px;
@@ -1448,17 +1460,17 @@ body.is-dragging .nb-button {
   overscroll-behavior: contain;
 }
 
-.levels-sheet::backdrop {
+.bottom-sheet::backdrop {
   background: color-mix(in srgb, black 50%, transparent);
 }
 
-.levels-sheet[open] {
+.bottom-sheet[open] {
   animation: sheet-in var(--t-med) ease-out 1;
 }
 
 /* A bottom sheet on tall screens, where thumbs reach. */
 @media (max-aspect-ratio: 1/1) {
-  .levels-sheet {
+  .bottom-sheet {
     width: 100%;
     max-width: none;
     margin: auto 0 0;
@@ -1468,7 +1480,7 @@ body.is-dragging .nb-button {
   }
 }
 
-.levels-sheet__header {
+.bottom-sheet__header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1476,7 +1488,7 @@ body.is-dragging .nb-button {
   margin-bottom: 12px;
 }
 
-.levels-sheet__title {
+.bottom-sheet__title {
   margin: 0;
   font-size: var(--fs-lg);
   font-weight: 900;
@@ -1706,6 +1718,16 @@ body.is-dragging .nb-button {
   }
 }
 
+@keyframes empty-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.07);
+  }
+}
+
 @keyframes sheet-in {
   from {
     transform: translateY(24px);
@@ -1880,7 +1902,8 @@ html[data-theme='bath-light'] .level-button {
   .undo-toast,
   .slot--searching,
   .lock-chip__icon,
-  .levels-sheet[open],
+  .bottom-sheet[open],
+  .slot--empty-pulse,
   .nb-button--go-ready {
     animation: none;
   }
@@ -1914,3 +1937,415 @@ html[data-theme='bath-light'] .level-button {
 
 
 
+
+/* ---------- Phone layout (mobile-ui) ----------
+   Portrait and at most 640 px wide; the same test as `isPhoneLayout` in src/ui/phone/phoneLayout.ts
+   (a test keeps the two equal). Five bands in one column: header, arena, belt strip, tray (the sticker
+   cards) and control bar. The belt strip, tray and control bar are the dock's children, so the dock is
+   simply a column with no inner scroll. Wider screens and landscape are not touched by anything below. */
+@media (max-aspect-ratio: 1/1) and (max-width: 640px) {
+  /* Browser zoom (D42): no double-tap zoom and no page pinch-zoom on the game; scrolling inside a sheet still works. The viewport
+     meta tag has no user-scalable=no, so the browser's text size and accessibility zoom settings are left alone. */
+  html,
+  body,
+  #root,
+  .app-layout,
+  .bottom-sheet {
+    touch-action: pan-x pan-y;
+  }
+  .app-layout {
+    --touch: 48px; /* phones are touch screens: no 56/48 split by pointer type */
+    /* The arena takes what the bands leave; the other bands never shrink. */
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+
+  /* Header: two rows. Row 1: level, round, menu. Row 2: territory bar. One menu holds sound and theme (D16, D36). */
+  .header {
+    position: relative;
+    z-index: 6;
+    gap: 4px 10px;
+    padding: 4px 12px;
+    min-height: min-content;
+  }
+  .header > .territory {
+    order: 2;
+    flex: 1 1 100%;
+    height: 32px;
+    min-width: 0;
+  }
+  .header__toggles {
+    display: none;
+  }
+  .header-menu {
+    display: block;
+  }
+  .header .level-button {
+    padding: 2px 10px;
+  }
+  .round {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .round__word {
+    display: none; /* "0 / 60" is clear on its own; the accessible name keeps the full text (D27) */
+  }
+
+  /* The lock chip sits in the arena's top-left corner, just under the header (D27, D37). */
+  .header > .lock-chip {
+    position: absolute;
+    left: 10px;
+    top: calc(100% + 6px);
+    height: 32px;
+    min-height: 32px;
+    padding: 0 12px 0 8px;
+    font-size: var(--fs-sm);
+    box-shadow: var(--shadow-pressed);
+  }
+
+  /* The dock: belt strip, tray and control bar stacked, no inner scroll. */
+  .dock {
+    position: relative;
+    max-height: none;
+    padding: 0;
+    gap: 0;
+    border-top: var(--border);
+  }
+  .dock__scroll {
+    flex: 0 0 auto;
+    padding: 0;
+    overflow: visible;
+  }
+  .sticker-dock {
+    position: relative;
+    gap: 0;
+  }
+
+  /* Over the bottom of the arena, just above the belt strip (decision D41): a one-line notice, and the picker panel. They take no layout space. */
+  .overlay-stack {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 100%;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    pointer-events: none;
+  }
+  .nudge {
+    min-height: 0;
+    padding: 0 12px 4px;
+    font-size: var(--fs-sm);
+    pointer-events: none;
+  }
+  .nudge__line {
+    min-height: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .nudge__caption {
+    min-height: 0;
+    padding: 2px 10px;
+  }
+  .nudge__caption:empty {
+    display: none;
+  }
+  .nudge__full {
+    display: none;
+  }
+  .nudge__short {
+    display: inline;
+  }
+
+  /* Belt strip. */
+  .belt-row {
+    flex-direction: row;
+    justify-content: center;
+    padding: 2px 12px;
+  }
+  .belt {
+    --slot: clamp(48px, 15vw, 64px);
+    grid-template-columns: repeat(6, var(--slot)); /* always one row (the narrow-container rule above would make two) */
+    gap: 4px; /* six slots and five gaps leave about 8 px at each side at 360 px: room for the ring and the delete badge */
+    padding: 14px 0 2px;
+  }
+  .critter-size {
+    display: none;
+  }
+
+  /* The sticker cards, 4 x 2, inside the picker panel. */
+  .toybox {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    padding: 0 12px 10px;
+  }
+  .sticker-card {
+    min-height: clamp(72px, 20vw, 88px);
+    padding: 4px 2px;
+  }
+
+  /* Control bar: Play, Step, Speed, Reset in one row. */
+  .controls {
+    flex-wrap: nowrap;
+    gap: 8px;
+    padding: 4px 12px 6px;
+    border-top: var(--border);
+  }
+  .controls .nb-button {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 56px;
+    padding: 4px 6px;
+  }
+  .controls .nb-button--go {
+    flex: 2 1 0;
+    padding: 2px 6px;
+  }
+  .controls .nb-button--quiet {
+    margin-inline-start: 0;
+  }
+  .controls .nb-button__icon svg {
+    width: 28px;
+    height: 28px;
+  }
+
+  /* Type scale: the 14 px labels are the floor and stay; the 16 px header text, emoji and icons come down a little. */
+  .level-button__name,
+  .round,
+  .territory__side {
+    font-size: 0.9375rem;
+  }
+  .sticker-card__icon {
+    font-size: 1.6rem;
+  }
+  .nb-button__icon {
+    font-size: 1.5rem;
+  }
+  /* The picker panel (decision D41): the sticker cards, or the direction cross, over the bottom of the arena. Not a modal. */
+  .picker-panel {
+    --card: clamp(72px, 20vw, 88px);
+    pointer-events: auto;
+    border-top: var(--border);
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    background: var(--color-canvas);
+    box-shadow: 0 -6px 18px color-mix(in srgb, black 30%, transparent);
+  }
+  .picker-panel__head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 6px 0 14px;
+  }
+  .picker-panel__text {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    font-size: var(--fs-sm);
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .picker-panel__size {
+    flex: 0 0 auto;
+    padding: 2px 10px;
+    border: var(--border);
+    border-radius: 999px;
+    background: var(--color-surface2);
+    font-family: var(--font-display);
+    font-size: var(--fs-sm);
+    font-weight: 800;
+    white-space: nowrap;
+  }
+  /* The Close button looks like a 32 px dot but keeps a 48 x 48 tap area (the button itself is invisible). */
+  .picker-panel__close {
+    flex: 0 0 48px;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    margin: -2px -2px -2px 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--color-ink);
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .picker-panel__close-dot {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: var(--border);
+    border-radius: 50%;
+    background: var(--color-surface);
+    box-shadow: var(--shadow-pressed);
+  }
+  .picker-panel__close:active .picker-panel__close-dot {
+    transform: translateY(1px);
+    box-shadow: none;
+  }
+  .picker-panel__close:focus-visible {
+    outline: none;
+  }
+  .picker-panel__close:focus-visible .picker-panel__close-dot {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  .picker-panel .sticker-card {
+    min-height: var(--card);
+  }
+  /* The direction cross, centered in the panel. */
+  .slot-editor {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 12px 10px;
+  }
+  .slot-editor .dpad {
+    gap: 4px;
+    grid-template-columns: repeat(3, 48px);
+    grid-template-rows: repeat(3, 48px);
+  }
+
+  /* Empty slots are buttons with a plus; the first one pulses until the picker has been opened once. */
+  .nb-button.slot--empty.slot--empty-button {
+    pointer-events: auto;
+    cursor: pointer;
+    opacity: 0.85;
+  }
+  .nb-button.slot--empty.slot--empty-pulse {
+    border-style: solid;
+    opacity: 1;
+    animation: empty-pulse 1.4s ease-in-out infinite;
+  }
+  /* Remove badge on the selected slot: a 22 px dot poking out of the top-right corner by 4 px, in a 36 px tap area that
+     stays on the slot's own corner and its gap (it never reaches the neighbours, and it stays clear of the slot's middle
+     so a second tap on the slot does not delete it). */
+  .belt__item {
+    position: relative;
+  }
+  .slot__check {
+    display: none; /* the badge below replaces the tick */
+  }
+  .slot-remove {
+    position: absolute;
+    top: -14px;
+    right: -2px;
+    z-index: 3;
+    display: block;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .slot-remove__dot {
+    position: absolute;
+    left: 16px;
+    top: 10px;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border: var(--border);
+    border-radius: 50%;
+    background: var(--color-danger);
+    color: var(--color-canvas); /* 3.7:1 on the red in Bath Time, 6.8:1 on the pink in Spooky (an icon needs 3:1) */
+    box-shadow: var(--shadow-pressed);
+  }
+  .slot-remove:focus-visible {
+    outline: none;
+  }
+  .slot-remove:focus-visible .slot-remove__dot {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  .slot-remove--disabled .slot-remove__dot {
+    opacity: 0.55;
+    border-style: dashed;
+  }
+  .belt--previewing .slot-remove {
+    display: none;
+  }
+
+  /* Undo toast: in the arena's top-left corner, under the lock chip and above the board's back row, away from the belt and from Play. */
+  .undo-toast {
+    top: 44px;
+    max-width: calc(100% - 24px);
+    padding: 4px 4px 4px 14px;
+  }
+  /* Move left / right: invisible for sighted players, who drag; reachable by screen readers; shown while focused by keyboard. */
+  .slot-moves {
+    display: flex;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .slot-moves:focus-within {
+    right: 12px;
+    top: 4px;
+    z-index: 8;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    gap: 8px;
+    padding: 6px;
+    border: var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-lifted);
+  }
+  /* Sandbox (D40, D41): the tab bar sits above the belt strip; the settings are a sheet from the bottom. */
+  .sticker-dock > .sandbox--phone {
+    order: 1;
+  }
+  .sticker-dock > .belt-row {
+    order: 2;
+  }
+  .sandbox--phone {
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border: 0;
+    border-top: var(--border);
+    border-radius: 0;
+    background: var(--color-canvas);
+  }
+  .sandbox--phone .sandbox__tabs {
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 6px;
+  }
+  .sandbox--phone .sandbox__tab {
+    min-width: 0;
+    min-height: 48px;
+    flex-direction: row;
+    gap: 6px;
+    padding: 2px 6px;
+  }
+  .sandbox--phone .sandbox__tab-name {
+    font-size: var(--fs-sm);
+  }
+  .nb-button.sandbox__gear {
+    flex: 0 0 48px;
+    width: 48px;
+    min-width: 48px;
+    padding: 0;
+  }
+  .sandbox__sheet-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+}

@@ -1,10 +1,10 @@
-import { Check, X } from '@phosphor-icons/react';
-import { useEffect, useRef } from 'react';
+import { Check } from '@phosphor-icons/react';
 import { getPresetBelt, OPPONENT_PRESETS } from '../core';
 import { selectOpponentId } from '../store/selectors';
 import { getAudio } from '../audio';
 import { useGameStore } from '../store/useGameStore';
 import type { OpponentId } from '../store/useGameStore';
+import { BottomSheet } from './BottomSheet';
 import { levelDescription, levelName } from './levelCopy';
 
 interface LevelsSheetProps {
@@ -12,21 +12,10 @@ interface LevelsSheetProps {
   onClose: () => void;
 }
 
-/**
- * Pick an opponent. A native `<dialog>` opened with `showModal()`: the browser gives us the focus
- * trap, Escape to close and the backdrop. It is a bottom sheet in portrait and a card in landscape.
- */
+/** Pick an opponent, in the shared bottom sheet (a native dialog; see `BottomSheet`). */
 export function LevelsSheet({ open, onClose }: LevelsSheetProps) {
-  const ref = useRef<HTMLDialogElement>(null);
   const opponentId = useGameStore(selectOpponentId);
   const selectOpponent = useGameStore((s) => s.selectOpponent);
-
-  useEffect(() => {
-    const dialog = ref.current;
-    if (dialog === null) return;
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
-  }, [open]);
 
   const choose = (id: OpponentId): void => {
     selectOpponent(id);
@@ -35,26 +24,7 @@ export function LevelsSheet({ open, onClose }: LevelsSheetProps) {
   };
 
   return (
-    <dialog
-      ref={ref}
-      className="levels-sheet"
-      aria-labelledby="levels-title"
-      onClose={onClose}
-      onClick={(event) => {
-        // A click on the dialog element itself (not its content) is a click on the backdrop.
-        if (event.target === ref.current) onClose();
-      }}
-    >
-      <div className="levels-sheet__header">
-        <h2 id="levels-title" className="levels-sheet__title">
-          Pick an opponent
-        </h2>
-        <button type="button" className="nb-button icon-button" aria-label="Close" onClick={onClose}>
-          <X size={26} weight="bold" aria-hidden="true" />
-        </button>
-      </div>
-
-      <ul className="levels-sheet__list">
+    <BottomSheet open={open} onClose={onClose} title="Pick an opponent">      <ul className="levels-sheet__list">
         {OPPONENT_PRESETS.map((preset) => {
           const id = `L${preset.level}` as OpponentId;
           const current = opponentId === id;
@@ -107,6 +77,6 @@ export function LevelsSheet({ open, onClose }: LevelsSheetProps) {
           </button>
         </li>
       </ul>
-    </dialog>
+    </BottomSheet>
   );
 }

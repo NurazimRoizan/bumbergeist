@@ -10,6 +10,8 @@ interface DirectionPadProps {
   /** The chosen direction, or null when none is chosen yet. */
   value: Direction | null;
   onChange: (direction: Direction) => void;
+  /** Called when the already chosen direction is tapped again (nothing changes). */
+  onSame?: () => void;
   /** Accessible name of the group, e.g. "Which way should Frog Peek look?". */
   label: string;
   /** What the buttons announce, e.g. "Look" gives "Look up". */
@@ -36,6 +38,7 @@ const KEY_TO_DIRECTION: Readonly<Record<string, Direction>> = {
 export function DirectionPad({
   value,
   onChange,
+  onSame,
   label,
   verb = 'Face',
   center,
@@ -74,6 +77,7 @@ export function DirectionPad({
           disabled={disabled}
           onClick={() => {
             if (value !== direction) onChange(direction);
+            else onSame?.();
           }}
         >
           <DirectionIcon direction={direction} size={30} />

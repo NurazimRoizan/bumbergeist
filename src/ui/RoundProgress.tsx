@@ -1,7 +1,7 @@
 import { selectMaxRounds, selectRound } from '../store/selectors';
 import { useGameStore } from '../store/useGameStore';
 
-/** "Round N / M" with a thin progress bar under it. */
+/** "Round N / M" with a thin progress bar under it. The phone layout drops the word "Round" (the full text stays as the accessible name). */
 export function RoundProgress() {
   const round = useGameStore(selectRound);
   const maxRounds = useGameStore(selectMaxRounds);
@@ -17,7 +17,8 @@ export function RoundProgress() {
       aria-valuenow={round}
     >
       <span className="round__text" aria-hidden="true">
-        Round {round} / {maxRounds}
+        <span className="round__word">Round </span>
+        {round} / {maxRounds}
       </span>
       <span className="round__bar" aria-hidden="true">
         <span className="round__fill" style={{ width: `${percent}%` }} />

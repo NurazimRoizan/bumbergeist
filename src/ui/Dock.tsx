@@ -6,6 +6,7 @@ import {
   appendSticker,
   canAddSticker,
   canRemoveSticker,
+  critterSizeText,
   defaultEntry,
   insertAt,
   moveSticker,
@@ -15,7 +16,7 @@ import {
   setDirectionAt,
 } from '../store/beltModel';
 import { useEditorStore, validSelectionIndex } from '../store/editorStore';
-import { selectBeltKeyOf, selectHasHammerOf, selectMatchId, selectOpponentId } from '../store/selectors';
+import { selectBeltKeyOf, selectHasHammerOf, selectMatchId, selectOpponentId, selectPlayback } from '../store/selectors';
 import { captureBelt, captureFacing, capturePatience } from '../store/undoModel';
 import { useGameStore } from '../store/useGameStore';
 import { Belt } from './Belt';
@@ -23,7 +24,11 @@ import { DragLayer } from './DragLayer';
 import { registerDropHandlers } from './drag/dragController';
 import { useDragStore } from './drag/dragStore';
 import { Nudge } from './Nudge';
+import { PickerPanel } from './PickerPanel';
 import { SandboxPanel } from './SandboxPanel';
+import { usePhoneLayout } from './phone/usePhoneLayout';
+import { SHORT_TIPS } from './phone/shortTips';
+import { SlotEditor, SlotMoves } from './SlotEditor';
 import { SlotPopover } from './SlotPopover';
 import { useSpeciesName } from './theme/useSpeciesName';
 import { Toybox } from './Toybox';
@@ -37,6 +42,10 @@ const MESSAGE_MIN = 'Keep at least 2 stickers on the belt.';
 
 /** Elements that keep the selection when tapped; a tap anywhere else closes it. */
 const KEEP_SELECTION = '.slot, .slot-popover, .sticker-card, .undo-toast';
+/** The same on the phone layout: the picker panel replaces the popover, and the belt, the sandbox tabs and the remove badge are part of editing. */
+const KEEP_PHONE = '.slot, .slot-remove, .slot-moves, .picker-panel, .sandbox__tabs, .undo-toast';
+/** Where focus can sit while a slot's options are open (the popover on wide screens, the editor on phones). */
+const OPTIONS = '.slot-popover, .picker-panel, .slot-moves';
 
 /**
  * Sticker Belt + Toybox. Tap a slot to select it (it wobbles and a popover offers a direction
@@ -57,11 +66,18 @@ export function Dock() {
   const captionType = useEditorStore((s) => s.captionType);
   const select = useEditorStore((s) => s.select);
   const clearSelection = useEditorStore((s) => s.clearSelection);
+  const pickerOpen = useEditorStore((s) => s.pickerOpen);
+  const pickerSeen = useEditorStore((s) => s.pickerSeen);
+  const directionOpen = useEditorStore((s) => s.directionOpen);
+  const openPicker = useEditorStore((s) => s.openPicker);
+  const closePicker = useEditorStore((s) => s.closePicker);
   const setCaption = useEditorStore((s) => s.setCaption);
   const showNotice = useEditorStore((s) => s.showNotice);
   const pushUndo = useEditorStore((s) => s.pushUndo);
 
   const dragging = useDragStore((s) => s.active !== null);
+  const phone = usePhoneLayout();
+  const playing = useGameStore((s) => selectPlayback(s) === 'playing');
   const [beltElement, setBeltElement] = useState<HTMLOListElement | null>(null);
   const [focusPopover, setFocusPopover] = useState(false);
 
@@ -86,7 +102,7 @@ export function Dock() {
 
   /** Closes the selection; when focus was inside the popover, hands it back to the slot. */
   const closeSelection = (restoreFocusTo: number | null): void => {
-    const hadFocusInside = document.activeElement?.closest('.slot-popover') != null;
+    const hadFocusInside = document.activeElement?.closest(OPTIONS) != null;
     clearSelection();
     setFocusPopover(false);
     if (restoreFocusTo !== null && hadFocusInside) {
@@ -96,24 +112,48 @@ export function Dock() {
     }
   };
 
-  // While a slot is selected: a tap elsewhere or Escape closes it.
-  useEffect(() => {
-    if (selectedIndex === null) return;
+  /** Phone layout: closes the panel (cards and cross) and the selection; focus goes back to the belt if it was inside. */
+  const closePanel = (): void => {
+    const hadFocusInside = document.activeElement?.closest(OPTIONS) != null;
     const index = selectedIndex;
+    clearSelection();
+    closePicker();
+    setFocusPopover(false);
+    if (hadFocusInside) {
+      requestAnimationFrame(() =>
+        (index === null
+          ? beltElement?.querySelector<HTMLElement>('.slot--empty-button')
+          : beltElement?.querySelector<HTMLElement>(`[data-slot-index="${index}"]`)
+        )?.focus(),
+      );
+    }
+  };
+
+  // While a slot is selected or the phone panel is open: a tap elsewhere or Escape closes it.
+  const panelOpen = phone && pickerOpen;
+  useEffect(() => {
+    if (selectedIndex === null && !panelOpen) return;
+    const index = selectedIndex;
+    const keep = phone ? KEEP_PHONE : KEEP_SELECTION;
     const onPointerDown = (event: PointerEvent): void => {
       const element = event.target;
-      if (element instanceof Element && element.closest(KEEP_SELECTION) !== null) return;
+      if (element instanceof Element && element.closest(keep) !== null) return;
       clearSelection();
       setFocusPopover(false);
+      if (phone) closePicker();
     };
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.key !== 'Escape') return;
-      const hadFocusInside = document.activeElement?.closest('.slot-popover') != null;
+      const hadFocusInside = document.activeElement?.closest(OPTIONS) != null;
       clearSelection();
       setFocusPopover(false);
+      if (phone) closePicker();
       if (hadFocusInside) {
         requestAnimationFrame(() =>
-          beltElement?.querySelector<HTMLElement>(`[data-slot-index="${index}"]`)?.focus(),
+          (index === null
+            ? beltElement?.querySelector<HTMLElement>('.slot--empty-button')
+            : beltElement?.querySelector<HTMLElement>(`[data-slot-index="${index}"]`)
+          )?.focus(),
         );
       }
     };
@@ -123,8 +163,14 @@ export function Dock() {
       document.removeEventListener('pointerdown', onPointerDown);
       document.removeEventListener('keydown', onKeyDown);
     };
-  }, [selectedIndex, beltElement, clearSelection]);
+  }, [selectedIndex, panelOpen, phone, beltElement, clearSelection, closePicker]);
 
+  // Pressing Play (even from the keyboard) closes the panel so the whole board shows.
+  useEffect(() => {
+    if (!playing || !phone) return;
+    clearSelection();
+    closePicker();
+  }, [playing, phone, clearSelection, closePicker]);
   /** The target's belt as it is right now (not as of the last render). */
   const currentBelt = (): BeltEntry[] => entriesOf(useGameStore.getState().sim.species[target].belt);
 
@@ -163,14 +209,27 @@ export function Dock() {
   };
 
   const selectSlot = (index: number, viaKeyboard: boolean): void => {
+    const entry = types[index];
+    // On a phone, tapping a directional slot shows its direction cross in the panel; adding a sticker does not.
+    const opensCross = phone && entry !== undefined && getSticker(entry.type).directional;
     if (selectedIndex === index) {
+      if (opensCross && !directionOpen) {
+        select({ index, matchId, species: target }, { direction: true });
+        setFocusPopover(viaKeyboard);
+        return;
+      }
       closeSelection(null);
       return;
     }
-    select({ index, matchId, species: target }, { wobble: true });
+    select({ index, matchId, species: target }, { wobble: true, direction: opensCross });
     setFocusPopover(viaKeyboard);
-    const entry = types[index];
     if (entry !== undefined) setCaption(entry.type);
+  };
+
+  /** Phone layout: an empty slot opens the sticker picker. */
+  const openPickerFromSlot = (viaKeyboard: boolean): void => {
+    openPicker();
+    setFocusPopover(viaKeyboard);
   };
 
   const addSticker = (type: StickerType): void => {
@@ -183,12 +242,19 @@ export function Dock() {
     }
     // The new slot is selected and wobbles; a directional one opens its direction pad right away.
     // Sounds play after the edit: the edit restarts the match, which cancels pending sounds.
-    if (applyBelt(appendSticker(current, defaultEntry(type)), current.length, true)) getAudio().play('stickerAdd');
+    if (applyBelt(appendSticker(current, defaultEntry(type)), current.length, true)) {
+      getAudio().play('stickerAdd');
+      if (phone && !canAddSticker(current.length + 1)) closePicker(); // the belt is full: nothing more to pick
+    }
   };
 
   const changeDirection = (direction: Direction): void => {
     if (selectedIndex === null) return;
-    if (applyBelt(setDirectionAt(currentBelt(), selectedIndex, direction), selectedIndex, false)) getAudio().play('uiTap');
+    if (applyBelt(setDirectionAt(currentBelt(), selectedIndex, direction), selectedIndex, false)) {
+      getAudio().play('uiTap');
+      // On a phone one tap on the cross is the whole job: the editor closes and the sticker cards come back (D38).
+      if (phone) closeSelection(selectedIndex);
+    }
   };
 
   const moveSelected = (delta: -1 | 1): void => {
@@ -219,7 +285,10 @@ export function Dock() {
       },
       onInsert: (at, type) => {
         setCaption(type);
-        if (applyBelt(insertAt(currentBelt(), at, defaultEntry(type)), at, true)) getAudio().play('stickerDrop');
+        if (applyBelt(insertAt(currentBelt(), at, defaultEntry(type)), at, true)) {
+          getAudio().play('stickerDrop');
+          if (phone && !canAddSticker(currentBelt().length)) closePicker();
+        }
       },
       onTrash: (index) => {
         if (applyBelt(removeAt(currentBelt(), index), null, false)) getAudio().play('stickerRemove');
@@ -236,9 +305,56 @@ export function Dock() {
   // In the sandbox, before the first turn, an idle caption explains the tile tap.
   const idleCaption = isCustom && matchFresh ? `Tap a tile to set where ${targetName} start!` : '';
 
+  // Phone layout: the cross shows after a tap on a directional slot; otherwise the cards, while the picker is open.
+  const showCross = phone && selectedEntry !== undefined && selectedDirection !== null && directionOpen && !dragging;
+  const showCards = phone && pickerOpen && !showCross;
+  const panelText = showCross
+    ? `${getSticker(selectedEntry.type).name}: which way?`
+    : captionType !== null
+      ? SHORT_TIPS[captionType]
+      : hint !== ''
+        ? hint
+        : 'Tap a sticker to add it!';
+
+  const nudge = (
+    <Nudge
+      hint={phone ? '' : hint}
+      idleCaption={phone && (showCross || showCards) ? '' : idleCaption}
+      captionType={phone ? null : captionType}
+    />
+  );
+
   return (
     <section className="sticker-dock" aria-label="Sticker belt and toybox">
-      <Nudge hint={hint} idleCaption={idleCaption} captionType={captionType} />
+      {phone ? (
+        <div className="overlay-stack">
+          {nudge}
+          {(showCross || showCards) && (
+            <PickerPanel
+              label={showCross ? 'Slot options' : 'Sticker picker'}
+              text={panelText}
+              sizeText={`Size ${types.length}`}
+              sizeLabel={critterSizeText(types.length)}
+              takeFocus={focusPopover && showCards}
+              onClose={closePanel}
+            >
+              {showCross ? (
+                <SlotEditor
+                  type={selectedEntry.type}
+                  direction={selectedDirection}
+                  takeFocus={focusPopover}
+                  onDirection={changeDirection}
+                  onSame={() => closeSelection(selectedIndex)}
+                />
+              ) : (
+                <Toybox full={!canAddSticker(types.length)} onAdd={addSticker} onPreview={setCaption} />
+              )}
+            </PickerPanel>
+          )}
+        </div>
+      ) : (
+        nudge
+      )}
       <Belt
         species={target}
         selectedIndex={selectedIndex}
@@ -251,8 +367,20 @@ export function Dock() {
         }}
         showSize={!isCustom}
         listRef={setBeltElement}
+        onRemoveSelected={phone ? removeSelected : undefined}
+        canRemove={canRemoveSticker(types.length)}
+        onOpenPicker={phone ? openPickerFromSlot : undefined}
+        pulseEmpty={phone && !pickerSeen && !pickerOpen}
       />
-      {selectedIndex !== null && selectedEntry !== undefined && !dragging && (
+      {phone && selectedIndex !== null && (
+        <SlotMoves
+          canMoveLeft={selectedIndex > 0}
+          canMoveRight={selectedIndex < types.length - 1}
+          onMoveLeft={() => moveSelected(-1)}
+          onMoveRight={() => moveSelected(1)}
+        />
+      )}
+      {!phone && selectedIndex !== null && selectedEntry !== undefined && !dragging && (
         <SlotPopover
           type={selectedEntry.type}
           index={selectedIndex}
@@ -269,7 +397,7 @@ export function Dock() {
           onDone={() => closeSelection(selectedIndex)}
         />
       )}
-      <Toybox full={!canAddSticker(types.length)} onAdd={addSticker} onPreview={setCaption} />
+      {!phone && <Toybox full={!canAddSticker(types.length)} onAdd={addSticker} onPreview={setCaption} />}
       {isCustom && (
         <SandboxPanel target={target} onTarget={setEditTarget} onFacing={applyFacing} onPatience={applyPatience} />
       )}

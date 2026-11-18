@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { getSticker } from '../core';
 import type { StickerType } from '../core';
 import { useEditorStore } from '../store/editorStore';
+import { SHORT_TIPS } from './phone/shortTips';
 
 /** How long a "why not" message stays. */
 const NOTICE_MS = 3500;
@@ -30,6 +31,8 @@ export function Nudge({ hint, idleCaption, captionType }: NudgeProps) {
   }, [notice, clearNotice]);
 
   const caption = captionType === null ? idleCaption : getSticker(captionType).tooltip;
+  // The phone layout shows a one-line version of a sticker's text (CSS picks which of the two is visible).
+  const shortCaption = captionType === null ? idleCaption : SHORT_TIPS[captionType];
 
   return (
     <div className="nudge">
@@ -40,7 +43,14 @@ export function Nudge({ hint, idleCaption, captionType }: NudgeProps) {
           <span className="nudge__hint">{hint}</span>
         )}
       </p>
-      <p className="nudge__line nudge__caption">{caption}</p>
+      <p className="nudge__line nudge__caption">
+        {caption !== '' && (
+          <>
+            <span className="nudge__full">{caption}</span>
+            <span className="nudge__short">{shortCaption}</span>
+          </>
+        )}
+      </p>
     </div>
   );
 }

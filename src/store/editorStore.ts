@@ -24,10 +24,19 @@ export interface EditorState {
   notice: string | null;
   /** The Undo toast, or null. */
   undo: UndoEntry | null;
+  /** Phone layout: the sticker picker panel is open over the arena (decision D41). */
+  pickerOpen: boolean;
+  /** The picker has been opened at least once this session; until then the first empty slot pulses. */
+  pickerSeen: boolean;
+  /** Phone layout: the selected slot's direction cross is showing in the panel (set by tapping a slot, never by adding). */
+  directionOpen: boolean;
 
   /** Selects a slot. `wobble` restarts the wobble animation (tap or add; not for edits of the selected slot). */
-  select(selection: Selection, options?: { wobble?: boolean }): void;
+  select(selection: Selection, options?: { wobble?: boolean; direction?: boolean }): void;
+  /** Clears the selection and closes the direction cross (the picker stays as it is). */
   clearSelection(): void;
+  openPicker(): void;
+  closePicker(): void;
   setCaption(type: StickerType | null): void;
   showNotice(text: string): void;
   clearNotice(): void;
@@ -44,6 +53,9 @@ export const createEditorStore = () =>
     captionType: null,
     notice: null,
     undo: null,
+    pickerOpen: false,
+    pickerSeen: false,
+    directionOpen: false,
 
     select(selection, options) {
       const wobble = options?.wobble === true;
@@ -51,10 +63,17 @@ export const createEditorStore = () =>
         selection,
         wobbleToken: wobble ? s.wobbleToken + 1 : s.wobbleToken,
         wobbleSlot: wobble ? selection.index : null,
+        directionOpen: options?.direction === true,
       }));
     },
+    openPicker() {
+      set({ pickerOpen: true, pickerSeen: true, selection: null, wobbleSlot: null, directionOpen: false });
+    },
+    closePicker() {
+      set({ pickerOpen: false });
+    },
     clearSelection() {
-      set({ selection: null, wobbleSlot: null });
+      set({ selection: null, wobbleSlot: null, directionOpen: false });
     },
     setCaption(type) {
       set({ captionType: type });

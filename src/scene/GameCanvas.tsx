@@ -46,6 +46,8 @@ export function GameCanvas() {
   return (
     <Canvas
       shadows
+      // At most 2 device pixels per CSS pixel: a 3x phone screen renders 4 times the pixels, not 9 (this is also R3F's default; stated so it stays true).
+      dpr={[1, 2]}
       // Transparent canvas: the CSS ArenaBackdrop behind it is the sky (decision D12). No scene background is set.
       gl={{ alpha: true }}
       camera={{ fov: CAMERA_FOV_DEG, near: 0.1, far: 200, position: [0, 12, 8] }}

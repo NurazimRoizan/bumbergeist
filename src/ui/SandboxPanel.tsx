@@ -1,9 +1,12 @@
-import { Minus, Plus } from '@phosphor-icons/react';
+import { Gear, Minus, Plus } from '@phosphor-icons/react';
+import { useState } from 'react';
 import { MAX_PEEK_PATIENCE, MIN_PEEK_PATIENCE } from '../core';
 import type { SpeciesId, StartFacing } from '../core';
 import { selectBeltLengthOf, selectFacingOf, selectPatienceOf } from '../store/selectors';
 import { useGameStore } from '../store/useGameStore';
+import { BottomSheet } from './BottomSheet';
 import { DirectionPad } from './DirectionPad';
+import { usePhoneLayout } from './phone/usePhoneLayout';
 import { useSpeciesName } from './theme/useSpeciesName';
 
 const SPECIES: readonly SpeciesId[] = ['PLAYER', 'ENEMY'];
@@ -60,14 +63,19 @@ export function SandboxPanel({ target, onTarget, onFacing, onPatience }: Sandbox
   const misses = useGameStore(PATIENCES[target]);
   const name = useSpeciesName(target);
 
-  return (
-    <section className="sandbox" aria-label="Sandbox settings" data-keep-clear="">
-      <div className="sandbox__tabs" role="group" aria-label="Whose stickers to edit">
-        {SPECIES.map((species) => (
-          <SpeciesTab key={species} species={species} active={species === target} onSelect={onTarget} />
-        ))}
-      </div>
+  const phone = usePhoneLayout();
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
+  const tabs = (
+    <div className="sandbox__tabs" role="group" aria-label="Whose stickers to edit">
+      {SPECIES.map((species) => (
+        <SpeciesTab key={species} species={species} active={species === target} onSelect={onTarget} />
+      ))}
+    </div>
+  );
+
+  const settings = (
+    <>
       <div className="sandbox__row">
         <span className="sandbox__label" id="sandbox-facing-label">
           Start facing
@@ -111,7 +119,34 @@ export function SandboxPanel({ target, onTarget, onFacing, onPatience }: Sandbox
           </button>
         </div>
       </div>
+    </>
+  );
+
+  // Phones: a slim tab bar with a gear; the settings rise from the bottom as a sheet (decisions D38 and D40).
+  if (phone) {
+    return (
+      <section className="sandbox sandbox--phone" aria-label="Sandbox settings" data-keep-clear="">
+        {tabs}
+        <button
+          type="button"
+          className="nb-button sandbox__gear"
+          aria-label={`${name} settings`}
+          aria-haspopup="dialog"
+          onClick={() => setSettingsOpen(true)}
+        >
+          <Gear size={26} weight="bold" aria-hidden="true" />
+        </button>
+        <BottomSheet open={settingsOpen} onClose={() => setSettingsOpen(false)} title={`${name} settings`}>
+          <div className="sandbox__sheet-body">{settings}</div>
+        </BottomSheet>
+      </section>
+    );
+  }
+
+  return (
+    <section className="sandbox" aria-label="Sandbox settings" data-keep-clear="">
+      {tabs}
+      {settings}
     </section>
   );
 }
-
