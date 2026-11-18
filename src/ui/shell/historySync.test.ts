@@ -1,0 +1,198 @@
+import { describe, expect, it, vi } from 'vitest';
+import { createScreenStore } from '../../store/screenStore';
+import { startHistorySync } from './historySync';
+
+/**
+ * A fake browser history. Like the real one, `back()` and `forward()` change the current entry at once but
+ * `popstate` arrives later: tests call `settle()` to deliver the queued events.
+ */
+function createFakeBrowser(initialState: unknown = null) {
+  const entries: unknown[] = ['start-page', initialState]; // entry 0 is the page the player came from
+  let index = 1;
+  const queued: Array<{ readonly state: unknown }> = [];
+  let listener: ((event: { readonly state: unknown }) => void) | null = null;
+
+  const history = {
+    get state() {
+      return entries[index];
+    },
+    pushState(state: unknown) {
+      entries.length = index + 1; // pushing drops the forward entries
+      entries.push(state);
+      index += 1;
+    },
+    replaceState(state: unknown) {
+      entries[index] = state;
+    },
+    back() {
+      if (index > 0) {
+        index -= 1;
+        queued.push({ state: entries[index] });
+      }
+    },
+  };
+  const win = {
+    addEventListener: (_type: 'popstate', l: (event: { readonly state: unknown }) => void) => {
+      listener = l;
+    },
+    removeEventListener: () => {
+      listener = null;
+    },
+  };
+  return {
+    history,
+    win,
+    /** The player presses Back or makes the back gesture. */
+    userBack: () => history.back(),
+    userForward() {
+      if (index < entries.length - 1) {
+        index += 1;
+        queued.push({ state: entries[index] });
+      }
+    },
+    settle() {
+      for (const event of queued.splice(0)) listener?.(event);
+    },
+    get index() {
+      return index;
+    },
+    get length() {
+      return entries.length;
+    },
+    get left() {
+      return index === 0; // went back to the page before the game
+    },
+  };
+}
+
+function setup(initialState: unknown = null) {
+  const browser = createFakeBrowser(initialState);
+  const screenStore = createScreenStore();
+  const onBackRequest = vi.fn();
+  const stop = startHistorySync({ history: browser.history, window: browser.win, screenStore, onBackRequest });
+  return { browser, screenStore, onBackRequest, stop };
+}
+
+describe('startHistorySync', () => {
+  it('pushes one entry when the game screen opens, and not again for the same screen', () => {
+    const { browser, screenStore } = setup();
+    expect(browser.length).toBe(2);
+    screenStore.getState().goGame();
+    screenStore.getState().goGame();
+    expect(browser.length).toBe(3);
+    expect(browser.history.state).toEqual({ screen: 'game' });
+  });
+
+  it('Back on the game screen asks first and keeps the player on the game (D45)', () => {
+    const { browser, screenStore, onBackRequest } = setup();
+    screenStore.getState().goGame();
+    browser.userBack();
+    browser.settle();
+    expect(onBackRequest).toHaveBeenCalledTimes(1);
+    expect(screenStore.getState().screen).toBe('game');
+    expect(browser.history.state).toEqual({ screen: 'game' }); // the entry is back, so Back can ask again
+    expect(browser.index).toBe(2);
+  });
+
+  it('asks again on every Back', () => {
+    const { browser, screenStore, onBackRequest } = setup();
+    screenStore.getState().goGame();
+    browser.userBack();
+    browser.settle();
+    browser.userBack();
+    browser.settle();
+    expect(onBackRequest).toHaveBeenCalledTimes(2);
+    expect(screenStore.getState().screen).toBe('game');
+  });
+
+  it('a confirmed Back (goHome after the request) returns to the home entry, and a further Back leaves', () => {
+    const { browser, screenStore } = setup();
+    screenStore.getState().goGame();
+    browser.userBack();
+    browser.settle();
+    screenStore.getState().goHome(); // the player pressed "Yes" in the modal
+    browser.settle();
+    expect(screenStore.getState().screen).toBe('home');
+    expect(browser.index).toBe(1);
+    browser.userBack();
+    browser.settle();
+    expect(browser.left).toBe(true);
+  });
+
+  it('the Home button goes back one entry without asking', () => {
+    const { browser, screenStore, onBackRequest } = setup();
+    screenStore.getState().goGame();
+    screenStore.getState().goHome();
+    browser.settle();
+    expect(onBackRequest).not.toHaveBeenCalled();
+    expect(browser.index).toBe(1);
+    expect(screenStore.getState().screen).toBe('home');
+  });
+
+  it('game, Home, game, Back: the stack does not grow with trips and Back asks', () => {
+    const { browser, screenStore, onBackRequest } = setup();
+    for (let i = 0; i < 3; i++) {
+      screenStore.getState().goGame();
+      screenStore.getState().goHome();
+      browser.settle();
+    }
+    screenStore.getState().goGame();
+    expect(browser.length).toBe(3);
+    browser.userBack();
+    browser.settle();
+    expect(onBackRequest).toHaveBeenCalledTimes(1);
+    expect(screenStore.getState().screen).toBe('game');
+  });
+
+  it('Back on the home screen is left alone', () => {
+    const { browser, screenStore, onBackRequest } = setup();
+    browser.userBack();
+    browser.settle();
+    expect(onBackRequest).not.toHaveBeenCalled();
+    expect(screenStore.getState().screen).toBe('home');
+    expect(browser.left).toBe(true);
+  });
+
+  it('Forward onto the game entry after the Home button opens the game again', () => {
+    const { browser, screenStore, onBackRequest } = setup();
+    screenStore.getState().goGame();
+    screenStore.getState().goHome();
+    browser.settle();
+    browser.userForward();
+    browser.settle();
+    expect(screenStore.getState().screen).toBe('game');
+    expect(onBackRequest).not.toHaveBeenCalled();
+    expect(browser.length).toBe(3); // no extra entry pushed
+    browser.userBack();
+    browser.settle();
+    expect(onBackRequest).toHaveBeenCalledTimes(1);
+  });
+
+  it('choosing the game again before the Home pop arrives still ends with a game entry', () => {
+    const { browser, screenStore, onBackRequest } = setup();
+    screenStore.getState().goGame();
+    screenStore.getState().goHome();
+    screenStore.getState().goGame(); // before settle()
+    browser.settle();
+    expect(screenStore.getState().screen).toBe('game');
+    expect(browser.history.state).toEqual({ screen: 'game' });
+    browser.userBack();
+    browser.settle();
+    expect(onBackRequest).toHaveBeenCalledTimes(1);
+  });
+
+  it('clears a game entry left by a reload, since the app opens on home (D44)', () => {
+    const { browser } = setup({ screen: 'game' });
+    expect(browser.history.state).toBeNull();
+  });
+
+  it('the stop function detaches the listener and the subscription', () => {
+    const { browser, screenStore, onBackRequest, stop } = setup();
+    stop();
+    screenStore.getState().goGame();
+    expect(browser.length).toBe(2); // nothing pushed
+    browser.userBack();
+    browser.settle();
+    expect(onBackRequest).not.toHaveBeenCalled();
+  });
+});

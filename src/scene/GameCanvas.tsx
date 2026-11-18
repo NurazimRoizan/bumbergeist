@@ -2,6 +2,8 @@ import { Canvas, useThree } from '@react-three/fiber';
 import { useEffect } from 'react';
 import { PerspectiveCamera } from 'three';
 import { BoardScene } from './BoardScene';
+import { BoardReadyProbe } from './BoardReadyProbe';
+import { useScreenStore } from '../store/screenStore';
 import { BOARD_HALF_EXTENT } from './boardLayout';
 import { computeCameraDistance } from './cameraFit';
 import { CRITTER_TOP_HEIGHT } from './critters/critterSpec';
@@ -43,8 +45,11 @@ function CameraRig() {
 }
 
 export function GameCanvas() {
+  // Nothing is drawn while the home screen covers the game screen (R3F's own switch, set from the screen, never per frame).
+  const covered = useScreenStore((s) => s.screen === 'home');
   return (
     <Canvas
+      frameloop={covered ? 'never' : 'always'}
       shadows
       // At most 2 device pixels per CSS pixel: a 3x phone screen renders 4 times the pixels, not 9 (this is also R3F's default; stated so it stays true).
       dpr={[1, 2]}
@@ -54,6 +59,7 @@ export function GameCanvas() {
       style={{ width: '100%', height: '100%' }}
     >
       <ThemedStage />
+      <BoardReadyProbe />
       {import.meta.env.DEV && <SceneStatsProbe />}
       <CameraRig />
       <BoardScene />

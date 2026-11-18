@@ -10,10 +10,12 @@ import { levelDescription, levelName } from './levelCopy';
 interface LevelsSheetProps {
   open: boolean;
   onClose: () => void;
+  /** Called after a level (or the sandbox) was picked and the sheet asked to close; the home screen uses it to go to the game. */
+  onChosen?: () => void;
 }
 
 /** Pick an opponent, in the shared bottom sheet (a native dialog; see `BottomSheet`). */
-export function LevelsSheet({ open, onClose }: LevelsSheetProps) {
+export function LevelsSheet({ open, onClose, onChosen }: LevelsSheetProps) {
   const opponentId = useGameStore(selectOpponentId);
   const selectOpponent = useGameStore((s) => s.selectOpponent);
 
@@ -21,6 +23,7 @@ export function LevelsSheet({ open, onClose }: LevelsSheetProps) {
     selectOpponent(id);
     getAudio().play('playStart'); // level start; after the change, which cancels pending sounds
     onClose();
+    onChosen?.();
   };
 
   return (

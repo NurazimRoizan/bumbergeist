@@ -153,3 +153,18 @@ One chunky, rounded, kid-friendly display font (for the cartoon words, the round
 - `src/core/stickers.ts`: the `emoji` field on each sticker becomes an icon reference.
 - `src/ui/Controls.tsx`, `WinnerBanner.tsx`: Phosphor icon components become your images/SVG components.
 - `src/scene/` (next tasks): Critter segments, eyes, badges and effects will load the files above instead of drawing emoji.
+
+## 12. Home screen, loading and credits (home-and-settings)
+
+All of these are drawn in code today; replace any of them when you have art. The home screen and the loading screen draw the same mascot, the player's mother (decision D54).
+
+| File name | Where | Placeholder today | Notes |
+|---|---|---|---|
+| `brand/logo.svg` | Top of the home screen, over the mascot | The word "chompchomp" in the display font (decision D51) | Wide, about 3:1; needs a light-theme and a dark-theme variant (or one that reads on both skies). The page title stays text. |
+| `home/mascot-ghost.svg` | Home screen, dark theme | The cheering mother ghost with two little ones, drawn by `src/ui/banner/winnerFigures.tsx` | One SVG, about 290 x 160, or three separate figures |
+| `home/mascot-duck.svg` | Home screen, light theme | The mama duck with two ducklings, same file | Same size as the ghost |
+| `home/backdrop-dark.svg`, `home/backdrop-light.svg` | Behind the home screen | The game's CSS sky (`ArenaBackdrop`) with its stars, moon, sun, wisps and bubbles | Optional; a painted sky would replace the CSS one on the home screen only |
+| `loading/mascot-ghost.svg`, `loading/mascot-duck.svg` | The splash (`index.html`) and the loading screen | The single mother figure, drawn twice: inline in `index.html` and by `FigureSolo` in `src/ui/banner/WinnerArt.tsx` | If replaced, change both so the splash and the loading screen stay identical; the colors in `index.html` are checked against the palettes by `src/ui/loading/Splash.test.ts` |
+| `home/icons/*.svg` | Play, Levels, Sandbox, Settings, Home | Phosphor icons | Optional |
+
+**Credits.** The settings sheet lists the bundled fonts and libraries from `src/ui/settings/credits.ts`; a test (`credits.test.ts`) fails when a runtime dependency is missing there. When you supply art or music with its own licence, add a line to that file.

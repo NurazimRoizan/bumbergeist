@@ -1,7 +1,7 @@
-import { AppLayout } from './ui/AppLayout';
+import { AppShell } from './ui/shell/AppShell';
 
 export function App() {
-  return <AppLayout />;
+  return <AppShell />;
 }
 
 export default App;

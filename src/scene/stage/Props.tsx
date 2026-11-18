@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import type { BufferGeometry, Group, Mesh } from 'three';
 import { mergeParts, place } from '../critters/geometry/shared';
 import { useSceneThemeStore } from '../sceneThemeStore';
+import { isPageIdle, onPageIdleChange } from '../pageActivity';
 import { buildProp, createFlameGeometry } from './propBuilders';
 import { propsLayout } from './propsLayout';
 import type { SceneThemeKey } from './sceneConfig';
@@ -91,15 +92,17 @@ function ThemeProps({ theme, active }: { theme: SceneThemeKey; active: boolean }
       animation.seek(i * 230);
       animations.push(animation);
     });
-    const onVisibility = (): void => {
+    // Paused while the tab is hidden or the home screen covers the game screen.
+    const onIdleChange = (): void => {
       for (const animation of animations) {
-        if (document.hidden) animation.pause();
+        if (isPageIdle()) animation.pause();
         else animation.play();
       }
     };
-    document.addEventListener('visibilitychange', onVisibility);
+    const stopListening = onPageIdleChange(onIdleChange);
+    onIdleChange();
     return () => {
-      document.removeEventListener('visibilitychange', onVisibility);
+      stopListening();
       for (const animation of animations) animation.cancel();
       built.flames.forEach((flame, i) => meshes[i]?.scale.setScalar(flame.scale));
     };

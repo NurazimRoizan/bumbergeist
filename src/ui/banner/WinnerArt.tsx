@@ -36,17 +36,39 @@ export function WinnerArt({ themeId, species }: { themeId: ThemeId; species: Spe
   if (!Figure) return null;
   return (
     <span ref={ref} className="winner-art" aria-hidden="true">
-      <svg viewBox="0 0 290 160" focusable="false">
-        <g transform="translate(92 84) scale(0.95)">
-          <Figure />
-        </g>
-        <g transform="translate(204 110) scale(0.5)">
-          <Figure />
-        </g>
-        <g transform="translate(256 120) scale(0.4)">
-          <Figure />
-        </g>
-      </svg>
+      <FigureTrio themeId={themeId} species={species} />
     </span>
+  );
+}
+
+/** The mother and two little ones of a species as one SVG (also the home screen's mascot). Null when there is none. */
+export function FigureTrio({ themeId, species }: { themeId: ThemeId; species: SpeciesKey }) {
+  const key = winnerFigureKey(themeId, species);
+  const Figure = key === null ? null : FIGURES[key];
+  if (!Figure) return null;
+  return (
+    <svg viewBox="0 0 290 160" focusable="false">
+      <g transform="translate(92 84) scale(0.95)">
+        <Figure />
+      </g>
+      <g transform="translate(204 110) scale(0.5)">
+        <Figure />
+      </g>
+      <g transform="translate(256 120) scale(0.4)">
+        <Figure />
+      </g>
+    </svg>
+  );
+}
+
+/** One mother of a species, centred in a 140 x 172 box (the loading screen and its splash twin in index.html). Null when there is none. */
+export function FigureSolo({ themeId, species }: { themeId: ThemeId; species: SpeciesKey }) {
+  const key = winnerFigureKey(themeId, species);
+  const Figure = key === null ? null : FIGURES[key];
+  if (!Figure) return null;
+  return (
+    <svg viewBox="-70 -86 140 172" focusable="false">
+      <Figure />
+    </svg>
   );
 }

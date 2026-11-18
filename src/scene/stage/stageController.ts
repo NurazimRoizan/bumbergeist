@@ -1,6 +1,6 @@
 import { Color, SRGBColorSpace } from 'three';
 import type { AmbientLight, DirectionalLight, Fog, HemisphereLight } from 'three';
-import { THEMES } from '../../ui/theme/themes';
+import { DEFAULT_THEME_ID, THEMES } from '../../ui/theme/themes';
 import type { ThemeId } from '../../ui/theme/themes';
 import { hexToRgb, lerp, lerpRgb, lerpVec3 } from './stageTween';
 import type { Rgb } from './stageTween';
@@ -82,8 +82,13 @@ const writeColor = (target: Color, rgb: Rgb): void => {
   target.setRGB(rgb.r / 255, rgb.g / 255, rgb.b / 255, SRGBColorSpace);
 };
 
-/** What the stage should look like in a theme, from its scene config and palette. */
-const fillTarget = (themeId: ThemeId, current: Snapshot, out: Snapshot): void => {
+/**
+ * What the stage should look like in a theme, from its scene config and palette. scale is the player's light level
+ * (home-and-settings requirement 9): it multiplies the ambient and hemisphere intensities (the fill light) and nothing
+ * else (D56). It is part of the target, so every egin, pply and snapTo includes it. At 1 the numbers are exactly
+ * the scene config's.
+ */
+const fillTarget = (themeId: ThemeId, current: Snapshot, out: Snapshot, scale: number): void => {
   const { scene, palette } = THEMES[themeId];
   const { lights, fog } = scene;
   hexToRgb(lights.ambient.color, out.ambientColor);
@@ -91,8 +96,8 @@ const fillTarget = (themeId: ThemeId, current: Snapshot, out: Snapshot): void =>
   hexToRgb(lights.hemisphere.ground, out.groundColor);
   hexToRgb(lights.key.color, out.keyColor);
   hexToRgb(palette.sceneFog, out.fogColor);
-  out.ambient = lights.ambient.intensity;
-  out.hemisphere = lights.hemisphere.intensity;
+  out.ambient = lights.ambient.intensity * scale;
+  out.hemisphere = lights.hemisphere.intensity * scale;
   out.key = lights.key.intensity;
   out.fogNear = fog.near;
   out.fogFar = fog.far;
@@ -119,11 +124,28 @@ export interface StageController {
   begin(themeId: ThemeId): void;
   apply(t: number): void;
   snapTo(themeId: ThemeId): void;
+  /**
+   * Sets the light level's factor for the fill light (ambient and hemisphere). It only stores the number and, while a
+   * blend is running, moves that blend's target to 	heme value x scale, so the running blend ends in the right place.
+   * To show the change, the caller then runs egin(currentTheme()) and pply(t) like a theme change, or snapTo.
+   */
+  setLightScale(scale: number): void;
+  getLightScale(): number;
+  /** The theme the lights are at or heading to. */
+  currentTheme(): ThemeId;
+  /** True from egin until pply(1): a blend is running. */
+  isBlending(): boolean;
+  /** Increases at every egin, so a blend can tell that another one has taken over. */
+  epoch(): number;
 }
 
-export const createStageController = (objects: StageObjects): StageController => {
+export const createStageController = (objects: StageObjects, initialTheme: ThemeId = DEFAULT_THEME_ID): StageController => {
   const from = newSnapshot();
   const to = newSnapshot();
+  let theme: ThemeId = initialTheme;
+  let scale = 1;
+  let blending = false;
+  let epoch = 0;
 
   const capture = (out: Snapshot): void => {
     readColor(objects.ambient.color, out.ambientColor);
@@ -147,6 +169,7 @@ export const createStageController = (objects: StageObjects): StageController =>
   };
 
   const apply = (t: number): void => {
+    blending = t < 1;
     blend(from.ambientColor, to.ambientColor, t, (c) => writeColor(objects.ambient.color, c));
     blend(from.skyColor, to.skyColor, t, (c) => writeColor(objects.hemisphere.color, c));
     blend(from.groundColor, to.groundColor, t, (c) => writeColor(objects.hemisphere.groundColor, c));
@@ -166,8 +189,11 @@ export const createStageController = (objects: StageObjects): StageController =>
   };
 
   const begin = (themeId: ThemeId): void => {
+    epoch += 1;
+    theme = themeId;
+    blending = true;
     capture(from);
-    fillTarget(themeId, from, to);
+    fillTarget(themeId, from, to, scale);
   };
 
   return {
@@ -177,5 +203,18 @@ export const createStageController = (objects: StageObjects): StageController =>
       begin(themeId);
       apply(1);
     },
+    setLightScale(next) {
+      if (!Number.isFinite(next) || next <= 0) return;
+      scale = next;
+      if (blending) {
+        const { lights } = THEMES[theme].scene;
+        to.ambient = lights.ambient.intensity * scale;
+        to.hemisphere = lights.hemisphere.intensity * scale;
+      }
+    },
+    getLightScale: () => scale,
+    currentTheme: () => theme,
+    isBlending: () => blending,
+    epoch: () => epoch,
   };
 };

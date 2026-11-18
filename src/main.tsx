@@ -8,9 +8,17 @@ import { getAudio } from './audio'
 import { persistSoundSettings } from './audio/soundStore'
 import { startAudioWiring } from './audio/wiring'
 import { useSceneThemeStore } from './scene/sceneThemeStore'
+import { persistSettings, useSettingsStore } from './store/settingsStore'
+import { useGameStore } from './store/useGameStore'
+import { restoreLastLevel, trackLastLevel } from './ui/shell/lastLevel'
 
 // Apply the saved (or default dark) theme before React renders, so the first paint has the right colors.
 initTheme()
+
+// Saved settings, and Play opens the last of the four levels (decisions D46 and D53).
+persistSettings()
+restoreLastLevel(useGameStore, useSettingsStore)
+trackLastLevel(useGameStore, useSettingsStore)
 
 // Sound: silent until the first tap or key press. It follows the scene theme (decision D28).
 persistSoundSettings()

@@ -67,7 +67,7 @@ Constraints from the project rules apply: strict TypeScript, no `any`; `src/core
 2. THE app SHALL open on the home screen every time it loads (decision to confirm: open question 1).
 3. LEAVING the game screen while a match is playing SHALL pause it (through the existing playback lifecycle); coming back SHALL leave it paused, not running, with the same board, belt, selection and undo history.
 4. THE game screen SHALL stay mounted or restore the same state, so the 3D scene does not rebuild every time (decision in the design: the canvas is kept mounted but hidden, or paused, see design section 3).
-5. THE browser Back button (and the Android back gesture) on the game screen SHALL return to the home screen instead of leaving the site; on the home screen it SHALL behave normally (open question 2).
+5. THE browser Back button (and the Android back gesture) on the game screen SHALL return to the home screen instead of leaving the site; on the home screen it SHALL behave normally. Before going home, a modal SHALL ask the player to confirm (D45), so an accidental gesture cannot cost them their match; the Home button needs no confirmation.
 6. THE screen state SHALL be a pure, tested module; the History API wiring SHALL be separate and thin.
 7. NAVIGATION SHALL work with touch, mouse and keyboard, and move focus to the new screen's main heading or main button.
 
@@ -84,7 +84,7 @@ Constraints from the project rules apply: strict TypeScript, no `any`; `src/core
 5. THE home screen SHALL fit a 360 x 640 phone without scrolling and, on desktop and tablets, SHALL be centered with a sensible maximum width.
 6. THE home screen SHALL show the theme's backdrop (the same `ArenaBackdrop` and atmosphere as the game) so the mood carries over; it SHALL NOT start the 3D board or any new heavy 3D scene (open question 3).
 7. THE theme toggle SHALL be reachable from the home screen (in the corner, as in the header).
-8. THE home screen SHALL have room, hidden until they exist, for the future buttons **How to play**, **Adventure** and **Today's puzzle**; adding one SHALL NOT need a layout change.
+8. THE home screen SHALL show the future buttons **How to play**, **Adventure** and **Today's puzzle** from the start, marked "not ready yet": a tap pops out a short message (D52). Each later spec makes its own button real; adding one SHALL NOT need a layout change.
 9. THE first tap on the home screen SHALL count as the user gesture that unlocks audio (themed-audio requirement 1).
 
 ### Requirement 3: Settings sheet
@@ -159,7 +159,7 @@ Constraints from the project rules apply: strict TypeScript, no `any`; `src/core
 1. THE page SHALL show a **splash** before any JavaScript has run: its markup and styles are in `index.html`, so a cold load never paints an empty page. A few lines of inline script MAY read the saved theme (`chompchomp.theme`, default dark, D11) to pick the splash colors; the picture itself needs no script.
 2. THE splash SHALL show the theme's mascot (a small inline SVG: the mother ghost in dark, the mama duck in light), the game name, a calm looping motion (a slow bob and three bouncing dots) and the words "Getting ready...". It SHALL NOT show a percentage or a progress bar, because the real time is not known.
 3. ONCE React is running, the **loading screen** SHALL keep the same picture on screen until the home screen is ready (the display font has loaded, with a time limit, and the home screen is mounted), then fade out in about 250 ms (at once under reduced motion).
-4. THE FIRST time the player enters the game screen, a loading screen with the words "Getting the board ready..." SHALL cover it until the 3D scene has drawn its first frame (canvas created, theme textures built). Later trips between home and game SHALL NOT show it again, because the canvas stays mounted (requirement 1.4).
+4. THE FIRST time the player enters the game screen, a loading screen with the words "Getting the board ready..." SHALL appear at once (D55: not after the 300 ms wait, and the game screen is mounted two frames later so the loading screen has painted first) and cover it until the 3D scene has drawn its first frame (canvas created, theme textures built). Later trips between home and game SHALL NOT show it again, because the canvas stays mounted (requirement 1.4).
 5. TO avoid flashes: a loading screen that appears after the start SHALL appear only if the wait is longer than about 300 ms, and once shown SHALL stay at least about 600 ms. The splash from 8.1 is exempt (it is there from the first paint). The times are named constants in one pure module.
 6. IF the scene cannot start (no WebGL, a lost context, a script error) or loading takes longer than about 20 s, THE animation SHALL be replaced by a friendly message in plain words ("Oops, the toys got stuck!") with a **Try again** button (at least 56 px high) that reloads the page. The message SHALL NOT show technical text to the player.
 7. THE loading screen SHALL be announced once to screen readers (`role="status"`, text "Loading the game"), SHALL NOT trap focus, and SHALL be non-interactive except for Try again. Under `prefers-reduced-motion` the mascot and dots are still.

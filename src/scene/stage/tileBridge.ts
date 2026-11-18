@@ -5,7 +5,7 @@ import type { StageController } from './stageController';
  * `begin(theme)` remembers the current colors and the target ones, `apply(t)` writes the blend and `snapTo(theme)` jumps.
  * Null when no board is mounted.
  */
-export type TileController = StageController;
+export type TileController = Pick<StageController, 'begin' | 'apply' | 'snapTo'>;
 
 let active: TileController | null = null;
 

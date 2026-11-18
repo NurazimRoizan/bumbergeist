@@ -2,6 +2,8 @@
 
 > Spec 5 of 5 in the "game shell" series: mobile-ui -> home-and-settings -> tutorial -> campaign -> **daily-puzzle**. Depends on **campaign** (the level format `CampaignLevel`, the validator, the level lab and the progress helpers), **home-and-settings** (screens, the reserved Today's puzzle button, saved-data reset) and **mobile-ui**. Decisions D1-D27 are in the "Series context and decision log" at the top of `theme-foundation/requirements.md`; read it first.
 
+> **What home-and-settings built (decisions D44-D59):** the home screen (`src/ui/home/HomeScreen.tsx`) already shows this spec's button, marked "not ready yet" (D52): it is the entry with id `daily` in `HOME_SLOTS` (`src/ui/home/homeSlots.ts`); set `ready: true` and give it a real `onSelect`, no layout change needed. The app has two screens, `home` and `game` (`src/store/screenStore.ts`); a new screen means extending that store and `AppShell` (`src/ui/shell/AppShell.tsx`), which keeps the game screen mounted, pauses it when covered, and asks before the browser Back button leaves it (D45). Every saved key must start with `chompchomp.` so Reset saved data clears it (`resetApp` in `src/ui/settings/resetApp.ts` also needs to reset your in-memory store first). The settings sheet is a list of sections (`src/ui/settings/sections.tsx`). Play remembers only Levels 1 to 4 (D53). Overlays use `src/ui/BottomSheet.tsx`; the first board has its own loading screen (`src/ui/loading/`, D55).
+
 ## Introduction
 
 A daily puzzle gives a reason to come back: one new puzzle every day, the same for everyone, with a streak to keep. Without a server, the puzzle must come from the device.

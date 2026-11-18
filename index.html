@@ -8,10 +8,252 @@
     <meta name="theme-color" content="#15112B" />
     <meta name="color-scheme" content="dark light" />
     <title>chompchomp</title>
+    <!-- Splash (home-and-settings requirement 8.1): HTML and CSS only, so a cold load never paints an empty page.
+         The --sp-* colors are copied from the two palettes; src/ui/loading/Splash.test.ts fails if they drift. -->
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #15112b;
+      }
+      .splash,
+      html[data-theme='spooky-dark'] .splash {
+        --sp-sky-top: #0f0c22;
+        --sp-sky-bottom: #1b1538;
+        --sp-canvas: #15112b;
+        --sp-ink: #f4eeff;
+        --sp-fill: #d6f3ff;
+        --sp-body: #9ed8f5;
+        --sp-accent: #ffb3d1;
+        --sp-line: #15112b;
+      }
+      html[data-theme='bath-light'] .splash {
+        --sp-sky-top: #bfe6ff;
+        --sp-sky-bottom: #e3f4ff;
+        --sp-canvas: #fff8ea;
+        --sp-ink: #1f2a44;
+        --sp-fill: #ffd43b;
+        --sp-body: #ffc107;
+        --sp-accent: #ff8a00;
+        --sp-line: #1f2a44;
+      }
+      html[data-theme='bath-light'],
+      html[data-theme='bath-light'] body {
+        background: #fff8ea;
+      }
+      .splash {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        padding: 24px;
+        background: linear-gradient(180deg, var(--sp-sky-top), var(--sp-sky-bottom));
+        color: var(--sp-ink);
+        font-family: ui-rounded, 'Arial Rounded MT Bold', 'Nunito', system-ui, sans-serif;
+        font-weight: 800;
+        text-align: center;
+      }
+      html[data-theme='bath-light'] .splash {
+        background: linear-gradient(180deg, var(--sp-sky-top), var(--sp-sky-bottom) 62%, var(--sp-canvas));
+      }
+      .splash__mascot {
+        width: min(44vw, 170px);
+        max-height: 36vh;
+      }
+      .splash__mascot svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        max-height: 36vh;
+        overflow: visible;
+      }
+      /* Dark shows the ghost and light the duck. These beat the ".splash__mascot svg" display rule above. */
+      .splash__mascot .splash__duck,
+      html[data-theme='bath-light'] .splash__mascot .splash__ghost {
+        display: none;
+      }
+      html[data-theme='bath-light'] .splash__mascot .splash__duck {
+        display: block;
+      }
+      .sp-line {
+        stroke: var(--sp-line);
+        stroke-width: 4;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+      }
+      .sp-nofill {
+        fill: none;
+      }
+      .sp-dark {
+        fill: var(--sp-line);
+      }
+      .sp-fill {
+        fill: var(--sp-fill);
+      }
+      .sp-body {
+        fill: var(--sp-body);
+      }
+      .sp-accent {
+        fill: var(--sp-accent);
+      }
+      .splash__name {
+        margin: 0 0 10px; /* room for the bouncing dots under the tails of the p's */
+        font-size: clamp(2.25rem, 12vw, 3.25rem);
+        font-weight: 900;
+        line-height: 1.05;
+      }
+      .splash__busy,
+      .splash__failed {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+      }
+      .splash__failed {
+        display: none;
+      }
+      .splash--failed .splash__busy {
+        display: none;
+      }
+      .splash--failed .splash__failed {
+        display: flex;
+      }
+      .splash__dots {
+        display: flex;
+        gap: 10px;
+      }
+      .splash__dots span {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: var(--sp-ink);
+      }
+      .splash__text {
+        margin: 0;
+        font-size: 1.125rem;
+      }
+      .splash__again {
+        min-height: 56px;
+        min-width: 160px;
+        padding: 8px 24px;
+        border: 3px solid var(--sp-line);
+        border-radius: 16px;
+        background: var(--sp-fill);
+        color: var(--sp-line);
+        font: inherit;
+        font-size: 1.125rem;
+        font-weight: 900;
+        cursor: pointer;
+      }
+      .splash__again:focus-visible {
+        outline: 4px solid var(--sp-ink);
+        outline-offset: 3px;
+      }
+      .splash__sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      /* A slow bob and three bouncing dots; nothing moves when the player prefers reduced motion. */
+      @media (prefers-reduced-motion: no-preference) {
+        .splash__mascot {
+          animation: splash-bob 2.4s ease-in-out infinite alternate;
+        }
+        .splash__dots span {
+          animation: splash-dot 1s ease-in-out infinite;
+        }
+        .splash__dots span:nth-child(2) {
+          animation-delay: 0.15s;
+        }
+        .splash__dots span:nth-child(3) {
+          animation-delay: 0.3s;
+        }
+      }
+      @keyframes splash-bob {
+        from {
+          transform: translateY(0);
+        }
+        to {
+          transform: translateY(-8px);
+        }
+      }
+      @keyframes splash-dot {
+        0%,
+        100% {
+          transform: translateY(0);
+        }
+        40% {
+          transform: translateY(-10px);
+        }
+      }
+    </style>
+    <script>
+      // Pick the splash colors from the saved theme (default dark, decision D11). Storage may be blocked.
+      try {
+        document.documentElement.dataset.theme = localStorage.getItem('chompchomp.theme') === 'bath-light' ? 'bath-light' : 'spooky-dark';
+      } catch (e) {
+        document.documentElement.dataset.theme = 'spooky-dark';
+      }
+      // If the game script never takes over (it failed to load or run), show the friendly message after 20 s.
+      setTimeout(function () {
+        var splash = document.getElementById('splash');
+        if (splash && document.body.contains(splash)) splash.className += ' splash--failed';
+      }, 20000);
+    </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="splash" id="splash">
+        <span class="splash__sr" role="status">Loading the game</span>
+        <div class="splash__mascot" aria-hidden="true">
+          <svg class="splash__ghost" viewBox="-70 -86 140 172" focusable="false">
+            <ellipse class="sp-line sp-body" cx="-54" cy="-8" rx="10" ry="19" transform="rotate(28 -54 -8)" />
+            <ellipse class="sp-line sp-body" cx="54" cy="-8" rx="10" ry="19" transform="rotate(-28 54 -8)" />
+            <path
+              class="sp-line sp-fill"
+              d="M-45 42 V-12 C-45 -60 -26 -76 0 -76 C26 -76 45 -60 45 -12 V42 Q37.5 54 30 42 Q22.5 30 15 42 Q7.5 54 0 42 Q-7.5 30 -15 42 Q-22.5 54 -30 42 Q-37.5 30 -45 42 Z"
+            />
+            <path class="sp-line sp-nofill" d="M-33 -24 q9 -11 18 0" />
+            <path class="sp-line sp-nofill" d="M15 -24 q9 -11 18 0" />
+            <circle class="sp-accent" cx="-32" cy="-10" r="7" opacity="0.85" />
+            <circle class="sp-accent" cx="32" cy="-10" r="7" opacity="0.85" />
+            <path class="sp-line sp-dark" d="M-13 -16 q13 26 26 0 z" />
+            <ellipse class="sp-accent" cx="0" cy="-6" rx="7" ry="4.5" />
+          </svg>
+          <svg class="splash__duck" viewBox="-70 -86 140 172" focusable="false">
+            <ellipse class="sp-line sp-body" cx="-52" cy="12" rx="10" ry="22" transform="rotate(30 -52 12)" />
+            <ellipse class="sp-line sp-body" cx="52" cy="12" rx="10" ry="22" transform="rotate(-30 52 12)" />
+            <ellipse class="sp-line sp-accent" cx="-20" cy="68" rx="14" ry="7" />
+            <ellipse class="sp-line sp-accent" cx="20" cy="68" rx="14" ry="7" />
+            <circle class="sp-line sp-fill" cx="0" cy="26" r="46" />
+            <circle class="sp-line sp-fill" cx="0" cy="-30" r="32" />
+            <path class="sp-line sp-nofill" d="M-6 -62 q-4 -12 4 -14 M2 -62 q2 -10 10 -10" />
+            <path class="sp-line sp-nofill" d="M-12 -36 q6 -9 12 0 M2 -36 q6 -9 12 0" transform="translate(-1 -2)" />
+            <ellipse class="sp-line sp-accent" cx="0" cy="-17" rx="17" ry="9" />
+            <path class="sp-line sp-nofill" d="M-12 -17 H12" />
+            <circle class="sp-accent" cx="-26" cy="-22" r="6" opacity="0.7" />
+            <circle class="sp-accent" cx="26" cy="-22" r="6" opacity="0.7" />
+          </svg>
+        </div>
+        <p class="splash__name">chompchomp</p>
+        <div class="splash__busy" aria-hidden="true">
+          <div class="splash__dots"><span></span><span></span><span></span></div>
+          <p class="splash__text">Getting ready...</p>
+        </div>
+        <div class="splash__failed">
+          <p class="splash__text">Oops, the toys got stuck!</p>
+          <button type="button" class="splash__again" onclick="location.reload()">Try again</button>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
-

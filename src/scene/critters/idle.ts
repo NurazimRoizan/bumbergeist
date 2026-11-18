@@ -28,7 +28,7 @@ export interface IdleHandle {
 }
 
 /** Why every idle loop may be paused. The loops resume when no reason is left. */
-export type IdleSuspendReason = 'hidden' | 'reducedMotion' | 'swap';
+export type IdleSuspendReason = 'hidden' | 'reducedMotion' | 'swap' | 'screen';
 
 interface Pose {
   x: number;

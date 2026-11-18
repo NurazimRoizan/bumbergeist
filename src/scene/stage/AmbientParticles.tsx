@@ -5,6 +5,7 @@ import { AdditiveBlending, Color, NormalBlending, Object3D, PlaneGeometry } from
 import type { InstancedMesh } from 'three';
 import { THEMES } from '../../ui/theme/themes';
 import { useSceneThemeStore } from '../sceneThemeStore';
+import { isPageIdle, onPageIdleChange } from '../pageActivity';
 import { CAMERA_TILT_DEG, themeParticles } from './particleLayout';
 import type { Particle } from './particleLayout';
 import { getParticleFade } from './particleFade';
@@ -147,14 +148,15 @@ function ParticleLayer({ theme }: { theme: SceneThemeKey }) {
       ease: 'linear',
       onUpdate: () => write(clock.t),
     });
-    const onVisibility = (): void => {
-      if (document.hidden) animation.pause();
+    // Paused while the tab is hidden or the home screen covers the game screen.
+    const onIdleChange = (): void => {
+      if (isPageIdle()) animation.pause();
       else animation.play();
     };
-    document.addEventListener('visibilitychange', onVisibility);
-    if (document.hidden) animation.pause();
+    const stopListening = onPageIdleChange(onIdleChange);
+    onIdleChange();
     return () => {
-      document.removeEventListener('visibilitychange', onVisibility);
+      stopListening();
       animation.cancel();
     };
   }, [groups]);

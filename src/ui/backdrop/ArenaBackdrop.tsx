@@ -1,6 +1,7 @@
 import { animate } from 'animejs';
 import type { JSAnimation } from 'animejs';
 import { useEffect, useRef } from 'react';
+import { isGameScreenHidden, onPageIdleChange } from '../../scene/pageActivity';
 import { useThemeStore } from '../../store/themeStore';
 import { layoutBubbles, layoutStars, layoutWisps } from './backdropConfig';
 
@@ -23,26 +24,45 @@ const prefersReducedMotion = (): MediaQueryList | null =>
  * position and size in `style`; it never touches the animated properties, so a re-render cannot snap them back.
  * Motion is skipped under reduced motion and paused while the tab is hidden.
  */
-export function ArenaBackdrop() {
-  const themeId = useThemeStore((s) => s.themeId);
-  return themeId === 'spooky-dark' ? <NightSky key={themeId} /> : <BathSky key={themeId} />;
+/** Both layers take `followGameScreen` (default true): the game screen's copy stops while the home screen covers it; the home screen's own copy passes false and keeps moving. */
+interface LayerProps {
+  followGameScreen?: boolean;
 }
 
-export function ArenaAtmosphere() {
+export function ArenaBackdrop({ followGameScreen = true }: LayerProps) {
   const themeId = useThemeStore((s) => s.themeId);
-  return themeId === 'spooky-dark' ? <Wisps key={themeId} /> : <Bubbles key={themeId} />;
+  return themeId === 'spooky-dark' ? <NightSky key={themeId} followGameScreen={followGameScreen} /> : <BathSky key={themeId} />;
 }
 
-/** Runs `build` once motion is allowed, and keeps it paused or stopped as the tab and the OS setting change. */
-function useAmbientMotion(root: React.RefObject<HTMLDivElement | null>, build: (root: HTMLDivElement) => JSAnimation[]): void {
+export function ArenaAtmosphere({ followGameScreen = true }: LayerProps) {
+  const themeId = useThemeStore((s) => s.themeId);
+  return themeId === 'spooky-dark' ? (
+    <Wisps key={themeId} followGameScreen={followGameScreen} />
+  ) : (
+    <Bubbles key={themeId} followGameScreen={followGameScreen} />
+  );
+}
+
+/**
+ * Runs `build` once motion is allowed, and keeps it paused or stopped as the tab and the OS setting change.
+ * While the home screen covers the game screen (`followGameScreen`), the layer is stopped, not just paused: the
+ * game screen is `display: none` then, and a bubble layer built at zero height would rise by the wrong distance.
+ * It is built again, at its real size, when the game screen comes back.
+ */
+function useAmbientMotion(
+  root: React.RefObject<HTMLDivElement | null>,
+  build: (root: HTMLDivElement) => JSAnimation[],
+  followGameScreen: boolean,
+): void {
   useEffect(() => {
     const element = root.current;
     if (!element) return;
     let animations: JSAnimation[] = [];
     const reduced = prefersReducedMotion();
+    const coveredByHome = (): boolean => followGameScreen && isGameScreenHidden();
 
     const start = (): void => {
-      if (animations.length > 0 || reduced?.matches === true) return;
+      if (animations.length > 0 || reduced?.matches === true || coveredByHome()) return;
       animations = build(element);
       if (document.hidden) for (const a of animations) a.pause();
     };
@@ -50,7 +70,12 @@ function useAmbientMotion(root: React.RefObject<HTMLDivElement | null>, build: (
       for (const a of animations) a.cancel();
       animations = [];
     };
-    const onVisibility = (): void => {
+    const onIdleChange = (): void => {
+      if (coveredByHome()) {
+        stop();
+        return;
+      }
+      if (reduced?.matches !== true) start();
       for (const a of animations) {
         if (document.hidden) a.pause();
         else a.play();
@@ -62,14 +87,14 @@ function useAmbientMotion(root: React.RefObject<HTMLDivElement | null>, build: (
     };
 
     start();
-    document.addEventListener('visibilitychange', onVisibility);
+    const stopListening = onPageIdleChange(onIdleChange);
     reduced?.addEventListener('change', onMotionSetting);
     return () => {
-      document.removeEventListener('visibilitychange', onVisibility);
+      stopListening();
       reduced?.removeEventListener('change', onMotionSetting);
       stop();
     };
-  }, [root, build]);
+  }, [root, build, followGameScreen]);
 }
 
 const nodes = (root: HTMLElement, selector: string): HTMLElement[] => Array.from(root.querySelectorAll<HTMLElement>(selector));
@@ -130,9 +155,9 @@ const buildBubbles = (root: HTMLDivElement): JSAnimation[] => {
   });
 };
 
-function NightSky() {
+function NightSky({ followGameScreen }: Required<LayerProps>) {
   const root = useRef<HTMLDivElement>(null);
-  useAmbientMotion(root, buildStars);
+  useAmbientMotion(root, buildStars, followGameScreen);
   return (
     <div ref={root} className="arena-backdrop arena-backdrop--night" aria-hidden="true">
       <svg className="backdrop-moon" viewBox="0 0 64 64" focusable="false">
@@ -153,9 +178,9 @@ function BathSky() {
   );
 }
 
-function Wisps() {
+function Wisps({ followGameScreen }: Required<LayerProps>) {
   const root = useRef<HTMLDivElement>(null);
-  useAmbientMotion(root, buildWisps);
+  useAmbientMotion(root, buildWisps, followGameScreen);
   return (
     <div ref={root} className="arena-atmosphere" aria-hidden="true">
       {WISPS.map((w, i) => (
@@ -169,9 +194,9 @@ function Wisps() {
   );
 }
 
-function Bubbles() {
+function Bubbles({ followGameScreen }: Required<LayerProps>) {
   const root = useRef<HTMLDivElement>(null);
-  useAmbientMotion(root, buildBubbles);
+  useAmbientMotion(root, buildBubbles, followGameScreen);
   return (
     <div ref={root} className="arena-atmosphere" aria-hidden="true">
       {BUBBLES.map((b, i) => (
