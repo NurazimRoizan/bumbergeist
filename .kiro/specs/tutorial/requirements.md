@@ -2,6 +2,8 @@
 
 > Spec 3 of 5 in the "game shell" series: mobile-ui -> home-and-settings -> **tutorial** -> campaign -> daily-puzzle. Depends on **mobile-ui** (the phone layout and touch sizes), **home-and-settings** (the "How to play" button on the home screen, the settings and saved-data reset) and **theme-foundation** (themes, species names). Decisions D1-D27 are in the "Series context and decision log" at the top of `theme-foundation/requirements.md`; read it first. D9 matters most here: the design target is a 5-year-old, widening to older players.
 
+> **What mobile-ui built (read before designing screens; decisions D36-D41):** the phone layout is five bands in one column (header, arena, sandbox tab bar in the sandbox only, belt strip, control bar). Things a tutorial will point at: the pulsing '+' on the first empty belt slot (it pulses until the sticker picker has been opened once), the picker panel over the arena (it opens from any empty slot), tapping a filled directional slot to show its direction cross, the red x badge on the selected slot to remove it, dragging a slot out to a trash band above the belt, and the Play row. Overlays should use src/ui/BottomSheet.tsx or the same non-modal approach as the picker panel; do not cover the belt strip or the control bar unless the step needs it.
+
 ## Introduction
 
 The game is a plan-then-watch puzzle. The player builds a **belt** of stickers; the critters run the belt in order, over and over; the player cannot steer during the match. To win, a player needs to understand five things that nothing in the game teaches today:

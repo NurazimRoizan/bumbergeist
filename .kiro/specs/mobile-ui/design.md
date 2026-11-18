@@ -1,5 +1,7 @@
 # Design: Mobile UI (portrait phones)
 
+> **Update (D36-D41):** sections 3.2 (bands), 3.3 (budget), 3.6 (tray) and 3.10 (overlays) are superseded. Bands now: header 94 px, arena (the rest, 62 to 73%), sandbox tab bar 48 px (sandbox only), belt strip 74 to 84 px, control bar 73 px. The picker panel (PickerPanel.tsx: header 44 px, then the cards or the direction cross) floats over the bottom of the arena inside .overlay-stack and takes no layout space, so the 3D canvas never resizes when it opens. Open state is UI-only in editorStore (pickerOpen, pickerSeen, directionOpen). SlotEditor is the cross only; Remove is the badge in Belt.tsx; Move left/right are hidden buttons (SlotMoves). Sheets use BottomSheet.tsx (D40). The levels sheet, the sandbox settings and later the home-and-settings sheet share it.
+
 ## 1. Current state (measured)
 
 `AppLayout` is `header / main.arena / footer.dock`, where the dock is `dock__scroll` (belt, caption, sticker cards, popover) plus `Controls`. On portrait screens the canvas gets about 34% of the height and the dock gets the rest, but the belt and the cards live inside the scrolling part of the dock, so on a 360 x 740 phone only 127 px of 597 px are visible (see requirements, introduction). The slot popover is positioned over the arena. `.header` wraps to two or three rows (126 to 170 px). Existing responsive rules: `@media (min-aspect-ratio: 1/1)` (landscape side panel), `@media (max-aspect-ratio: 1/1)` (levels sheet at the bottom), and one `@media (max-width: 520px)` header tweak.

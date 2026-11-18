@@ -2,6 +2,8 @@
 
 > Spec 2 of 5 in the "game shell" series: mobile-ui -> **home-and-settings** -> tutorial -> campaign -> daily-puzzle. Depends on **mobile-ui** (the phone layout bands and the 48 px touch rules) and uses **theme-foundation** (themes, storage wrappers). Decisions D1-D27 are in the "Series context and decision log" at the top of `theme-foundation/requirements.md`; read it first. Independent of themed-audio, but the sound rows of the settings plug into the sound settings that spec creates.
 
+> **What mobile-ui built (read before designing screens; decisions D36-D41):** the phone layout is five bands in one column (header, arena, sandbox tab bar in the sandbox only, belt strip, control bar). The header has one 'Sound and theme' menu button (HeaderMenu.tsx) that this spec replaces with the settings sheet. Sheets use src/ui/BottomSheet.tsx (a native dialog that rises from the bottom edge over everything, with a heading, a 48 px Close button, Escape and a tap on the backdrop); build the settings sheet with it. The sticker picker is a panel over the arena (PickerPanel.tsx), not a sheet. Phone-only code switches on usePhoneLayout() or the CSS media query in src/ui/phone/phoneLayout.ts. A home screen that sits in front of the game should keep the .app-layout structure behind it unchanged.
+
 ## Introduction
 
 Today the game opens straight on the board. There is no front door, no one place for the choices a player (or a parent) makes, and the header carries every switch. What exists:

@@ -2,6 +2,8 @@
 
 > Spec 1 of 5 in the "game shell" series: **mobile-ui** -> home-and-settings -> tutorial -> campaign -> daily-puzzle. Mobile comes first because every later screen is built on the layout this spec fixes. Decisions D1-D25 are in the "Series context and decision log" at the top of `theme-foundation/requirements.md`; read it first (D26, portrait only, is added there by this spec).
 
+> **Update after the owner's reviews (D36-D41, read these first):** the 'tray' below became a **picker panel over the arena** (D41), the slot editor is the direction cross only with a delete badge on the slot (D38), the sticker text is one line (D39), the sandbox uses a tab bar and a bottom sheet (D40), the header keeps one menu button (D36) and the lock chip sits on the arena (D37). Where a requirement below says 'tray', read 'picker panel'; where it says the arena is at least 36% of the height, that is now the floor with the panel closed (the real value is 62 to 73%). Requirement 4.5 (Critter Size caption) is met by the 'Size N' pill in the panel header; requirement 5.1 (Move, Remove, Done) is replaced by D38; requirement 6.3 (control bar reachable while the tray is open) holds because the panel is not modal.
+
 ## Introduction
 
 On a phone the game is hard to use. These numbers were measured in Chrome with mobile emulation (two device pixels per pixel, dark theme, default level), before this spec:
@@ -205,7 +207,7 @@ Constraints from the project rules apply: strict TypeScript, no `any`; `src/core
 3. ANY new pure logic (the phone breakpoint, size budgets, the tray state) SHALL have Vitest tests in the node environment; no DOM library is added.
 4. A scripted visual check SHALL record screenshots and element sizes at 360 x 640, 360 x 740, 375 x 667, 390 x 844, 412 x 915 and 430 x 932, in both themes, plus 768 x 1024 and 1366 x 768 for the unchanged layouts.
 5. A REAL-DEVICE check on the owner's OnePlus 15 (Chrome) SHALL be done and reported (what worked, what did not), or stated as not done; the small-phone check is Chrome DevTools device emulation of the iPhone SE (375 x 667) (decision D27).
-6. `docs/assets-required.md` SHALL not need changes (no art is added); the TEMPORARY theming note in `references.md` is not touched by this spec.
+6. `docs/assets-required.md` SHALL not need changes (no art is added).
 
 ## Open questions
 
