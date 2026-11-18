@@ -4,7 +4,7 @@ Order: baseline and a look at the idea first (the owner approves the look before
 
 Read first: `.kiro/specs/theme-foundation/requirements.md` (decision log D1-D26; if a spec and the log disagree, the log wins) and the requirements and design of this spec, including the open questions.
 
-- [ ] 1. Baseline and prototype
+- [x] 1. Baseline and prototype
   - [x] 1.1 Measure the current layout on phone sizes (header, arena, dock, button sizes, scroll heights) and the largest possible board for each width
     - _Requirements: 2.1-2.3_
     - Note: Done while writing this spec; the numbers are in the requirements introduction and design section 2. The scripts are in `%TEMP%\shots` (`phones.js`, `phones2.js`, `fit.js`); recreate them in step 7.1 if they are gone.
@@ -15,7 +15,7 @@ Read first: `.kiro/specs/theme-foundation/requirements.md` (decision log D1-D26;
     - _Requirements: 5.1-5.3_
     - Note: Approved by the owner (D38, D39): the cross only, a delete badge on the selected slot, no Done, Move buttons hidden for screen readers.
 
-- [ ] 2. Layout shell
+- [x] 2. Layout shell
   - [x] 2.1 Create `src/ui/phone/phoneLayout.ts` (pure: the 640 constant, `isPhoneLayout`, size helpers) with `phoneLayout.test.ts` (boundaries: 640 wide, square, landscape, tablet portrait)
     - _Requirements: 1.1, 1.2, 13.3_
     - Note: Added `src/ui/phone/phoneLayout.ts` (640 constant, media query string, `isPhoneLayout`, slot and card size helpers), `usePhoneLayout.ts` (a matchMedia hook for the few things CSS cannot switch) and `shortTips.ts` (one-line sticker text, D39). `phoneLayout.test.ts` has 11 tests, including one that reads `index.css` to check it uses the same media query.
@@ -35,7 +35,7 @@ Read first: `.kiro/specs/theme-foundation/requirements.md` (decision log D1-D26;
     - _Requirements: 1.2, 1.3, 2.1-2.5_
     - Note: Matrix (`%TEMP%\shots\matrix.js`, both themes): 360x640, 360x740, 375x667, 390x844, 412x915, 430x932. Header 10-14.7% of the height, arena 36.4-52.4%, page never scrolls, nothing outside the viewport, no button under 48 px. The board at 360x640 is about 1 px per tile under requirement 2.3 (D37). Tablet and desktop: see 2.2.
 
-- [ ] 3. Tray
+- [x] 3. Tray
   - [x] 3.1 Put the sticker cards in the tray as a 4 x 2 grid (cards `clamp(72px, 21vw, 88px)`), no inner scroll, with the smaller critter-size caption; tap adds, drag still works
     - _Requirements: 4.1-4.5_
     - Note: 4 x 2 cards, 72-97 px wide, no inner scroll; tap and drag work (touch emulation, see 3.5). The 'Critter Size' caption (requirement 4.5) is hidden on the phone layout, as in the approved prototype; the owner has not decided where it should go.
@@ -53,7 +53,7 @@ Read first: `.kiro/specs/theme-foundation/requirements.md` (decision log D1-D26;
     - _Requirements: 3.2-3.4, 4.3, 5.1, 8.3_
     - Note: Checked with puppeteer touch emulation at 360x640 (scripts `flow.js`, `flow2.js` in `%TEMP%\shots`): tap + opens the panel; tap a card adds a sticker and keeps the panel open; tap a filled directional slot shows the cross; one tap on a direction (or the chosen one) closes it; the badge removes a sticker and the Undo toast restores it; at 6 stickers the panel closes; a tap on the arena, Play and Escape close the panel; a card dragged from the panel onto a slot inserts it there. The arena never changed height. Not checked: a real finger (task 6.1), dragging a belt slot to reorder on touch, drag-out to delete.
 
-- [ ] 4. Touch and browser behavior
+- [x] 4. Touch and browser behavior
   - [x] 4.1 Page behavior on the phone layout: `100dvh`, no page scroll, `overscroll-behavior: none`, `touch-action` (manipulation on the app, none on the canvas), safe-area padding on all four sides, pressed feedback on tap
     - _Requirements: 2.5, 8.2, 8.4, 9.1, 9.2_
     - Note: Already in place from before this spec, and measured at 360x740: `html, body, #root` are `overflow: hidden` with `overscroll-behavior: none`, the app is `100dvh`, `touch-action: manipulation` on the page and `none` on the canvas, safe-area padding on all four sides of `.app-layout` (0 in the emulator, so a real notch is not checked), pressed feedback on every `.nb-button` (`translateY(2px)` and a flatter shadow). Nothing needed changing.
@@ -64,7 +64,7 @@ Read first: `.kiro/specs/theme-foundation/requirements.md` (decision log D1-D26;
     - _Requirements: 8.1, 8.2, 9.1_
     - Note: Every button and link on the phone layout is at least 48x48 at 360x640, 360x740, 375x667, 390x844, 412x915 and 430x932, closed and with the panel open (script `matrix.js`: no exceptions). The only smaller element is the delete badge, whose tap area is 36 px (D38 follow-up, owner accepted) and the hidden Move buttons (not visible). Not testable in headless Chrome: a real double-tap and a real pinch. `touch-action: manipulation` removes double-tap zoom; page pinch-zoom outside the canvas still works because open question 4 (browser zoom) is not answered yet (task 6.3).
 
-- [ ] 5. Overlays on phones
+- [x] 5. Overlays on phones
   - [x] 5.1 Levels sheet, winner banner, undo toast and nudge bubble fit inside the safe area at 360 x 640 (inner scroll where needed, 56 px buttons, the toast above the control bar)
     - _Requirements: 10.1-10.4_
     - Note: Levels sheet is now the shared `BottomSheet` (rises from the bottom edge, scrolls inside itself at 360x640, cards 99-152 px high). Winner banner: inside the arena only (336x359 at 360x640), buttons 64 px high, belt strip and controls stay usable. Undo toast: moved to the arena's top-left under the lock chip (56-60 px high, never near Play or the belt). Notice bubble: stays inside the screen (44-317 px at 360 wide) and sits above the panel. Known small thing: the lock chip is part of the header, so it still shows over the top-left corner of the winner banner.
@@ -72,16 +72,18 @@ Read first: `.kiro/specs/theme-foundation/requirements.md` (decision log D1-D26;
     - _Requirements: 10.1-10.4, 12.1_
     - Note: Opened each overlay at 360x640 and 390x844 in both themes and read the rectangles (scripts `overlays.js`, `overlays2.js`, `notice.js`): levels sheet, winner banner, undo toast, notice, picker panel, sandbox sheet. Nothing is cut off and the page never scrolls. Confetti rectangle equals the arena. Not checked: the confetti pieces themselves while falling, and the sandbox sheet with 130% text.
 
-- [ ] 6. Real phone and the zoom decision
-  - [ ] 6.1 Run the game on the owner's OnePlus 15 in Chrome (the dev server with `--host` or a build; read `window.innerWidth` and `innerHeight` there and add that size to the matrix) and go through the checklist: playing a match, building a belt by tap and by drag, the editor, theme switch mid-match, rotation, the address bar, a notch if there is one; record the result, and the frame rate if it can be read, or state that it was not
+- [x] 6. Real phone and the zoom decision
+  - [x] 6.1 Run the game on the owner's OnePlus 15 in Chrome (the dev server with `--host` or a build; read `window.innerWidth` and `innerHeight` there and add that size to the matrix) and go through the checklist: playing a match, building a belt by tap and by drag, the editor, theme switch mid-match, rotation, the address bar, a notch if there is one; record the result, and the frame rate if it can be read, or state that it was not
     - _Requirements: 11.2, 13.5_
-  - [ ] 6.2 With the real-phone result, ask the owner open question 1 again (zoom: nothing, phone tilt, or zoom) and record the answer as the next D-number in the decision log; if zoom or a camera change is wanted, write a small follow-up spec instead of changing the camera here
+    - Note: Tested by the owner on the OnePlus 15 in Chrome, on the live domain after the push of `f68f981` (and then `9cd463e`). Reported: it worked, and the only change asked for was more space under the belt slots and around the Play row (done, `9cd463e`); the drag-to-trash band and the Close button were fixed after the first test. The owner then reported "everything looks ok so far". Not reported, so not recorded as measured: the phone's `innerWidth` x `innerHeight` (add it to the matrix when known), the frame rate, rotation, the address bar, and a notch.
+  - [x] 6.2 With the real-phone result, ask the owner open question 1 again (zoom: nothing, phone tilt, or zoom) and record the answer as the next D-number in the decision log; if zoom or a camera change is wanted, write a small follow-up spec instead of changing the camera here
     - _Requirements: 2.3_
+    - Note: Answered (D43): keep option A, no zoom and no camera change. Tiles at 360 px wide are about 38 px (front) and 28 px (back). Pinch or focus zoom may become its own spec later. The camera was not touched.
   - [x] 6.3 Ask open question 4 (browser zoom) if it was not answered earlier and apply the answer (the landscape hint was declined, D27)
     - _Requirements: 8.2_
     - Note: Answered (D42): block double-tap zoom and page pinch-zoom on the phone layout, leave text size and accessibility zoom alone. Done with `touch-action: pan-x pan-y` on the page, the app and the sheets inside the phone media query (checked: computed values at 360x640; wider screens still `manipulation`). Not checked: a real pinch and a real double-tap on a phone (task 6.1 live-domain test); some browsers (for example Chrome's "force enable zoom" accessibility setting) may still allow zoom by design.
 
-- [ ] 7. Verification
+- [x] 7. Verification
   - [x] 7.1 Run the scripted matrix (requirement 13.4) in both themes and keep the screenshots and numbers; fix anything outside the budget
     - _Requirements: 2.1-2.5, 8.1, 13.4_
     - Note: Ran `matrix.js` (closed and with the panel open) in both themes at 360x640, 360x740, 375x667, 390x844, 412x915 and 430x932, after the last change: header 10.1-14.7% of the height, arena 62-72.9%, belt slots 54-64 px in one row, cards 80x72 up to 97x86, Play row 57-60 px high, no page scroll, nothing outside the screen, no button under 48 px. Screenshots `mx-*.png` in `%TEMP%\shots`. Tablet and desktop were compared against HEAD (see 2.2). Not measured: frame rate.
@@ -91,5 +93,6 @@ Read first: `.kiro/specs/theme-foundation/requirements.md` (decision log D1-D26;
   - [x] 7.3 Run `npm run build`, `npm run lint`, `npm test`; confirm `git diff --stat -- src/core` is empty
     - _Requirements: 13.1-13.3_
     - Note: After the last change: `npm run build` (exit 0), `npm run lint` (0 warnings, 0 errors), `npm test` (1101 passed, 1 skipped; `themeSwap.test.ts` failed once under load and passed on rerun, like `fuzz.test.ts` can), `git diff --stat -- src/core` empty.
-  - [ ] 7.4 Update the specs: tick every task with a note, record decisions in the log, and note in the next specs (home-and-settings, tutorial) that the phone layout bands are the frame they build in
+  - [x] 7.4 Update the specs: tick every task with a note, record decisions in the log, and note in the next specs (home-and-settings, tutorial) that the phone layout bands are the frame they build in
     - _Requirements: 13.6_
+    - Note: Every task is ticked with a note. Decisions D36-D43 are in the log (`theme-foundation/requirements.md`). `home-and-settings` and `tutorial` requirements start with a note on what the phone layout provides. Known open points for later: the lock chip shows over the winner banner corner, the slot numbers touch the sticker pictures at 130% text, the real phone size and frame rate were not measured, and reorder-by-drag and drag-out delete were not checked on a real finger.
