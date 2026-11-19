@@ -12,6 +12,7 @@ const LESSON: LessonMatch = {
   enemyFacing: 'DOWN',
   enemyPatience: 6,
   playerFacing: 'LEFT',
+  playerHead: null,
   playerPatience: 3,
   maxRounds: 12,
 };

@@ -123,6 +123,8 @@ describe.each([['phone', true], ['wide', false]] as const)('the whole course on 
 
     const end = r.tutorial.getState();
     expect(end.run, id).toEqual({ status: 'done', lessonId: id });
+    // The Critter stayed in the middle through the belt edits (no fallback to the default layout in the store).
+    expect(r.game.getState().startHead.PLAYER, `${id} start cell after the fix`).toBe(plan.match.playerHead);
     expect(end.progress[plan.id]).toBe('done');
     // On a wide screen the sticker cards are always shown, so "Tap the plus!" passes by itself and is never shown.
     const expected = steps.filter((s) => phone || s.waitFor !== 'pickerOpened').map((s) => s.id);

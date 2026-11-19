@@ -15,6 +15,11 @@ export interface LessonMatch {
   readonly enemyFacing: StartFacing;
   readonly enemyPatience: number;
   readonly playerFacing: StartFacing;
+  /**
+   * The player's start cell (its head), or null for the umpire's default (row 2, left edge). The lessons put the
+   * player in the middle of the board, so the child's Critter is where the eye goes first (owner, tutorial phone test).
+   */
+  readonly playerHead: number | null;
   /** How many Peek misses in a row the player's Critter puts up with (1 to 16). */
   readonly playerPatience: number;
   /** The round limit: the lesson ends on tiles when it is reached. */
@@ -28,7 +33,7 @@ export function buildLessonState(match: LessonMatch, playerBelt: readonly BeltEn
     makeBelt(match.enemyBelt),
     match.maxRounds,
     { PLAYER: match.playerFacing, ENEMY: match.enemyFacing },
-    { PLAYER: null, ENEMY: match.enemyHead },
+    { PLAYER: match.playerHead, ENEMY: match.enemyHead },
     { PLAYER: match.playerPatience, ENEMY: match.enemyPatience },
   );
 }

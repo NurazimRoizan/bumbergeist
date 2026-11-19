@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { DIRECTIONS, getSticker, MAX_BELT_LENGTH, MIN_BELT_LENGTH, STICKER_TYPES } from '../core';
 import type { BeltEntry, Direction, StickerType } from '../core';
-import { runLesson } from './lessonMatch';
+import { buildLessonState, runLesson } from './lessonMatch';
 import type { LessonEvent, LessonRun } from './lessonMatch';
-import { FIXED_BELT, LESSON_PLANS, planOf, START_BELT } from './tutorialBelts';
+import { FIXED_BELT, LESSON_PLANS, planOf, PLAYER_START, START_BELT } from './tutorialBelts';
 import type { LessonPlan } from './tutorialBelts';
 
 /** Longest a lesson's winning match may take: 30 turns is about 18 s at 1x (600 ms a step). */
@@ -42,6 +42,33 @@ describe('the course covers the game', () => {
   it('keeps lesson 1 as START_BELT and FIXED_BELT', () => {
     expect(START_BELT).toBe(planOf('spot-and-bonk').startBelt);
     expect(FIXED_BELT).toBe(planOf('spot-and-bonk').fixedBelt);
+  });
+
+  it('starts the child\'s Critter in the middle of the board in every lesson, with no enemy body wrapped round an edge', () => {
+    for (const plan of LESSON_PLANS) {
+      // The fixed belt must fit too: if a longer body ran into the enemy, a belt edit in the game would quietly move
+      // both Critters back to the default layout (the store's fallback), and the child's Critter would jump away.
+      const fixed = buildLessonState(plan.match, plan.fixedBelt);
+      expect(fixed.ok && fixed.value.critters['P-0']?.bodyCells[0], `${plan.id} fixed belt`).toBe(PLAYER_START);
+      const built = buildLessonState(plan.match, plan.startBelt);
+      expect(built.ok, plan.id).toBe(true);
+      if (!built.ok) continue;
+      const player = built.value.critters['P-0'];
+      expect(player?.bodyCells[0], plan.id).toBe(PLAYER_START);
+      // Every player tile is in rows 3 to 4 (0-based) and columns 2 to 5: the middle of the 8 x 8 board.
+      for (const cell of player?.bodyCells ?? []) {
+        expect(Math.floor(cell / 8), `${plan.id} row`).toBeGreaterThanOrEqual(3);
+        expect(Math.floor(cell / 8), `${plan.id} row`).toBeLessThanOrEqual(4);
+        expect(cell % 8, `${plan.id} column`).toBeGreaterThanOrEqual(2);
+        expect(cell % 8, `${plan.id} column`).toBeLessThanOrEqual(5);
+      }
+      // A wrapped body (half at one edge, half at the other) looks like two Critters on the screen.
+      const enemy = built.value.critters['E-0']?.bodyCells ?? [];
+      const rows = new Set(enemy.map((c) => Math.floor(c / 8)));
+      const cols = new Set(enemy.map((c) => c % 8));
+      const straight = rows.size === 1 ? Math.max(...cols) - Math.min(...cols) === enemy.length - 1 : Math.max(...rows) - Math.min(...rows) === enemy.length - 1;
+      expect(straight, `${plan.id} enemy ${enemy.join(',')}`).toBe(true);
+    }
   });
 });
 
