@@ -240,3 +240,14 @@ export const LESSON_5_STEPS: readonly TutorialStep[] = [
 /** The text with the species names put in. */
 export const fillText = (text: string, names: { readonly mine: string; readonly theirs: string }): string =>
   text.replace(/\{mine\}/g, names.mine).replace(/\{theirs\}/g, names.theirs);
+
+/**
+ * True when the child has to tap the lit control to go on (a slot, the plus, a sticker card, an arrow, Play): only
+ * then the hand points at it. On the other steps the child just looks (Next moves on, or the match plays), so a hand
+ * would invite a tap that does nothing; the ring breathes slowly instead (owner, during the phone test).
+ */
+export const asksForTap = (step: TutorialStep): boolean =>
+  step.waitFor === 'pickerOpened' || step.waitFor === 'beltFixed' || step.waitFor === 'playbackStarted' || step.waitFor.startsWith('slotSelected:');
+
+/** True when nothing the child does can move the step on: the match is playing to its end. Not a "stuck" step. */
+export const isWatching = (step: TutorialStep): boolean => step.waitFor === 'matchFinished';

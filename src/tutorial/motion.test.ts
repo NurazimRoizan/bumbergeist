@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { bob, prefersReducedMotion, riseIn, settleIn, stopMotion } from './motion';
+import { bob, breathe, prefersReducedMotion, riseIn, settleIn, stopMotion } from './motion';
 
 const stubWindow = (reduce: boolean): void => {
   vi.stubGlobal('window', { matchMedia: (query: string) => ({ matches: reduce && query.includes('reduce') }) });
@@ -23,6 +23,7 @@ describe('calm motion (requirement 6.5)', () => {
     expect(riseIn(element)).toBeNull();
     expect(settleIn(element)).toBeNull();
     expect(bob(element)).toBeNull();
+    expect(breathe(element, { width: 300, height: 50 })).toBeNull();
     expect(element.style.opacity).toBe(''); // the bubble is not hidden for an animation that never plays
   });
 

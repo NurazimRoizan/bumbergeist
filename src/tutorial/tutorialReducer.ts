@@ -1,3 +1,4 @@
+import { isWatching } from './tutorialScript';
 import type { Signal, TutorialStep } from './tutorialScript';
 
 /**
@@ -152,8 +153,9 @@ export function tutorialReducer(state: TutorialState, event: TutorialEvent, step
 
     case 'tick': {
       if (state.status !== 'running' || event.dtMs <= 0) return state;
-      const waiting = steps[state.step]?.waitFor !== 'next';
-      if (!waiting) return state; // a Next step has no timer: the child taps when ready
+      const step = steps[state.step];
+      // A Next step has no timer (the child taps when ready), and neither has watching the match play out.
+      if (step === undefined || step.waitFor === 'next' || isWatching(step)) return state;
       const sinceMs = state.sinceMs + event.dtMs;
       const hint: Hint = sinceMs >= HINT_2_MS ? 2 : sinceMs >= HINT_1_MS ? 1 : 0;
       return hint === state.hint && sinceMs === state.sinceMs ? state : { ...state, sinceMs, hint: hint > state.hint ? hint : state.hint };

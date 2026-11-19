@@ -6,14 +6,14 @@ import { useBoardLoadingView } from '../ui/loading/boardLoading';
 import { useSpeciesName } from '../ui/theme/useSpeciesName';
 import { Guide } from './Guide';
 import { nextLessonId, stepsFor } from './lessonScripts';
-import { bob, riseIn, settleIn, stopMotion } from './motion';
+import { bob, breathe, riseIn, settleIn, stopMotion } from './motion';
 import { insideSafeArea, overlaps, placeBubble, spotlightRect } from './placement';
 import type { Rect, Size } from './placement';
 import { StepPicture } from './StepPicture';
 import { isWaitingToAppear } from './tutorialReducer';
 import { tutorialController } from './tutorialRuntime';
 import { useTutorialStore } from './tutorialStore';
-import { fillText } from './tutorialScript';
+import { asksForTap, fillText } from './tutorialScript';
 import type { TutorialStep } from './tutorialScript';
 import { useAnchorRect, useElementRect, useInsets, useViewport } from './useCoachGeometry';
 
@@ -136,6 +136,8 @@ function CoachStep({ step, isLast, following, hint, nudge }: CoachStepProps) {
   // A step that only explains takes taps on Next (or on the bubble); the others take the child's own tap on the
   // spotlighted control. Strict: only those steps open a hole in the blockers, and only as big as the control.
   const explains = step.waitFor === 'next';
+  // The hand only where the child must tap the lit control; on the steps where the child only looks, the ring breathes.
+  const tap = asksForTap(step);
   const hole = anchorRect !== null && !explains ? anchorRect : null;
 
   // Skip stays with the bubble, right-aligned just below it (or above it when there is no room), and never covers the
@@ -199,8 +201,8 @@ function CoachStep({ step, isLast, following, hint, nudge }: CoachStepProps) {
     // Taps on the overlay must not reach the document, where the belt editor closes itself on any tap elsewhere.
     <div className={`coach${hint >= 1 ? ' coach--hint' : ''}`} role="dialog" aria-label="How to play" aria-modal="false" onPointerDown={(event) => event.stopPropagation()}>
       <Dim spots={spots} viewport={viewport} />
-      {spot !== null && <Spot key={step.id} rect={spot} />}
-      {extraSpot !== null && <Spot key={`${step.id}-also`} rect={extraSpot} />}
+      {spot !== null && <Spot key={step.id} rect={spot} breathing={!tap} />}
+      {extraSpot !== null && <Spot key={`${step.id}-also`} rect={extraSpot} breathing={!tap} />}
 
       {hole === null ? (
         <div className="coach__blocker" style={{ left: 0, top: 0, width: '100%', height: '100%' }} />
@@ -249,7 +251,7 @@ function CoachStep({ step, isLast, following, hint, nudge }: CoachStepProps) {
         )}
       </div>
 
-      {spot !== null && <Hand left={handX} top={handY} />}
+      {spot !== null && tap && <Hand left={handX} top={handY} />}
 
       <button type="button" className="nb-button coach__skip" style={{ left: skipSpot.x, top: skipSpot.y, width: SKIP_WIDTH, height: SKIP_HEIGHT }} onClick={skip}>
         <SkipForward size={20} weight="bold" aria-hidden="true" />
@@ -284,15 +286,19 @@ function Dim({ spots, viewport }: { spots: readonly Rect[]; viewport: Size }) {
   );
 }
 
-/** The ring around the control. It remounts for each step, so it settles in again every time. */
-function Spot({ rect }: { rect: Rect }) {
+/** The ring around the control. It remounts for each step, so it settles in again every time, or breathes on a look-only step. */
+function Spot({ rect, breathing }: { rect: Rect; breathing: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
+  // Rounded, so the ring is not restarted by sub-pixel changes; a real resize restarts the breath at the new size.
+  const width = Math.round(rect.width);
+  const height = Math.round(rect.height);
   useLayoutEffect(() => {
     const element = ref.current;
     if (element === null) return undefined;
-    const animation = settleIn(element);
+    // One scale animation per ring: two on the same property would cut each other off.
+    const animation = breathing ? breathe(element, { width, height }) : settleIn(element);
     return () => stopMotion([animation]);
-  }, []);
+  }, [breathing, width, height]);
   return <div ref={ref} className="coach__spot" style={{ left: rect.x, top: rect.y, width: rect.width, height: rect.height }} />;
 }
 

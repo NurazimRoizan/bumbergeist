@@ -34,6 +34,19 @@ export function bob(element: HTMLElement): JSAnimation | null {
   return animate(element, { translateY: [0, -5], duration: 900, loop: true, alternate: true, ease: 'inOutSine' });
 }
 
+/**
+ * On a step where the child only looks, the ring breathes instead of a hand: it draws in by 4 px on every side and back,
+ * about once every 2.2 s. Inward and by the same few pixels on a small chip as on the whole board, so it never grows
+ * into the bubble or the other ring next to it. Scale only, so the dimming it outlines never flickers.
+ */
+export function breathe(element: HTMLElement, size: { readonly width: number; readonly height: number }): JSAnimation | null {
+  if (prefersReducedMotion()) return null;
+  const inset = 4;
+  const sx = size.width > inset * 4 ? 1 - (inset * 2) / size.width : 1;
+  const sy = size.height > inset * 4 ? 1 - (inset * 2) / size.height : 1;
+  return animate(element, { scaleX: [1, sx], scaleY: [1, sy], duration: 1100, loop: true, alternate: true, ease: 'inOutSine' });
+}
+
 /** Cancels animations and gives the element back to the stylesheet. */
 export function stopMotion(animations: readonly (JSAnimation | null)[]): void {
   for (const animation of animations) animation?.cancel();

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { STICKER_TYPES } from '../core';
 import { lintScript, wordCount } from './scriptLint';
-import { fillText, KNOWN_ANCHORS, LESSON_1_STEPS, MAX_LESSON_STEPS, MAX_STEP_WORDS } from './tutorialScript';
+import { asksForTap, fillText, KNOWN_ANCHORS, LESSON_1_STEPS, LESSON_2_STEPS, LESSON_3_STEPS, LESSON_4_STEPS, LESSON_5_STEPS, MAX_LESSON_STEPS, MAX_STEP_WORDS } from './tutorialScript';
 import type { TutorialStep } from './tutorialScript';
 
 const step = (over: Partial<TutorialStep> & Pick<TutorialStep, 'id'>): TutorialStep => ({
@@ -57,6 +57,18 @@ describe('lesson 1 script', () => {
     const step = LESSON_1_STEPS.find((s) => s.id === 'point-peek');
     expect(step?.fallbackAnchor).toBe('slot-1');
     expect(step?.bubble).toBe('above');
+  });
+
+  it('the hand only on steps where the child taps the lit control; looking steps get a breathing ring (owner)', () => {
+    const lessons = [LESSON_1_STEPS, LESSON_2_STEPS, LESSON_3_STEPS, LESSON_4_STEPS, LESSON_5_STEPS];
+    for (const steps of lessons) {
+      for (const s of steps) {
+        const tapping = asksForTap(s);
+        if (s.waitFor === 'next' || s.waitFor === 'matchFinished') expect(tapping, s.id).toBe(false);
+        else expect(tapping, s.id).toBe(true);
+      }
+    }
+    expect(LESSON_1_STEPS.filter(asksForTap).map((s) => s.id)).toEqual(['tap-peek', 'point-peek', 'play']);
   });
 
   it('gives assists only to the steps the child has to do something in', () => {

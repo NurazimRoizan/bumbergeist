@@ -142,6 +142,12 @@ describe('a stuck step', () => {
     expect(running(s)).toMatchObject({ step: 4, hint: 0, sinceMs: 0 });
   });
 
+  it('does not count watching the match as being stuck (no hint ring while it plays)', () => {
+    const watching = run(atTapPeek(), [sig('slotSelected:1'), sig('beltFixed'), sig('beltFixed', 'playbackStarted')]);
+    expect(idOf(stepOf(watching))).toBe('spotted');
+    expect(run(watching, [{ type: 'tick', dtMs: 60_000 }])).toBe(watching);
+  });
+
   it('has no timer on a Next step, and ignores bad ticks', () => {
     const first = started();
     expect(run(first, [{ type: 'tick', dtMs: 60_000 }])).toBe(first);
