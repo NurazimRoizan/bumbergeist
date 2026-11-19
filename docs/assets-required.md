@@ -15,7 +15,7 @@ Everything below is currently a placeholder (an emoji, a plain colored box, or n
 
 Used in the Sticker Toybox palette and on the Sticker Belt slots (next spec). Currently each is an emoji stored in `src/core/stickers.ts`. Deliver one icon per sticker, optionally with a pressed state. Square, 64×64 design grid.
 
-> **Theming note.** The game now has two themes, Spooky Toybox (dark) and Bath Time (light). Final sticker art is supplied by the owner and MAY come as two variants, one for the dark theme and one for the light theme (same file names with a -dark / -light suffix, for example stickers/peek_hop-dark.svg). The emoji in src/core/stickers.ts are still the placeholders; the UI draws them directly on the slot or card with no backing plate. Sticker names and tooltips are unchanged in both themes.
+> **Theming note.** The game now has two themes, Spooky Toybox (dark) and Bath Time (light). Final sticker art is supplied by the owner and MAY come as two variants, one for the dark theme and one for the light theme (same file names with a -dark / -light suffix, for example stickers/peek_hop-dark.svg). The emoji in src/core/stickers.ts are still the placeholders; the UI draws them directly on the slot or card with no backing plate. The two Peeks are shown as "Peek" and "Far Peek" (D72, `src/ui/stickerCopy.ts`); the other names and all tooltips are unchanged in both themes.
 
 | File name | Sticker | Placeholder | What it should communicate |
 |---|---|---|---|
@@ -168,3 +168,15 @@ All of these are drawn in code today; replace any of them when you have art. The
 | `home/icons/*.svg` | Play, Levels, Sandbox, Settings, Home | Phosphor icons | Optional |
 
 **Credits.** The settings sheet lists the bundled fonts and libraries from `src/ui/settings/credits.ts`; a test (`credits.test.ts`) fails when a runtime dependency is missing there. When you supply art or music with its own licence, add a line to that file.
+
+## 13. Tutorial (the tutorial spec)
+
+The five lessons work with the placeholders below; nothing here blocks them. The guide has no name (D75).
+
+| File | Used by | Placeholder now | Notes |
+| --- | --- | --- | --- |
+| `tutorial/guide-ghost.svg`, `tutorial/guide-duck.svg` | The guide in every coach bubble (`src/tutorial/Guide.tsx`) | The single mother figure from the winner banner (`FigureSolo` in `src/ui/banner/WinnerArt.tsx`), 52 x 66 px | A friendlier "talking" pose (a waving hand, an open mouth) would help; about 3:4, readable at 52 px wide, both themes |
+| `tutorial/hand.svg` | The pointing hand on the spotlighted control (`CoachOverlay.tsx`) | Phosphor `HandPointing` (fill), 56 px, palette surface color with a dark outline | The fingertip should be near 40% of the width and the top (the code aims that point at the control); it bobs 5 px, nothing else |
+| `tutorial/pictures/*.svg` | The round picture in each bubble (`StepPicture.tsx`) | The sticker emoji for sticker steps (the sticker art in section 1 replaces those at once); Phosphor icons for Play, spotted (crosshair), win (trophy), plus, down arrow and "runs in order" (arrows); a tiny two-color bar for the tiles | 44 px circles; optional |
+
+**Words.** Sticker names in the tutorial are the player names (D72): Peek, Far Peek, Dizzy Peek, Mega Bonk, Clone Egg, Hidey Shell, Rocket Hop, Chase Hop. New sticker art for the Peek should show eyes, not a frog.
