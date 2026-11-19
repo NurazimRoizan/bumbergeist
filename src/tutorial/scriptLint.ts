@@ -71,6 +71,9 @@ export function lintScript(steps: readonly TutorialStep[]): string[] {
       problems.push(`${where}: unknown fallback anchor "${step.fallbackAnchor}"`);
     }
     if (step.pointAt !== undefined && step.anchor === 'none') problems.push(`${where}: pointAt needs an anchor`);
+    if (step.alsoSpot !== undefined && (step.alsoSpot === 'none' || step.anchor === 'none' || !KNOWN_ANCHORS.includes(step.alsoSpot))) {
+      problems.push(`${where}: alsoSpot needs a known anchor next to a step anchor`);
+    }
 
     if (step.appearOn !== undefined) {
       if (step.waitFor !== 'next') problems.push(`${where}: only a Next step can appear on a signal`);

@@ -61,6 +61,49 @@ describe('placeBubble', () => {
     expect(placeBubble(anchor, bubble, phone, NO_INSETS, { gap: 30, prefer: 'above' }).y).toBe(300 - 30 - bubble.height);
   });
 
+  it('with a second spotlight, goes where it covers neither (the board and the spotted chip)', () => {
+    // Phone: the chip sits in the board's top-left corner, so the only room is below the board.
+    const arena = rect(0, 94, 360, 380);
+    const chip = rect(10, 100, 190, 40);
+    const p = placeBubble(chip, bubble, phone, NO_INSETS, { avoid: [arena] });
+    const box = boxOf(p, bubble);
+    expect(overlaps(box, arena)).toBe(false);
+    expect(overlaps(box, chip)).toBe(false);
+    expect(p.y).toBe(arena.y + arena.height + BUBBLE_GAP);
+    // Wide (1366 x 768): the chip is in the header at the top right and the board fills the left: below the chip is clear.
+    const wideArena = rect(0, 66, 866, 702);
+    const wideChip = rect(960, 6, 230, 52);
+    const w = placeBubble(wideChip, bubble, desktop, NO_INSETS, { avoid: [wideArena] });
+    expect(overlaps(boxOf(w, bubble), wideArena)).toBe(false);
+    expect(w.side).toBe('below');
+    // No room anywhere: the old rule (below the anchor), so a bubble is always shown.
+    const all = rect(0, 0, 360, 640);
+    expect(placeBubble(chip, bubble, phone, NO_INSETS, { avoid: [all] }).side).toBe('below');
+  });
+
+  it('goes beside the board on a wide screen when above and below are taken (the tile bar on top)', () => {
+    const arena = rect(0, 58, 874, 710);
+    const bar = rect(298, 6, 660, 52);
+    const tall: Size = { width: 340, height: 160 };
+    const p = placeBubble(bar, tall, desktop, NO_INSETS, { avoid: [arena] });
+    const box = boxOf(p, tall);
+    expect(overlaps(box, arena)).toBe(false);
+    expect(overlaps(box, bar)).toBe(false);
+    expect(insideSafeArea(box, desktop, NO_INSETS)).toBe(true);
+    expect(p.x).toBeGreaterThanOrEqual(874); // in the side panel, not over the board
+  });
+
+  it('on a phone with no clean room, covers as little of the board as it can and never the chip', () => {
+    const arena = rect(0, 86, 360, 387); // the board's spotlight ends at 473
+    const chip = rect(2, 90, 220, 48);
+    const tall: Size = { width: 336, height: 160 };
+    const p = placeBubble(chip, tall, phone, { top: 8, right: 8, bottom: 8, left: 8 }, { avoid: [arena] });
+    const box = boxOf(p, tall);
+    expect(overlaps(box, chip)).toBe(false);
+    expect(p.y + tall.height).toBe(632); // pinned to the bottom of the safe area
+    expect(Math.max(0, 473 - p.y)).toBeLessThanOrEqual(1); // at most a pixel over the board's ring
+  });
+
   it('goes above when there is no room below (the Play button in the control bar)', () => {
     const play = rect(24, 560, 312, 56);
     const p = placeBubble(play, bubble, phone);

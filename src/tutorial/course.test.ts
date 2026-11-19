@@ -70,6 +70,14 @@ describe('every lesson script', () => {
     expect(lintScript(stepsFor(id))).toEqual([]);
   });
 
+  it('every step that asks the child to watch the match also lights up the board', () => {
+    for (const plan of LESSON_PLANS) {
+      for (const s of stepsFor(plan.id)) {
+        if (s.waitFor === 'matchFinished' || s.appearOn !== undefined) expect(s.alsoSpot, `${plan.id} ${s.id}`).toBe('arena');
+      }
+    }
+  });
+
   it('the course goes 1 to 5 by "Next lesson", and stops after the last', () => {
     expect(LESSON_PLANS.map((p) => nextLessonId(p.id))).toEqual(['far-away', 'close-by', 'make-more', 'hide', null]);
   });
@@ -121,6 +129,7 @@ describe.each([['phone', true], ['wide', false]] as const)('the whole course on 
     expect(seen, `${id}: every step was shown in order`).toEqual(expected);
     expect(toBeltKey(r.game.getState().sim.species.PLAYER.belt.map((b) => ({ type: b.type, direction: b.direction })))).toBe(fixedKey);
     if (steps.some((s) => s.appearOn !== undefined)) expect(pausedForFailure, `${id}: the match paused when the failure showed`).toBe(true);
+    expect(r.editor.getState().selection, `${id}: no slot is left selected over the board`).toBeNull();
     r.stop();
   });
 });

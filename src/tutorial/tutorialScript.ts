@@ -60,6 +60,8 @@ export interface TutorialStep {
   readonly fallbackAnchor?: TourAnchor;
   /** A part of the anchor the hand points at (a CSS selector inside it), e.g. the one arrow to tap on the cross. */
   readonly pointAt?: string;
+  /** A second element to spotlight with the anchor, e.g. the board while the child watches the spotted chip. */
+  readonly alsoSpot?: TourAnchor;
   /** Which side of the anchor the bubble prefers (below by default); the other side is used when this one has no room. */
   readonly bubble?: 'above' | 'below';
   /** At most `MAX_STEP_WORDS` words. `{mine}` and `{theirs}` become the species names of the current theme. */
@@ -164,7 +166,7 @@ export const LESSON_1_STEPS: readonly TutorialStep[] = [
     assist: { kind: 'fixBelt' },
   },
   { id: 'play', anchor: 'play', text: 'Press Play and watch!', picture: 'play', waitFor: 'playbackStarted', assist: { kind: 'play' } },
-  { id: 'spotted', anchor: 'lock-chip', text: 'Watch! It looks, then bonks.', picture: 'lock', waitFor: 'matchFinished' },
+  { id: 'spotted', anchor: 'lock-chip', alsoSpot: 'arena', text: 'Watch! It looks, then bonks.', picture: 'lock', waitFor: 'matchFinished' },
   KNOCKOUT_WIN,
 ];
 
@@ -172,11 +174,11 @@ export const LESSON_1_STEPS: readonly TutorialStep[] = [
 export const LESSON_2_STEPS: readonly TutorialStep[] = [
   { id: 'far-peek', anchor: 'slot-1', text: 'Far Peek looks far away!', picture: 'sticker-PEEK_FAR', waitFor: 'next' },
   { id: 'play', anchor: 'play', text: 'Press Play and watch!', picture: 'play', waitFor: 'playbackStarted', assist: { kind: 'play' } },
-  { id: 'too-far', anchor: 'lock-chip', text: "Spotted! But the hammer can't reach.", picture: 'lock', waitFor: 'next', appearOn: 'tooFar' },
+  { id: 'too-far', anchor: 'lock-chip', alsoSpot: 'arena', text: "Spotted! But the hammer can't reach.", picture: 'lock', waitFor: 'next', appearOn: 'tooFar' },
   tapPlus(3, true),
   addSticker('BOOT_CHASE', 'Add the Chase Hop! It walks closer.'),
   { ...PLAY_AGAIN, text: 'Now press Play again!' },
-  { id: 'watch', anchor: 'lock-chip', text: 'It walks up, then bonks!', picture: 'sticker-BOOT_CHASE', waitFor: 'matchFinished' },
+  { id: 'watch', anchor: 'lock-chip', alsoSpot: 'arena', text: 'It walks up, then bonks!', picture: 'sticker-BOOT_CHASE', waitFor: 'matchFinished' },
   KNOCKOUT_WIN,
 ];
 
@@ -185,7 +187,7 @@ export const LESSON_3_STEPS: readonly TutorialStep[] = [
   { id: 'dizzy', anchor: 'slot-2', text: 'Dizzy Peek looks all around you!', picture: 'sticker-PEEK_SPIN', waitFor: 'next' },
   { id: 'rocket', anchor: 'slot-1', text: 'Rocket Hop walks one tile first.', picture: 'sticker-BOOT_SLIDE', waitFor: 'next' },
   { id: 'play', anchor: 'play', text: 'Press Play and watch!', picture: 'play', waitFor: 'playbackStarted', assist: { kind: 'play' } },
-  { id: 'nothing-near', anchor: 'lock-chip', text: 'Oops! It hopped away. Nothing near.', picture: 'sticker-BOOT_SLIDE', waitFor: 'next', appearOn: 'nothingSpotted' },
+  { id: 'nothing-near', anchor: 'lock-chip', alsoSpot: 'arena', text: 'Oops! It hopped away. Nothing near.', picture: 'sticker-BOOT_SLIDE', waitFor: 'next', appearOn: 'nothingSpotted' },
   {
     id: 'tap-rocket',
     anchor: 'slot-1',
@@ -208,7 +210,7 @@ export const LESSON_3_STEPS: readonly TutorialStep[] = [
     assist: { kind: 'fixBelt' },
   },
   PLAY_AGAIN,
-  { id: 'watch', anchor: 'lock-chip', text: 'Hop, look, bonk!', picture: 'sticker-BONK_HAMMER', waitFor: 'matchFinished' },
+  { id: 'watch', anchor: 'lock-chip', alsoSpot: 'arena', text: 'Hop, look, bonk!', picture: 'sticker-BONK_HAMMER', waitFor: 'matchFinished' },
   KNOCKOUT_WIN,
 ];
 
@@ -219,7 +221,7 @@ export const LESSON_4_STEPS: readonly TutorialStep[] = [
   tapPlus(3, false),
   addSticker('CLONE_EGG', 'Add a Clone Egg!'),
   { id: 'play', anchor: 'play', text: 'Press Play and watch!', picture: 'play', waitFor: 'playbackStarted', assist: { kind: 'play' } },
-  { id: 'watch', anchor: 'territory', text: 'Babies make more tiles!', picture: 'sticker-CLONE_EGG', waitFor: 'matchFinished' },
+  { id: 'watch', anchor: 'territory', alsoSpot: 'arena', text: 'Babies make more tiles!', picture: 'sticker-CLONE_EGG', waitFor: 'matchFinished' },
   { id: 'win', anchor: 'none', text: "Time's up! More tiles! You win!", picture: 'win', waitFor: 'next' },
 ];
 
@@ -227,11 +229,11 @@ export const LESSON_4_STEPS: readonly TutorialStep[] = [
 export const LESSON_5_STEPS: readonly TutorialStep[] = [
   { id: 'hammer', anchor: 'none', text: 'Watch out! They have a hammer!', picture: 'sticker-BONK_HAMMER', waitFor: 'next' },
   { id: 'play', anchor: 'play', text: 'Press Play and watch!', picture: 'play', waitFor: 'playbackStarted', assist: { kind: 'play' } },
-  { id: 'bonked', anchor: 'territory', text: 'Bonk! They spotted you first.', picture: 'lock', waitFor: 'next', appearOn: 'bonked' },
+  { id: 'bonked', anchor: 'territory', alsoSpot: 'arena', text: 'Bonk! They spotted you first.', picture: 'lock', waitFor: 'next', appearOn: 'bonked' },
   tapPlus(3, true),
   addSticker('SHELL_HIDE', 'Add a Hidey Shell!'),
   PLAY_AGAIN,
-  { id: 'watch', anchor: 'lock-chip', text: 'The shell hides you. Now bonk!', picture: 'sticker-SHELL_HIDE', waitFor: 'matchFinished' },
+  { id: 'watch', anchor: 'lock-chip', alsoSpot: 'arena', text: 'The shell hides you. Now bonk!', picture: 'sticker-SHELL_HIDE', waitFor: 'matchFinished' },
   KNOCKOUT_WIN,
 ];
 

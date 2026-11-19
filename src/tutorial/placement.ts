@@ -86,13 +86,16 @@ const clamp = (value: number, min: number, max: number): number => Math.min(Math
  * Where the bubble goes: below the anchor if there is room, else above, else centered in the safe area. Always
  * clamped to the safe area (a bubble bigger than it sits at its top-left corner), centered on the anchor sideways,
  * and never overlapping the anchor unless the `center` fallback has to. With no anchor it is centered.
+ *
+ * `avoid` lists other spotlighted rectangles (the board next to the spotted chip): the bubble then goes beside
+ * whichever of them leaves room without covering any of them, and falls back to the rule above when none does.
  */
 export function placeBubble(
   anchor: Rect | null,
   bubble: Size,
   viewport: Size,
   insets: Insets = NO_INSETS,
-  options: { readonly gap?: number; readonly prefer?: 'below' | 'above' } = {},
+  options: { readonly gap?: number; readonly prefer?: 'below' | 'above'; readonly avoid?: readonly Rect[] } = {},
 ): BubblePlacement {
   const gap = options.gap ?? BUBBLE_GAP;
   const safe = safeRect(viewport, insets);
@@ -104,12 +107,51 @@ export function placeBubble(
   };
   if (anchor === null) return centered();
 
-  const x = clamp(anchor.x + (anchor.width - bubble.width) / 2, safe.x, right(safe) - bubble.width);
+  /** Below and above `ref`, in the preferred order, where they fit in the safe area. */
+  const besides = (ref: Rect): BubblePlacement[] => {
+    const x = clamp(ref.x + (ref.width - bubble.width) / 2, safe.x, right(safe) - bubble.width);
+    const belowY = bottom(ref) + gap;
+    const aboveY = ref.y - gap - bubble.height;
+    const below: BubblePlacement | null = belowY + bubble.height <= bottom(safe) ? { x, y: belowY, side: 'below', coversAnchor: false } : null;
+    const above: BubblePlacement | null = aboveY >= safe.y ? { x, y: aboveY, side: 'above', coversAnchor: false } : null;
+    const ordered = options.prefer === 'above' ? [above, below] : [below, above];
+    return ordered.filter((p): p is BubblePlacement => p !== null);
+  };
 
-  const belowY = bottom(anchor) + gap;
-  const below: BubblePlacement | null = belowY + bubble.height <= bottom(safe) ? { x, y: belowY, side: 'below', coversAnchor: false } : null;
-  const aboveY = anchor.y - gap - bubble.height;
-  const above: BubblePlacement | null = aboveY >= safe.y ? { x, y: aboveY, side: 'above', coversAnchor: false } : null;
-  const [first, second] = options.prefer === 'above' ? [above, below] : [below, above];
-  return first ?? second ?? centered();
+  const avoid = options.avoid ?? [];
+  if (avoid.length > 0) {
+    const spots = [anchor, ...avoid];
+    const boxAt = (p: BubblePlacement): Rect => ({ x: p.x, y: p.y, width: bubble.width, height: bubble.height });
+    const clear = (p: BubblePlacement): boolean => spots.every((s) => !overlaps(boxAt(p), s));
+    /** Right of and left of `ref`, top-aligned with it, where they fit. */
+    const sides = (ref: Rect): BubblePlacement[] => {
+      const y = clamp(ref.y, safe.y, bottom(safe) - bubble.height);
+      const rightX = right(ref) + gap;
+      const leftX = ref.x - gap - bubble.width;
+      const out: BubblePlacement[] = [];
+      if (rightX + bubble.width <= right(safe)) out.push({ x: rightX, y, side: 'below', coversAnchor: false });
+      if (leftX >= safe.x) out.push({ x: leftX, y, side: 'below', coversAnchor: false });
+      return out;
+    };
+    const tidy = [...spots.flatMap(besides), ...spots.flatMap(sides)];
+    const found = tidy.find(clear);
+    if (found !== undefined) return found;
+    // Nothing is clear: the place that covers least of the other spotlights, never the anchor itself. The bubble is
+    // pinned to the top or bottom of the safe area too, which is where a phone has room under or over the board.
+    const pinned = (['top', 'bottom'] as const).map((edge): BubblePlacement => {
+      const y = edge === 'top' ? safe.y : bottom(safe) - bubble.height;
+      const x = clamp(anchor.x + (anchor.width - bubble.width) / 2, safe.x, right(safe) - bubble.width);
+      return { x, y, side: edge === 'top' ? 'above' : 'below', coversAnchor: false };
+    });
+    const area = (p: BubblePlacement): number =>
+      avoid.reduce((sum, s) => {
+        const b = boxAt(p);
+        const w = Math.min(right(b), right(s)) - Math.max(b.x, s.x);
+        const h = Math.min(bottom(b), bottom(s)) - Math.max(b.y, s.y);
+        return sum + (w > 0 && h > 0 ? w * h : 0);
+      }, 0);
+    const fallback = [...tidy, ...pinned].filter((p) => !overlaps(boxAt(p), anchor)).sort((a, b) => area(a) - area(b))[0];
+    if (fallback !== undefined) return fallback;
+  }
+  return besides(anchor)[0] ?? centered();
 }

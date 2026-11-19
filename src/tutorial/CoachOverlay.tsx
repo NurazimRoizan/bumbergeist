@@ -1,5 +1,5 @@
 import { HandPointing, SkipForward } from '@phosphor-icons/react';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useScreenStore } from '../store/screenStore';
 import { useBoardLoadingView } from '../ui/loading/boardLoading';
@@ -19,6 +19,8 @@ import { useAnchorRect, useElementRect, useInsets, useViewport } from './useCoac
 
 /** How far the spotlight ring is drawn outside the anchor. */
 const SPOT_PADDING = 8;
+/** The corner radius of a spotlight hole; the same as the ring's (`--radius-md`). */
+const SPOT_RADIUS = 18;
 const HAND_SIZE = 56;
 const SKIP_WIDTH = 88;
 const SKIP_HEIGHT = 48;
@@ -98,6 +100,10 @@ function CoachStep({ step, isLast, following, hint, nudge }: CoachStepProps) {
   const fallbackRect = useAnchorRect(step.fallbackAnchor ?? 'none');
   const anchorRect = primaryRect ?? fallbackRect;
   const spot: Rect | null = anchorRect === null ? null : spotlightRect(anchorRect, SPOT_PADDING, viewport);
+  // A second spotlight (the board while the child watches the spotted chip): it is lit, but cannot be tapped.
+  const extraRect = useAnchorRect(step.alsoSpot ?? 'none');
+  const extraSpot: Rect | null = extraRect === null || spot === null ? null : spotlightRect(extraRect, SPOT_PADDING, viewport);
+  const spots = [spot, extraSpot].filter((r): r is Rect => r !== null);
 
   const bubbleRef = useRef<HTMLDivElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
@@ -124,7 +130,7 @@ function CoachStep({ step, isLast, following, hint, nudge }: CoachStepProps) {
     return () => stopMotion([animation]);
   }, [step.id]);
 
-  const place = placeBubble(spot, bubbleSize, viewport, insets, { prefer: step.bubble });
+  const place = placeBubble(spot, bubbleSize, viewport, insets, { prefer: step.bubble, avoid: extraSpot === null ? [] : [extraSpot] });
   const bubbleRect: Rect = { x: place.x, y: place.y, width: bubbleSize.width, height: bubbleSize.height };
 
   // A step that only explains takes taps on Next (or on the bubble); the others take the child's own tap on the
@@ -144,7 +150,7 @@ function CoachStep({ step, isLast, following, hint, nudge }: CoachStepProps) {
       { x: insets.left, y: insets.top, width: SKIP_WIDTH, height: SKIP_HEIGHT },
       { x: viewport.width - SKIP_WIDTH - insets.right, y: viewport.height - SKIP_HEIGHT - insets.bottom, width: SKIP_WIDTH, height: SKIP_HEIGHT },
     ];
-    const clear = (c: Rect): boolean => insideSafeArea(c, viewport, insets) && !(spot !== null && overlaps(c, spot)) && !overlaps(c, bubbleRect);
+    const clear = (c: Rect): boolean => insideSafeArea(c, viewport, insets) && spots.every((s) => !overlaps(c, s)) && !overlaps(c, bubbleRect);
     return candidates.find(clear) ?? candidates[0]!;
   })();
   // The hand points up at the control: at the one part the step names (the Down arrow), else at the spotlight's lower
@@ -192,7 +198,9 @@ function CoachStep({ step, isLast, following, hint, nudge }: CoachStepProps) {
   return (
     // Taps on the overlay must not reach the document, where the belt editor closes itself on any tap elsewhere.
     <div className={`coach${hint >= 1 ? ' coach--hint' : ''}`} role="dialog" aria-label="How to play" aria-modal="false" onPointerDown={(event) => event.stopPropagation()}>
-      {spot === null ? <div className="coach__dim" /> : <Spot key={step.id} rect={spot} />}
+      <Dim spots={spots} viewport={viewport} />
+      {spot !== null && <Spot key={step.id} rect={spot} />}
+      {extraSpot !== null && <Spot key={`${step.id}-also`} rect={extraSpot} />}
 
       {hole === null ? (
         <div className="coach__blocker" style={{ left: 0, top: 0, width: '100%', height: '100%' }} />
@@ -252,6 +260,27 @@ function CoachStep({ step, isLast, following, hint, nudge }: CoachStepProps) {
         {text}
       </p>
     </div>
+  );
+}
+
+/**
+ * The dim layer: the whole screen darkened except for a rounded hole over each spotlight. An SVG mask, because the
+ * spotlights may be two (the board and the spotted chip) and one huge box-shadow per box would darken the other box.
+ */
+function Dim({ spots, viewport }: { spots: readonly Rect[]; viewport: Size }) {
+  const maskId = useId();
+  return (
+    <svg className="coach__dim" width={viewport.width} height={viewport.height} aria-hidden="true" focusable="false">
+      <defs>
+        <mask id={maskId}>
+          <rect className="coach__mask-show" x={0} y={0} width={viewport.width} height={viewport.height} />
+          {spots.map((r, i) => (
+            <rect key={i} className="coach__mask-hole" x={r.x} y={r.y} width={r.width} height={r.height} rx={SPOT_RADIUS} ry={SPOT_RADIUS} />
+          ))}
+        </mask>
+      </defs>
+      <rect className="coach__dim-fill" x={0} y={0} width={viewport.width} height={viewport.height} mask={`url(#${maskId})`} />
+    </svg>
   );
 }
 

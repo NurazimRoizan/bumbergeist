@@ -195,6 +195,16 @@ export function createTutorialController(deps: TutorialControllerDeps): Tutorial
     dispatch({ type: 'assisted' });
   };
 
+  /**
+   * A watch step starts: the selected slot is let go, so its options (the popover on wide screens, which the game only
+   * closes by itself on phones) do not cover the board the child is asked to watch.
+   */
+  const clearWhenWatching = (before: TutorialState, after: RunningState): void => {
+    if (stepsFor(after.lessonId)[after.step]?.waitFor !== 'matchFinished') return;
+    if (before.status === 'running' && before.step === after.step) return;
+    if (editor.getState().selection !== null) editor.getState().clearSelection();
+  };
+
   /** A step that waits out of sight (the whiff, the bonk) pauses the match when it appears, so the child can read it. */
   const pauseWhenAppearing = (before: TutorialState, after: RunningState): void => {
     const steps = stepsFor(after.lessonId);
@@ -215,6 +225,7 @@ export function createTutorialController(deps: TutorialControllerDeps): Tutorial
 
     if (after.status === 'running') {
       startTimer();
+      clearWhenWatching(before, after);
       pauseWhenAppearing(before, after);
       assistIfStuck(before, after);
     } else {
