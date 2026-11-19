@@ -19,9 +19,11 @@ interface ControlButtonProps {
   onClick: () => void;
   disabled?: boolean;
   className?: string;
+  /** The `data-tour` name the tutorial can spotlight (no behavior). */
+  tour?: string;
 }
 
-function ControlButton({ icon, label, ariaLabel, onClick, disabled = false, className = '' }: ControlButtonProps) {
+function ControlButton({ icon, label, ariaLabel, onClick, disabled = false, className = '', tour }: ControlButtonProps) {
   return (
     <button
       type="button"
@@ -29,6 +31,7 @@ function ControlButton({ icon, label, ariaLabel, onClick, disabled = false, clas
       aria-label={ariaLabel}
       onClick={onClick}
       disabled={disabled}
+      data-tour={tour}
     >
       <span className="nb-button__icon" aria-hidden="true">
         {icon}
@@ -82,6 +85,7 @@ export function Controls() {
         ariaLabel={isPlaying ? 'Pause' : 'Play'}
         onClick={onPlayPause}
         disabled={isFinished}
+        tour="play"
       />
       <ControlButton
         icon={<SkipForward size={30} weight="bold" />}

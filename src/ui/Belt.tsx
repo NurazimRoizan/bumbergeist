@@ -104,12 +104,12 @@ export function Belt({
 
   return (
     <div className="belt-row" data-trash-above={onOpenPicker === undefined ? undefined : ''}>
-      <ol className={`belt${preview === null ? '' : ' belt--previewing'}`} aria-label="Sticker belt" ref={listRef}>
+      <ol className={`belt${preview === null ? '' : ' belt--previewing'}`} aria-label="Sticker belt" ref={listRef} data-tour="belt">
         {slots.map((slot, i) =>
           slot.type === null ? (
             <li key={slot.position} {...itemProps(i)}>
               {onOpenPicker === undefined ? (
-                <span className="nb-button slot slot--empty" role="img" aria-label={`Slot ${slot.position}: empty`}>
+                <span className="nb-button slot slot--empty" role="img" aria-label={`Slot ${slot.position}: empty`} data-tour={`slot-${slot.position}`}>
                   <span className="slot__number" aria-hidden="true">
                     {slot.position}
                   </span>
@@ -119,6 +119,7 @@ export function Belt({
                   type="button"
                   className={`nb-button slot slot--empty slot--empty-button${pulseEmpty && i === firstEmpty ? ' slot--empty-pulse' : ''}`}
                   aria-label={`Slot ${slot.position}: empty. Tap to add a sticker.`}
+                  data-tour={`slot-${slot.position}`}
                   onClick={(event) => onOpenPicker(event.detail === 0)}
                 >
                   <Plus size={22} weight="bold" aria-hidden="true" />

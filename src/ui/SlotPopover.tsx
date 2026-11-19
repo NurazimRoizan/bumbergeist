@@ -10,6 +10,7 @@ import { placePopover } from './popoverPlacement';
 import type { Insets, Placement } from './popoverPlacement';
 import type { Rect } from './drag/dragModel';
 import { categoryOf } from './stickerStyle';
+import { stickerName } from './stickerCopy';
 
 interface SlotPopoverProps {
   type: StickerType;
@@ -128,23 +129,24 @@ export function SlotPopover({
       ref={ref}
       className={`slot-popover slot-popover--${placement?.side ?? 'above'}${placement === null ? ' slot-popover--measuring' : ''}`}
       role="group"
-      aria-label={`Options for ${sticker.name}`}
+      aria-label={`Options for ${stickerName(sticker.type)}`}
       style={style}
     >
       <p className="slot-popover__title">
         <span className="slot-popover__title-icon" aria-hidden="true">
           {sticker.emoji}
         </span>
-        {direction === null ? sticker.name : `${sticker.name}: which way?`}
+        {direction === null ? stickerName(sticker.type) : `${stickerName(sticker.type)}: which way?`}
       </p>
       {direction !== null && (
         <DirectionPad
           value={direction}
           onChange={onDirection}
-          label={`Which way should ${sticker.name} go?`}
+          label={`Which way should ${stickerName(sticker.type)} go?`}
           verb={DIRECTION_VERB[type] ?? 'Face'}
           center={sticker.emoji}
           category={categoryOf(type)}
+          tour="direction"
         />
       )}
       <div className="slot-popover__actions" role="group" aria-label="Sticker actions">

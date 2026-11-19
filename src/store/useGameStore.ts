@@ -25,10 +25,14 @@ import type {
 } from '../core';
 import { defaultEntry, entriesOfTypes } from './beltModel';
 import { createClock, type Clock } from './clock';
+import { buildLessonState } from './lessonMatch';
+import type { LessonMatch } from './lessonMatch';
 
 export type PlaybackState = 'idle' | 'playing' | 'paused' | 'finished';
 export type Speed = 1 | 2 | 4;
 export type OpponentId = 'L1' | 'L2' | 'L3' | 'L4' | 'CUSTOM';
+/** What the store can be playing: a level or the sandbox (OpponentId), or a tutorial lesson (selectLesson, D63). */
+export type ActiveOpponentId = OpponentId | 'LESSON';
 /** Belt actions accept plain sticker types (default direction) or entries with a chosen direction. */
 export type BeltInput = StickerType | BeltEntry;
 
@@ -52,7 +56,9 @@ export interface GameStore {
   sim: SimulationState;
   playback: PlaybackState;
   speed: Speed;
-  opponentId: OpponentId;
+  opponentId: ActiveOpponentId;
+  /** The name of the lesson being played while opponentId is LESSON, else null. */
+  lessonName: string | null;
   customEnemyBelt: readonly BeltEntry[];
   /** Which way each species' head points when a match starts. Presets always use LEFT for the Enemy. */
   facing: Readonly<Record<SpeciesId, StartFacing>>;
@@ -74,6 +80,12 @@ export interface GameStore {
   cycleSpeed(): void;
   reset(): void;
   selectOpponent(id: OpponentId): void;
+  /**
+   * Starts a tutorial lesson (decision D63): its own opponent, start cells, patience and round limit, built with the
+   * engine's createInitialState, with playerBelt as the player's belt. Belt edits and resets keep those settings.
+   * The levels, the sandbox and the remembered level are not touched; selectOpponent leaves the lesson again.
+   */
+  selectLesson(match: LessonMatch, playerBelt: readonly BeltEntry[], name: string): void;
   /** Player belt editing. Each goes through the engine and resets the match; invalid belts are ignored. */
   addSticker(type: StickerType, direction?: Direction): void;
   removeStickerAt(index: number): void;
@@ -173,6 +185,7 @@ export const createGameStore = (clock: Clock = createClock()) =>
         playback: 'idle',
         speed: 1,
         opponentId: 'L1',
+        lessonName: null,
         customEnemyBelt: DEFAULT_CUSTOM_ENEMY_BELT,
         facing: DEFAULT_FACING,
         startHead: DEFAULT_HEADS,
@@ -216,16 +229,30 @@ export const createGameStore = (clock: Clock = createClock()) =>
         },
 
         selectOpponent(id) {
-          const { customEnemyBelt, facing, startHead, patience, editTarget } = get();
+          const { customEnemyBelt, facing, startHead, patience, editTarget, opponentId } = get();
           // The umpire places the Critters: presets always use the default layout (both facing left).
-          // Only the Custom Sandbox lets the player choose start facings.
-          const nextFacing = id === 'CUSTOM' ? facing : DEFAULT_FACING;
-          const nextHeads = id === 'CUSTOM' ? startHead : DEFAULT_HEADS;
-          const nextPatience = id === 'CUSTOM' ? patience : DEFAULT_PATIENCE;
+          // Only the Custom Sandbox lets the player choose start facings. The facings, start cells and patience a
+          // lesson left in the store are the lesson's, not the sandbox's, so the sandbox then starts from its defaults.
+          const keepSandbox = id === 'CUSTOM' && opponentId !== 'LESSON';
+          const nextFacing = keepSandbox ? facing : DEFAULT_FACING;
+          const nextHeads = keepSandbox ? startHead : DEFAULT_HEADS;
+          const nextPatience = keepSandbox ? patience : DEFAULT_PATIENCE;
           applyFreshMatch(buildMatch(playerEntries(), id, customEnemyBelt, nextFacing, nextHeads, nextPatience), {
             opponentId: id,
+            lessonName: null,
             facing: nextFacing,
             editTarget: id === 'CUSTOM' ? editTarget : 'PLAYER',
+          });
+        },
+
+        selectLesson(match, playerBelt, name) {
+          const built = buildLessonState(match, playerBelt);
+          if (!built.ok) return; // an invalid lesson changes nothing
+          applyFreshMatch(built.value, {
+            opponentId: 'LESSON',
+            lessonName: name,
+            facing: { PLAYER: match.playerFacing, ENEMY: match.enemyFacing },
+            editTarget: 'PLAYER',
           });
         },
 

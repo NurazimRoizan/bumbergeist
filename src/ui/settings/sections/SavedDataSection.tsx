@@ -10,6 +10,7 @@ import { useGameStore } from '../../../store/useGameStore';
 import { createHoldConfirm } from '../holdConfirm';
 import type { HoldConfirm, HoldState } from '../holdConfirm';
 import { resetApp } from '../resetApp';
+import { tutorialController } from '../../../tutorial/tutorialRuntime';
 
 const TEXT: Readonly<Record<HoldState, string>> = {
   idle: 'Hold the button for one second to erase your saved choices.',
@@ -21,6 +22,7 @@ const TEXT: Readonly<Record<HoldState, string>> = {
 const resetEverything = (): void => {
   const storage = getBrowserEnumerableStorage();
   resetApp({
+    tutorial: tutorialController,
     game: useGameStore.getState(),
     settings: useSettingsStore.getState(),
     theme: useThemeStore.getState(),

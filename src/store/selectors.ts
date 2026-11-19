@@ -1,7 +1,7 @@
 import { countTiles, entriesOf } from '../core';
 import type { SpeciesId, StartFacing } from '../core';
 import { hasHammer, nextSlotIndex, toBeltKey } from './beltModel';
-import type { GameStore, OpponentId, PlaybackState, Speed } from './useGameStore';
+import type { ActiveOpponentId, GameStore, PlaybackState, Speed } from './useGameStore';
 
 /**
  * Selectors return primitives so Zustand's default `Object.is` equality only
@@ -15,7 +15,7 @@ export const selectMaxRounds = (s: GameStore): number => s.sim.maxRounds;
 export const selectWinner = (s: GameStore): SpeciesId | 'DRAW' | null => s.sim.winner;
 export const selectPlayback = (s: GameStore): PlaybackState => s.playback;
 export const selectSpeed = (s: GameStore): Speed => s.speed;
-export const selectOpponentId = (s: GameStore): OpponentId => s.opponentId;
+export const selectOpponentId = (s: GameStore): ActiveOpponentId => s.opponentId;
 
 /** A species' belt as a comma-joined string (a primitive); decode with `parseBeltKey`. */
 export const selectBeltKeyOf =

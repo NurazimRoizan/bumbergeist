@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { suspendIdle, resumeIdle } from '../../scene/critters/idle';
+import { CoachOverlay } from '../../tutorial/CoachOverlay';
 import { setGameScreenHidden } from '../../scene/pageActivity';
 import { useScreenStore } from '../../store/screenStore';
 import type { Screen } from '../../store/screenStore';
@@ -158,6 +159,7 @@ export function AppShell() {
       )}
       <GoHomeConfirm open={confirmOpen} onStay={keepPlaying} onGoHome={goHome} />
       <SettingsSheet />
+      <CoachOverlay />
       {board.visible && <LoadingScreen message="board" failed={board.phase === 'failed'} />}
       {appStart !== 'gone' && <LoadingScreen message="app" leaving={appStart === 'leaving'} />}
     </>

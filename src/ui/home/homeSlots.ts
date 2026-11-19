@@ -1,3 +1,5 @@
+import { howToPlay } from '../../tutorial/entry';
+
 /**
  * The buttons of the next specs (home-and-settings requirement 2.8, decision D52): How to play (tutorial),
  * Adventure (campaign) and Today's puzzle (daily puzzle). They are visible from the start so they are not
@@ -17,7 +19,8 @@ export interface HomeSlot {
 const notYet = (): void => undefined;
 
 export const HOME_SLOTS: readonly HomeSlot[] = [
-  { id: 'tutorial', label: 'How to play', ready: false, visible: true, onSelect: notYet },
+  // The tutorial spec made this one real: it starts lesson 1 at any time (requirement 1.2).
+  { id: 'tutorial', label: 'How to play', ready: true, visible: true, onSelect: howToPlay },
   { id: 'campaign', label: 'Adventure', ready: false, visible: true, onSelect: notYet },
   { id: 'daily', label: "Today's puzzle", ready: false, visible: true, onSelect: notYet },
 ];

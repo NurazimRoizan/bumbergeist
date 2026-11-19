@@ -12,7 +12,7 @@ interface DirectionPadProps {
   onChange: (direction: Direction) => void;
   /** Called when the already chosen direction is tapped again (nothing changes). */
   onSame?: () => void;
-  /** Accessible name of the group, e.g. "Which way should Frog Peek look?". */
+  /** Accessible name of the group, e.g. "Which way should Peek look?". */
   label: string;
   /** What the buttons announce, e.g. "Look" gives "Look up". */
   verb?: string;
@@ -22,6 +22,8 @@ interface DirectionPadProps {
   /** 'cross' is the 3×3 plus shape; 'row' is a compact line of four buttons (left, up, down, right). */
   layout?: 'cross' | 'row';
   disabled?: boolean;
+  /** The `data-tour` name the tutorial can spotlight (no behavior). */
+  tour?: string;
 }
 
 const KEY_TO_DIRECTION: Readonly<Record<string, Direction>> = {
@@ -45,6 +47,7 @@ export function DirectionPad({
   category,
   layout = 'cross',
   disabled = false,
+  tour,
 }: DirectionPadProps) {
   const groupRef = useRef<HTMLDivElement>(null);
   const tabStop: Direction = value ?? 'UP';
@@ -63,6 +66,7 @@ export function DirectionPad({
       className={`dpad${layout === 'row' ? ' dpad--row' : ''}${category === undefined ? '' : ` dpad--${category}`}`}
       role="group"
       aria-label={label}
+      data-tour={tour}
       onKeyDown={onKeyDown}
     >
       {DIRECTIONS.map((direction) => (

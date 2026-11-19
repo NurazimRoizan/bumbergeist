@@ -3,6 +3,7 @@ import type { StickerType } from '../core';
 import { consumeDragClick, startPress } from './drag/dragController';
 import { categoryOf } from './stickerStyle';
 import { useLongPress } from './useLongPress';
+import { stickerName } from './stickerCopy';
 
 interface StickerCardProps {
   type: StickerType;
@@ -21,7 +22,8 @@ export function StickerCard({ type, full, onAdd, onPreview }: StickerCardProps) 
     <button
       type="button"
       className={`nb-button sticker-card sticker-card--${categoryOf(type)}`}
-      aria-label={`Add ${sticker.name}`}
+      aria-label={`Add ${stickerName(sticker.type)}`}
+      data-tour={`card-${type}`}
       aria-disabled={full}
       onClick={() => {
         if (consumeDragClick() || consumed()) return; // the end of a drag, or a long-press that only showed the description
@@ -38,7 +40,7 @@ export function StickerCard({ type, full, onAdd, onPreview }: StickerCardProps) 
         {sticker.emoji}
       </span>
       <span className="sticker-card__name" aria-hidden="true">
-        {sticker.name}
+        {stickerName(sticker.type)}
       </span>
     </button>
   );

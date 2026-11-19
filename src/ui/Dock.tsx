@@ -32,6 +32,7 @@ import { SlotEditor, SlotMoves } from './SlotEditor';
 import { SlotPopover } from './SlotPopover';
 import { useSpeciesName } from './theme/useSpeciesName';
 import { Toybox } from './Toybox';
+import { stickerName } from './stickerCopy';
 
 const KEY_SELECTORS = { PLAYER: selectBeltKeyOf('PLAYER'), ENEMY: selectBeltKeyOf('ENEMY') } as const;
 const HAMMER_SELECTORS = { PLAYER: selectHasHammerOf('PLAYER'), ENEMY: selectHasHammerOf('ENEMY') } as const;
@@ -309,7 +310,7 @@ export function Dock() {
   const showCross = phone && selectedEntry !== undefined && selectedDirection !== null && directionOpen && !dragging;
   const showCards = phone && pickerOpen && !showCross;
   const panelText = showCross
-    ? `${getSticker(selectedEntry.type).name}: which way?`
+    ? `${stickerName(selectedEntry.type)}: which way?`
     : captionType !== null
       ? SHORT_TIPS[captionType]
       : hint !== ''

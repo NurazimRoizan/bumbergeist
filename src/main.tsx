@@ -10,6 +10,7 @@ import { startAudioWiring } from './audio/wiring'
 import { useSceneThemeStore } from './scene/sceneThemeStore'
 import { persistSettings, useSettingsStore } from './store/settingsStore'
 import { useGameStore } from './store/useGameStore'
+import { tutorialController } from './tutorial/tutorialRuntime'
 import { restoreLastLevel, trackLastLevel } from './ui/shell/lastLevel'
 
 // Apply the saved (or default dark) theme before React renders, so the first paint has the right colors.
@@ -19,6 +20,9 @@ initTheme()
 persistSettings()
 restoreLastLevel(useGameStore, useSettingsStore)
 trackLastLevel(useGameStore, useSettingsStore)
+
+// The tutorial watches the stores while a lesson runs (it does nothing otherwise).
+tutorialController.attach()
 
 // Sound: silent until the first tap or key press. It follows the scene theme (decision D28).
 persistSoundSettings()

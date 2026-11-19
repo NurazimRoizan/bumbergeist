@@ -15,6 +15,7 @@ export function TerritoryBar() {
   return (
     <div
       className="territory"
+      data-tour="territory"
       role="img"
       aria-label={`Territory: ${playerName} ${playerTiles} tiles, ${enemyName} ${enemyTiles} tiles`}
     >

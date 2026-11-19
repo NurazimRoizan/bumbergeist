@@ -1,11 +1,11 @@
 import { isLevelId } from '../../store/settingsStore';
 import type { PresetLevelId } from '../../store/settingsStore';
-import type { OpponentId } from '../../store/useGameStore';
+import type { ActiveOpponentId, OpponentId } from '../../store/useGameStore';
 
 /** The slice of the game store this module uses. */
 export interface GameLevelLike {
-  getState(): { readonly opponentId: OpponentId; selectOpponent(id: OpponentId): void };
-  subscribe(listener: (state: { readonly opponentId: OpponentId }, previous: { readonly opponentId: OpponentId }) => void): () => void;
+  getState(): { readonly opponentId: ActiveOpponentId; selectOpponent(id: OpponentId): void };
+  subscribe(listener: (state: { readonly opponentId: ActiveOpponentId }, previous: { readonly opponentId: ActiveOpponentId }) => void): () => void;
 }
 
 /** The slice of the settings store this module uses. */

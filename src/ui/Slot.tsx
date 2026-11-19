@@ -6,6 +6,7 @@ import { consumeDragClick, startPress } from './drag/dragController';
 import { DIRECTION_WORD } from './directions';
 import { categoryOf } from './stickerStyle';
 import { useLongPress } from './useLongPress';
+import { stickerName } from './stickerCopy';
 
 interface SlotProps {
   slot: SlotModel;
@@ -53,7 +54,7 @@ export function Slot({ slot, displayNumber, index, isNext, isSelected, misses, p
     .filter(Boolean)
     .join(' ');
   const label =
-    `Slot ${slot.position}: ${sticker.name}` +
+    `Slot ${slot.position}: ${stickerName(sticker.type)}` +
     (slot.direction === null ? '' : `, facing ${DIRECTION_WORD[slot.direction]}`) +
     `.${isSelected ? ' Selected.' : ' Tap to change it.'}` +
     (isNext ? ' Runs next.' : '') +
@@ -64,6 +65,7 @@ export function Slot({ slot, displayNumber, index, isNext, isSelected, misses, p
       type="button"
       className={classes}
       data-slot-index={index}
+      data-tour={`slot-${index + 1}`}
       aria-label={label}
       aria-pressed={isSelected}
       onClick={(event) => {

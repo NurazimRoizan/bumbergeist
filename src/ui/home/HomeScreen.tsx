@@ -9,6 +9,8 @@ import { useGameStore } from '../../store/useGameStore';
 import { ArenaAtmosphere, ArenaBackdrop } from '../backdrop/ArenaBackdrop';
 import { LevelsSheet } from '../LevelsSheet';
 import { ThemeToggle } from '../theme/ThemeToggle';
+import { playFromHome } from '../../tutorial/entry';
+import { LessonsSheet } from '../../tutorial/LessonsSheet';
 import { notReadyMessage, visibleHomeSlots } from './homeSlots';
 import { Mascot } from './Mascot';
 
@@ -76,10 +78,8 @@ export function HomeScreen() {
     };
   }, []);
 
-  const play = (): void => {
-    getAudio().play('playStart');
-    goGame();
-  };
+  // Lesson 1 the first time (tutorial D68: `?tutorial=off` or `on` in the URL overrides it), else the board.
+  const play = (): void => playFromHome();
 
   const sandbox = (): void => {
     // Already in the sandbox: keep the match as it is (picking it again would start a fresh one).
@@ -154,6 +154,7 @@ export function HomeScreen() {
         </div>
       </div>
       <LevelsSheet open={levelsOpen} onClose={() => setLevelsOpen(false)} onChosen={goGame} />
+      <LessonsSheet />
     </div>
   );
 }

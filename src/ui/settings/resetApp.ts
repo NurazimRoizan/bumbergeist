@@ -7,6 +7,8 @@ import type { ThemeId } from '../theme/themes';
 
 /** The stores and storage the reset touches, passed in so the order can be tested without a browser. */
 export interface ResetDeps {
+  /** The tutorial: back to no lessons done, without putting anything back on the board (	utorialController.reset). */
+  tutorial: { reset(): void };
   game: { selectOpponent(id: 'L1'): void };
   settings: { resetSettings(): void };
   theme: { setTheme(id: ThemeId): void };
@@ -23,7 +25,9 @@ export interface ResetDeps {
  *
  * @returns how many saved keys were removed.
  */
-export function resetApp({ game, settings, theme, sound, screen, storage }: ResetDeps): number {
+export function resetApp({ tutorial, game, settings, theme, sound, screen, storage }: ResetDeps): number {
+  // First: a running lesson would otherwise take the change to Level 1 below for the player leaving it.
+  tutorial.reset();
   game.selectOpponent('L1');
   settings.resetSettings();
   theme.setTheme(DEFAULT_THEME_ID);

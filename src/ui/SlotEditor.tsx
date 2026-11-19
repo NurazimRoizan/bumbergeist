@@ -5,6 +5,7 @@ import type { Direction, StickerType } from '../core';
 import { DirectionPad } from './DirectionPad';
 import { DIRECTION_VERB } from './directions';
 import { categoryOf } from './stickerStyle';
+import { stickerName } from './stickerCopy';
 
 interface SlotEditorProps {
   type: StickerType;
@@ -34,15 +35,16 @@ export function SlotEditor({ type, direction, takeFocus, onDirection, onSame }: 
   }, [takeFocus]);
 
   return (
-    <div ref={ref} className="slot-editor" role="group" aria-label={`Options for ${sticker.name}`}>
+    <div ref={ref} className="slot-editor" role="group" aria-label={`Options for ${stickerName(sticker.type)}`}>
       <DirectionPad
         value={direction}
         onChange={onDirection}
         onSame={onSame}
-        label={`Which way should ${sticker.name} go?`}
+        label={`Which way should ${stickerName(sticker.type)} go?`}
         verb={DIRECTION_VERB[type] ?? 'Face'}
         center={sticker.emoji}
         category={categoryOf(type)}
+        tour="direction"
       />
     </div>
   );

@@ -18,7 +18,7 @@ export function AppLayout() {
   return (
     <div className="app-layout">
       <Header />
-      <main className="arena">
+      <main className="arena" data-tour="arena">
         <ArenaBackdrop />
         <GameCanvas />
         <ArenaAtmosphere />

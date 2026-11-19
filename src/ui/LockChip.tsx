@@ -12,6 +12,7 @@ export function LockChip() {
 
   return (
     <div
+      data-tour="lock-chip"
       className={`lock-chip${lockHolder === 'PLAYER' ? ' lock-chip--player' : ''}${lockHolder === 'ENEMY' ? ' lock-chip--enemy' : ''}`}
     >
       <span className="lock-chip__icon" aria-hidden="true">
