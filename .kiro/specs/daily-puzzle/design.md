@@ -26,7 +26,7 @@ src/daily/clock.ts           the one function that reads the device date (inject
 src/daily/generator/seeded.ts        pure seeded random (mulberry32, shared with the backdrop's helper)
 src/daily/generator/candidates.ts    builds a candidate puzzle from a seed (+ test)
 src/daily/generator/generate.ts      the loop: candidate -> lab -> keep or drop -> pool
-scripts/daily-gen.ts         the command (Node, not in the app bundle)
+scripts/daily-gen.mjs        the command (Node, starts a vitest report test like level-lab; not in the app bundle)
 src/daily/pool.test.ts       proves every puzzle in the pool
 src/ui/daily/DailyScreen.tsx, DailyCard.tsx, WeekMarks.tsx   the screen
 docs/daily-pool.md           how to regenerate or extend the pool
@@ -73,6 +73,14 @@ Candidates are tried with consecutive seeds until the pool reaches `--count`. Th
 
 The pool order follows the weekday rule: entry `i` has label `labelForWeekday(weekday(startDate + i))`. The generator fills the pool in that order, so `puzzleForDay` can use `day mod length` and the labels still line up with weekdays as long as the pool length is a multiple of 7 (the generator writes 406 entries, 58 weeks, never 400; the requirement says "at least 400").
 
+### 5b. What was built for tasks 2.1 and 2.2 (supersedes the fixed recipe above where they differ)
+
+- **A puzzle is a match plus optional rules (D101).** `DailyPuzzle` (`src/daily/puzzle.ts`) holds a `LessonMatch` (enemy, start cells, facings, patience, round limit), `rules` ({ `allowed?`, `maxLength?` }; a missing rule is no limit: all eight stickers, a belt of 6), `startBelt`, `solution`, `par` and an optional `starGoal`. `puzzleToLevel` adapts it to `CampaignLevel` so `validateLevel`, `starsFor` and the lab are reused; `validatePuzzle` adds the daily checks. A new kind of rule is one optional field, one check and one entry in `TWISTS`.
+- **Candidates** (`generator/candidates.ts`) roll four independent twists per seed (`limitedStickers`, `beltLimit`, `starGoal`, `startCells`) with a chance per label (`LABEL_SHAPES`); at least one of the two limits is always on. All draws happen in a fixed order, so a seed always gives the same candidate.
+- **The loop** (`generator/generate.ts`): slot `i` has the label of the weekday of day number `i` (D104) and tries the seeds `seed + i * 1000 + attempt`; a candidate gets a cheap sampling pre-screen (300 belts, drops the far-too-easy), then the lab searches every belt of 2 up to the longest length that fits the budget (4000 matches; in practice belts of 2 or 3), and it is kept when the share of winning belts is inside the label's window. The stored solution is the shortest win (with a star goal, the shortest win that uses the goal sticker; with no goal, the shortest knockout; a puzzle that can only be won on tiles gets a goal on its first sticker so 3 stars stay possible). The start belt is a random belt from the allowed set that the engine says loses. Every kept puzzle is replayed with a fresh engine run, must earn 3 stars with `starsFor`, and must pass `validatePuzzle`.
+- **Windows** (share of searched belts that win), tuned on 270 random candidates (90 per label; the mean win rate was about 30% in every label, only about 1 in 5 under 1%): easy 20% or more (at least 10 winning belts), medium 3% to 20% (at least 6), hard 0.1% to 1.5% (at least 3). The first guess (hard 0.05% to 0.4%) threw away over 100 candidates a slot. The owner's approval of the sample week (task 2.3) decides them in the end.
+- **Speed:** a match costs about 3 ms. One week (7 slots) took 23 s with the pre-screen, 282 s before it; the whole pool is estimated at 20 to 25 minutes, and the command stops at a time limit and continues with `--resume` (a slot never depends on a later one, so the result is the same in one run or several).
+- **The command** is `npm run daily-gen -- --count 406 --seed 1 --time-limit 30 --resume [--dry-run] [--out file]` (`scripts/daily-gen.mjs` starts the report test `generator/dailyGen.report.test.ts`, the level lab's pattern, because the project has no TypeScript runner).
 ## 6. Streak
 
 ```ts
@@ -81,6 +89,7 @@ interface DailyState {
   lastSeenDate: string;           // 'YYYY-MM-DD'
   streak: number;
   bestStreak: number;
+  graceUsedOn: string | null;      // the missed day a silent grace day was used for (D102)
   history: { date: string; stars: 1 | 2 | 3; rounds: number; length: number }[];  // last 30 wins
   today: { date: string; belt: string[] | null; attempts: number; won: boolean } | null;
 }

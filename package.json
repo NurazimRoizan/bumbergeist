@@ -9,6 +9,7 @@
     "lint": "oxlint",
     "test": "vitest --run",
     "level-lab": "node scripts/level-lab.mjs",
+    "daily-gen": "node scripts/daily-gen.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

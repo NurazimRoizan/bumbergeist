@@ -37,7 +37,7 @@ const isStickerType = (v: unknown): v is StickerType => typeof v === 'string' &&
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 /** A saved belt, or null when it is not a valid belt (2 to 6 known stickers with known directions). */
-function parseBelt(value: unknown): BeltEntry[] | null {
+export function parseBelt(value: unknown): BeltEntry[] | null {
   if (!Array.isArray(value) || value.length < MIN_BELT_LENGTH || value.length > MAX_BELT_LENGTH) return null;
   const belt: BeltEntry[] = [];
   for (const item of value) {
