@@ -6,6 +6,8 @@
 
 > **What the tutorial spec built (D60-D72, read first):** the tutorial is a course of five lessons with their own opponents (not Levels 1 to 4, D67), stored as data in `src/tutorial/tutorialBelts.ts` and played through a new opponent kind `'LESSON'` in the game store (`selectLesson`, D63; the Levels sheet and the remembered level ignore it). The campaign may use exactly these, from `src/tutorial/entry.ts`: `startTutorial(lessonId?)` (starts a lesson, lesson 1 by default; false when it has no script), `tutorialProgress()` (`{ [lessonId]: 'done' | 'skipped' }`, saved in `chompchomp.tutorial`) and `hasSeenTutorial(progress)`. Whether the lessons become chapter 0 of the campaign is this spec's decision (D65). The first Play from the home screen goes through `playFromHome()` and `shouldStartTutorialOnPlay` in `src/tutorial/firstPlay.ts`, which the daily-puzzle spec may change to start the daily challenge instead (D68). Two stickers are shown as "Peek" and "Far Peek" (D72, `stickerName` in `src/ui/stickerCopy.ts`); campaign text should use those names.
 
+> **Decisions made during this spec (D78 to D89, in the log; they win over the text below):** lessons stay separate, with one Learn node on the map (D78, replaces 8.1); a level carries a `LessonMatch` (D79); more than 12 levels, introduced slowly (D81); no hand-feeding, one re-order level (D82); placeholder names (D83); chapter 1 for a 5-year-old (D84); new stickers are a reward, not a requirement (D85, replaces the required part of 2.2); a fifth chapter limits stickers per level (D86); varied start cells and an over-the-edge level (D87); the campaign does not reuse the four presets (D88, replaces 1.2 and 2.1's 'chapter 1 being the four existing opponents'); 27 levels approved (D89); stars (D90); locked stickers (D91, D92); map look (D93); Back on the map (D94); hints (D95); the Levels button replaced by Campaign and Play continuing the campaign (D96, replaces 8.3).
+
 ## Introduction
 
 Today the game has four opponents (Sleepyhead, Copy Crowd, Lil' Bonker, Sneaky Snoop) in `src/core/presets.ts`, picked from a sheet, plus the Custom Sandbox. There is no order, no progress, no stars, no reason to come back, and every sticker is available from the first minute.
@@ -26,7 +28,7 @@ This spec adds a **campaign of levels in chapters**, each level teaching or test
 - Progress, stars and sticker unlocks, saved locally.
 - The Adventure screen (a map of levels) and the level flow (start, win with stars, next level, try again).
 - Changes in the toybox so only allowed or unlocked stickers can be used in a level.
-- The tutorial integration (Level 1).
+- The tutorial link: a "Learn" node on the map (D78).
 
 ### Out of scope
 
@@ -144,7 +146,7 @@ Constraints from the project rules apply: strict TypeScript, no `any`; `src/core
 
 #### Acceptance Criteria
 
-1. THE tutorial (Level 1) SHALL be the guided run of campaign Level 1; winning it SHALL record Level 1 progress like any win (open question 7), and the first Play from the home screen SHALL still start the tutorial when its status is `none`.
+1. THE five tutorial lessons SHALL stay separate from the campaign (D78): the map has one "Learn" node that opens the lessons sheet, winning a lesson records no campaign progress, and the first Play from the home screen SHALL still start lesson 1 when it is neither done nor skipped (D68). Adventure never auto-starts a lesson.
 2. THE header's level button SHALL show the current campaign level and open the Adventure map (instead of the old opponent sheet) when a campaign level is active; in the sandbox it keeps its current behavior.
 3. THE old levels sheet (`LevelsSheet`) SHALL be replaced by the map for campaign play; the preset opponents remain addressable by the sandbox as they are today.
 4. THE audio and scene themes SHALL need no change; the level data is theme-neutral.
@@ -176,12 +178,12 @@ Constraints from the project rules apply: strict TypeScript, no `any`; `src/core
 
 ## Open questions (ask the owner; do not assume)
 
-1. **How many levels at launch?** Recommendation: 12 (3 chapters of 4), with the structure ready for more. Each extra level costs balancing time with the lab.
-2. **Stars.** Recommendation: 1 star for a win, 2 for a win by knockout, 3 for a knockout within the level's par rounds. Alternative: stars for using fewer stickers. Which feels right for a young child?
-3. **Sticker order.** The recommended order is Peek, Bonk, Egg; then Shell and Rocket Hop; then Far Scope, Dizzy Peek and Chase Hop. Any change?
-4. **Locked stickers.** Hide the stickers not yet unlocked (recommended: simpler, less clutter), or show them dimmed with a lock as a teaser?
-5. **Sandbox.** Everything available from the start (recommended), or only unlocked stickers?
-6. **Hints.** A one-sentence hint after losing twice (recommended), or none?
-7. **Does winning the tutorial count as winning Level 1?** Recommended yes.
-8. **Enemy personalities.** Names and one-line blurbs for the new levels: write placeholders and ask the owner to rewrite, or does the owner want to supply them first?
-9. **Difficulty target.** Should a 5-year-old be able to finish chapter 1 without help (recommended), with chapters 2 and 3 stretching older players?
+1. **How many levels at launch?** Answered: more than 12, introduced slowly (D81); the count is shown at task 1.6.
+2. **Stars.** Answered (D90): 1 for a tiles win, 2 for a knockout (or a tiles win where the level is meant to be won on tiles), 3 for a knockout within par, or the level's star goal (win with a given sticker by a given round).
+3. **Sticker order.** Answered: as recommended (Peek, Bonk, Egg; then Hidey Shell and Rocket Hop; then Far Peek, Dizzy Peek and Chase Hop), slowly, and never telling the player which sticker or order to use (D81, D82).
+4. **Locked stickers.** Answered (D91): two states, not found yet = locked silhouette with ???, found but not in this level = locked and dimmed.
+5. **Sandbox.** Answered (D92): all eight from the start.
+6. **Hints.** Answered (D95): a one-sentence hint on the loss banner from the second loss in a row; placeholder text per level.
+7. **Does winning the tutorial count as winning Level 1?** Answered: no (D78).
+8. **Enemy personalities.** Answered: numbers and placeholder names, the owner rewrites them later (D83).
+9. **Difficulty target.** Answered: yes, chapter 1 is finishable by a 5-year-old without help; later chapters stretch older players (D84).

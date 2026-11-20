@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { subscribeWithSelector } from 'zustand/middleware';
 import type { BeltEntry, SpeciesId, StartFacing } from '../core';
-import type { OpponentId } from '../store/useGameStore';
+import type { GameStore, OpponentId } from '../store/useGameStore';
 import { IDLE } from './tutorialReducer';
 import type { TutorialState } from './tutorialReducer';
 import { createTutorialStorage, NO_PROGRESS } from './tutorialStorage';
@@ -14,6 +14,8 @@ import type { TutorialProgress } from './tutorialStorage';
  */
 export interface PreTutorial {
   readonly opponent: OpponentId;
+  /** The campaign level that was on the board (D79), put back instead of `opponent` when set. */
+  readonly campaign: GameStore['campaign'];
   readonly playerBelt: readonly BeltEntry[];
   readonly customEnemyBelt: readonly BeltEntry[];
   readonly facing: Readonly<Record<SpeciesId, StartFacing>>;

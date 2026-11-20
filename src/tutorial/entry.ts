@@ -1,5 +1,8 @@
 import { getAudio } from '../audio';
+import { useCampaignStore } from '../campaign/campaignRuntime';
+import { playTarget } from '../campaign/playTarget';
 import { useScreenStore } from '../store/screenStore';
+import { useGameStore } from '../store/useGameStore';
 import { parseTutorialSwitch, shouldStartTutorialOnPlay } from './firstPlay';
 import type { TutorialSwitch } from './firstPlay';
 import { useLessonsSheetStore } from './lessonsSheetStore';
@@ -33,13 +36,16 @@ export function startTutorial(lessonId: string = FIRST_LESSON): boolean {
   return started;
 }
 
-/** What the home screen's Play does: lesson 1 the first time (D68), otherwise straight to the board. */
+/** What the home screen's Play does: lesson 1 the first time (D68), otherwise the campaign (D96). */
 export function playFromHome(): void {
   const forced = urlSwitch();
   const effective: TutorialSwitch = forced === 'on' && forcedPlayUsed ? null : forced;
   if (forced === 'on') forcedPlayUsed = true;
   if (shouldStartTutorialOnPlay(useTutorialStore.getState().progress, effective) && startTutorial()) return;
-  getAudio().play('playStart');
+  // Otherwise Play continues the campaign (D96): the campaign level on the board, or the next level to beat.
+  const target = playTarget(useGameStore.getState(), useCampaignStore.getState().progress);
+  if (target.kind === 'start') useCampaignStore.getState().startLevel(target.levelId);
+  getAudio().play('playStart'); // after the edit, which cancels pending sounds
   useScreenStore.getState().goGame();
 }
 

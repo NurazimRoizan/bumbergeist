@@ -8,21 +8,21 @@ import { getAudio } from './audio'
 import { persistSoundSettings } from './audio/soundStore'
 import { startAudioWiring } from './audio/wiring'
 import { useSceneThemeStore } from './scene/sceneThemeStore'
-import { persistSettings, useSettingsStore } from './store/settingsStore'
-import { useGameStore } from './store/useGameStore'
+import { persistSettings } from './store/settingsStore'
 import { tutorialController } from './tutorial/tutorialRuntime'
-import { restoreLastLevel, trackLastLevel } from './ui/shell/lastLevel'
+import { useCampaignStore } from './campaign/campaignRuntime'
 
 // Apply the saved (or default dark) theme before React renders, so the first paint has the right colors.
 initTheme()
 
-// Saved settings, and Play opens the last of the four levels (decisions D46 and D53).
+// Saved settings. Play continues the campaign (D96), so the last of the four old levels is no longer restored.
 persistSettings()
-restoreLastLevel(useGameStore, useSettingsStore)
-trackLastLevel(useGameStore, useSettingsStore)
 
 // The tutorial watches the stores while a lesson runs (it does nothing otherwise).
 tutorialController.attach()
+
+// The campaign records each finished campaign match and saves it (chompchomp.progress).
+useCampaignStore.getState().attach()
 
 // Sound: silent until the first tap or key press. It follows the scene theme (decision D28).
 persistSoundSettings()

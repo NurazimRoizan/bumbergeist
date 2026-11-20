@@ -32,6 +32,8 @@ import { SlotEditor, SlotMoves } from './SlotEditor';
 import { SlotPopover } from './SlotPopover';
 import { useSpeciesName } from './theme/useSpeciesName';
 import { Toybox } from './Toybox';
+import { useStickerAvailability } from './campaign/useStickerAvailability';
+import { LOCKED_MESSAGE } from '../campaign/availability';
 import { stickerName } from './stickerCopy';
 
 const KEY_SELECTORS = { PLAYER: selectBeltKeyOf('PLAYER'), ENEMY: selectBeltKeyOf('ENEMY') } as const;
@@ -74,6 +76,9 @@ export function Dock() {
   const closePicker = useEditorStore((s) => s.closePicker);
   const setCaption = useEditorStore((s) => s.setCaption);
   const showNotice = useEditorStore((s) => s.showNotice);
+  // A campaign level limits the stickers (D91): locked cards say why when tapped.
+  const availability = useStickerAvailability();
+  const explainLocked = (_type: StickerType, state: 'locked' | 'undiscovered'): void => showNotice(LOCKED_MESSAGE[state]);
   const pushUndo = useEditorStore((s) => s.pushUndo);
 
   const dragging = useDragStore((s) => s.active !== null);
@@ -348,7 +353,7 @@ export function Dock() {
                   onSame={() => closeSelection(selectedIndex)}
                 />
               ) : (
-                <Toybox full={!canAddSticker(types.length)} onAdd={addSticker} onPreview={setCaption} />
+                <Toybox full={!canAddSticker(types.length)} availability={availability} onAdd={addSticker} onPreview={setCaption} onLocked={explainLocked} />
               )}
             </PickerPanel>
           )}
@@ -398,7 +403,7 @@ export function Dock() {
           onDone={() => closeSelection(selectedIndex)}
         />
       )}
-      {!phone && <Toybox full={!canAddSticker(types.length)} onAdd={addSticker} onPreview={setCaption} />}
+      {!phone && <Toybox full={!canAddSticker(types.length)} availability={availability} onAdd={addSticker} onPreview={setCaption} onLocked={explainLocked} />}
       {isCustom && (
         <SandboxPanel target={target} onTarget={setEditTarget} onFacing={applyFacing} onPatience={applyPatience} />
       )}

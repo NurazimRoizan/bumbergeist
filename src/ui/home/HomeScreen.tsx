@@ -1,13 +1,12 @@
 import { animate, stagger } from 'animejs';
 import type { JSAnimation } from 'animejs';
-import { GearSix, Play, Toolbox, TreeStructure } from '@phosphor-icons/react';
+import { GearSix, MapTrifold, Play, Toolbox } from '@phosphor-icons/react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { getAudio } from '../../audio';
 import { useScreenStore } from '../../store/screenStore';
 import { useSettingsSheetStore } from '../../store/settingsSheetStore';
 import { useGameStore } from '../../store/useGameStore';
 import { ArenaAtmosphere, ArenaBackdrop } from '../backdrop/ArenaBackdrop';
-import { LevelsSheet } from '../LevelsSheet';
 import { ThemeToggle } from '../theme/ThemeToggle';
 import { playFromHome } from '../../tutorial/entry';
 import { LessonsSheet } from '../../tutorial/LessonsSheet';
@@ -22,13 +21,12 @@ const prefersReducedMotion = (): boolean =>
 
 /**
  * The front door (home-and-settings requirement 2). The sky and atmosphere of the game sit behind it (no 3D);
- * a mascot, one big Play button, Levels and Sandbox, the buttons of the next specs (not ready yet, D52), and
+ * a mascot, one big Play button (lesson 1 the first time, then the campaign, D96), Campaign and Sandbox, the buttons of the next specs (not ready yet, D52), and
  * Settings and the theme switch in the corner. Settings is wired with the sheet in task 4.1.
  */
 export function HomeScreen() {
   const goGame = useScreenStore((s) => s.goGame);
   const slots = visibleHomeSlots();
-  const [levelsOpen, setLevelsOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const noticeTimer = useRef<number | undefined>(undefined);
 
@@ -88,6 +86,12 @@ export function HomeScreen() {
     goGame();
   };
 
+  // The campaign map (D96: it took the place of the old Levels button).
+  const campaign = (): void => {
+    getAudio().play('uiTap');
+    useScreenStore.getState().goAdventure();
+  };
+
   const showNotice = (text: string): void => {
     window.clearTimeout(noticeTimer.current);
     setNotice(text);
@@ -123,9 +127,9 @@ export function HomeScreen() {
             <span className="home__play-label">Play</span>
           </button>
           <div className="home__secondary">
-            <button type="button" className="nb-button home__button" aria-haspopup="dialog" onClick={() => setLevelsOpen(true)}>
-              <TreeStructure size={26} weight="bold" aria-hidden="true" />
-              <span>Levels</span>
+            <button type="button" className="nb-button home__button" onClick={campaign}>
+              <MapTrifold size={26} weight="bold" aria-hidden="true" />
+              <span>Campaign</span>
             </button>
             <button type="button" className="nb-button home__button" onClick={sandbox}>
               <Toolbox size={26} weight="bold" aria-hidden="true" />
@@ -153,7 +157,6 @@ export function HomeScreen() {
           </p>
         </div>
       </div>
-      <LevelsSheet open={levelsOpen} onClose={() => setLevelsOpen(false)} onChosen={goGame} />
       <LessonsSheet />
     </div>
   );

@@ -11,6 +11,8 @@ import { createHoldConfirm } from '../holdConfirm';
 import type { HoldConfirm, HoldState } from '../holdConfirm';
 import { resetApp } from '../resetApp';
 import { tutorialController } from '../../../tutorial/tutorialRuntime';
+import { useCampaignStore } from '../../../campaign/campaignRuntime';
+import { mapScroll } from '../../adventure/nodeLabel';
 
 const TEXT: Readonly<Record<HoldState, string>> = {
   idle: 'Hold the button for one second to erase your saved choices.',
@@ -23,6 +25,7 @@ const resetEverything = (): void => {
   const storage = getBrowserEnumerableStorage();
   resetApp({
     tutorial: tutorialController,
+    campaign: useCampaignStore.getState(),
     game: useGameStore.getState(),
     settings: useSettingsStore.getState(),
     theme: useThemeStore.getState(),
@@ -30,6 +33,7 @@ const resetEverything = (): void => {
     screen: useScreenStore.getState(),
     storage,
   });
+  mapScroll.forget(); // the Adventure map opens on level 1 again
   useSettingsSheetStore.getState().closeSheet();
 };
 

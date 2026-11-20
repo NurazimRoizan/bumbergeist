@@ -6,6 +6,7 @@ import { useScreenStore } from '../../store/screenStore';
 import type { Screen } from '../../store/screenStore';
 import { useSettingsSheetStore } from '../../store/settingsSheetStore';
 import { useGameStore } from '../../store/useGameStore';
+import { AdventureScreen } from '../adventure/AdventureScreen';
 import { HomeScreen } from '../home/HomeScreen';
 import { useBoardLoadingView } from '../loading/boardLoading';
 import { LoadingScreen } from '../loading/LoadingScreen';
@@ -28,6 +29,7 @@ const AppLayout = lazy(loadGameScreen);
 const MAIN_FOCUS_SELECTOR: Readonly<Record<Screen, string>> = {
   home: '.home__play',
   game: '.dock .nb-button--go',
+  adventure: '.adventure .level-node--current',
 };
 
 /**
@@ -68,7 +70,7 @@ export function AppShell() {
 
   useEffect(() => {
     const apply = (current: Screen): void => {
-      const covered = current === 'home';
+      const covered = current !== 'game';
       setGameScreenHidden(covered);
       if (covered) {
         suspendIdle('screen');
@@ -148,6 +150,7 @@ export function AppShell() {
   return (
     <>
       {screen === 'home' && <HomeScreen />}
+      {screen === 'adventure' && <AdventureScreen />}
       {gameMounted && (
         <div className="screen-host" hidden={screen !== 'game'} inert={screen !== 'game'}>
           <GameErrorBoundary onError={() => boardLoading.fail()}>

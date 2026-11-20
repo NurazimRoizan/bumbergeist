@@ -74,7 +74,8 @@ export function createTutorialController(deps: TutorialControllerDeps): Tutorial
   const capture = (): PreTutorial => {
     const g = game.getState();
     return {
-      opponent: g.opponentId === 'LESSON' ? 'L1' : g.opponentId,
+      opponent: g.opponentId === 'LESSON' || g.opponentId === 'CAMPAIGN' ? 'L1' : g.opponentId,
+      campaign: g.opponentId === 'CAMPAIGN' ? g.campaign : null,
       playerBelt: entriesOf(g.sim.species.PLAYER.belt),
       customEnemyBelt: g.customEnemyBelt,
       facing: g.facing,
@@ -89,6 +90,12 @@ export function createTutorialController(deps: TutorialControllerDeps): Tutorial
   const restore = (snapshot: PreTutorial, keepBelt: boolean): void => {
     restoring = true;
     try {
+      if (snapshot.campaign !== null) {
+        // A campaign level was on the board: put it back with the right belt (D79).
+        const belt = keepBelt ? entriesOf(game.getState().sim.species.PLAYER.belt) : snapshot.playerBelt;
+        game.getState().selectCampaignLevel(snapshot.campaign.match, belt, snapshot.campaign.levelId);
+        return;
+      }
       game.getState().selectOpponent(snapshot.opponent);
       if (!keepBelt) game.getState().setPlayerBelt(snapshot.playerBelt);
       if (snapshot.opponent === 'CUSTOM') {

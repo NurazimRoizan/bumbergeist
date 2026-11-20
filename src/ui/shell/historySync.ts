@@ -16,7 +16,7 @@ export interface PopStateWindowLike {
 
 /** The slice of the screen store this module uses. */
 export interface ScreenStoreLike {
-  getState(): { readonly screen: Screen; goHome(): void; goGame(): void };
+  getState(): { readonly screen: Screen; goHome(): void; goGame(): void; goAdventure(): void };
   subscribe(listener: () => void): () => void;
 }
 
@@ -32,41 +32,55 @@ export interface HistorySyncOptions {
   onBackRequest(): void;
 }
 
-const GAME_ENTRY = { screen: 'game' } as const;
+type AppEntry = { readonly screen: 'game' | 'adventure' };
 
-const isGameEntry = (state: unknown): boolean =>
-  typeof state === 'object' && state !== null && (state as { screen?: unknown }).screen === 'game';
+const entryFor = (screen: 'game' | 'adventure'): AppEntry => ({ screen });
+
+const appEntryScreen = (state: unknown): 'game' | 'adventure' | null => {
+  if (typeof state !== 'object' || state === null) return null;
+  const screen = (state as { screen?: unknown }).screen;
+  return screen === 'game' || screen === 'adventure' ? screen : null;
+};
 
 /**
  * The only code that touches the History API (home-and-settings design section 4). There is no router and the
- * URL never changes:
+ * URL never changes. The app owns at most ONE history entry, on top of the home entry, and its state names the
+ * screen showing (the game or the Adventure map, campaign decision D94):
  *
- * - Entering the game screen pushes one history entry; leaving it by the Home button or a confirmed Back goes
- *   back one entry, so the stack does not grow with every trip.
+ * - Leaving home for the game or the map pushes that entry; moving between the game and the map replaces it; going
+ *   home (the Home button or a confirmed Back) goes back one entry, so the stack does not grow with every trip.
  * - Back on the game screen is turned into a request (`onBackRequest`): the game entry is pushed again, so the
  *   player is still on the game screen and a stray gesture loses nothing (D45).
+ * - Back on the Adventure map goes home with no question: nothing can be lost there (D94).
  * - Back on the home screen is left alone, so it leaves the site as usual.
- * - Forward onto a game entry (after the Home button) enters the game screen again.
+ * - Forward onto the app entry (after going home) opens that screen again.
  *
  * Returns a function that detaches the listeners.
  */
 export function startHistorySync({ history, window, screenStore, onBackRequest }: HistorySyncOptions): () => void {
-  // True while one game entry sits at the top of the stack on our account.
-  let hasGameEntry = false;
+  // True while our one entry sits at the top of the stack.
+  let hasEntry = false;
   // True between our own `history.back()` and the `popstate` it causes, so that event is not taken for a gesture.
   let expectingPop = false;
 
-  // A reload can leave a game entry as the current one; the app always opens on home (D44), so clear it.
-  if (isGameEntry(history.state)) history.replaceState(null, '');
+  // A reload can leave our entry as the current one; the app always opens on home (D44), so clear it.
+  if (appEntryScreen(history.state) !== null) history.replaceState(null, '');
 
   const syncFromScreen = (): void => {
     const { screen } = screenStore.getState();
-    if (screen === 'game' && !hasGameEntry) {
-      history.pushState(GAME_ENTRY, '');
-      hasGameEntry = true;
-    } else if (screen === 'home' && hasGameEntry && !expectingPop) {
-      expectingPop = true;
-      history.back();
+    if (screen === 'home') {
+      if (hasEntry && !expectingPop) {
+        expectingPop = true;
+        history.back();
+      }
+      return;
+    }
+    if (expectingPop) return; // the pop is on its way; the handler syncs again when it lands
+    if (!hasEntry) {
+      history.pushState(entryFor(screen), '');
+      hasEntry = true;
+    } else if (appEntryScreen(history.state) !== screen) {
+      history.replaceState(entryFor(screen), '');
     }
   };
 
@@ -74,27 +88,34 @@ export function startHistorySync({ history, window, screenStore, onBackRequest }
     if (expectingPop) {
       // Our own back(): the screen is already home.
       expectingPop = false;
-      hasGameEntry = false;
-      // The player was quick and chose the game again before the event arrived: it needs its entry back.
+      hasEntry = false;
+      // The player was quick and chose another screen before the event arrived: it needs its entry back.
       syncFromScreen();
       return;
     }
-    const { screen, goGame } = screenStore.getState();
+    const { screen, goGame, goAdventure, goHome } = screenStore.getState();
     if (screen === 'game') {
       // The player went back out of the game entry. Restore it and ask first.
-      history.pushState(GAME_ENTRY, '');
-      hasGameEntry = true;
+      history.pushState(entryFor('game'), '');
+      hasEntry = true;
       onBackRequest();
-    } else if (isGameEntry(event.state)) {
-      // Forward onto the game entry from the home screen.
-      hasGameEntry = true;
-      goGame();
+    } else if (screen === 'adventure') {
+      // Back on the map: home, no question (D94). Our entry is already gone.
+      hasEntry = false;
+      goHome();
+    } else {
+      // Forward onto our entry from the home screen.
+      const forward = appEntryScreen(event.state);
+      if (forward === null) return;
+      hasEntry = true;
+      if (forward === 'game') goGame();
+      else goAdventure();
     }
   };
 
   const unsubscribe = screenStore.subscribe(syncFromScreen);
   window.addEventListener('popstate', onPopState);
-  syncFromScreen(); // the store may already be on `game`
+  syncFromScreen(); // the store may already be off home
 
   return () => {
     unsubscribe();

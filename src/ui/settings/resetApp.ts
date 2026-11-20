@@ -9,6 +9,8 @@ import type { ThemeId } from '../theme/themes';
 export interface ResetDeps {
   /** The tutorial: back to no lessons done, without putting anything back on the board (	utorialController.reset). */
   tutorial: { reset(): void };
+  /** The campaign store: no progress in memory, no level (`campaignStore.reset`); its saved key is cleared below. */
+  campaign: { reset(): void };
   game: { selectOpponent(id: 'L1'): void };
   settings: { resetSettings(): void };
   theme: { setTheme(id: ThemeId): void };
@@ -25,9 +27,11 @@ export interface ResetDeps {
  *
  * @returns how many saved keys were removed.
  */
-export function resetApp({ tutorial, game, settings, theme, sound, screen, storage }: ResetDeps): number {
+export function resetApp({ tutorial, campaign, game, settings, theme, sound, screen, storage }: ResetDeps): number {
   // First: a running lesson would otherwise take the change to Level 1 below for the player leaving it.
   tutorial.reset();
+  // Then the campaign, so the change to Level 1 below is not taken for a player leaving a campaign level.
+  campaign.reset();
   game.selectOpponent('L1');
   settings.resetSettings();
   theme.setTheme(DEFAULT_THEME_ID);

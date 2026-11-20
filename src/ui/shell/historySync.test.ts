@@ -186,6 +186,53 @@ describe('startHistorySync', () => {
     expect(browser.history.state).toBeNull();
   });
 
+  it('the Adventure map has one entry; Back on it goes home with no question (D94)', () => {
+    const { browser, screenStore, onBackRequest } = setup();
+    screenStore.getState().goAdventure();
+    expect(browser.length).toBe(3);
+    expect(browser.history.state).toEqual({ screen: 'adventure' });
+    browser.userBack();
+    browser.settle();
+    expect(screenStore.getState().screen).toBe('home');
+    expect(onBackRequest).not.toHaveBeenCalled();
+    expect(browser.index).toBe(1);
+  });
+
+  it('map, game, map: one entry that follows the screen, and Back on the game still asks', () => {
+    const { browser, screenStore, onBackRequest } = setup();
+    screenStore.getState().goAdventure();
+    screenStore.getState().goGame();
+    expect(browser.length).toBe(3);
+    expect(browser.history.state).toEqual({ screen: 'game' });
+    browser.userBack();
+    browser.settle();
+    expect(onBackRequest).toHaveBeenCalledTimes(1);
+    expect(screenStore.getState().screen).toBe('game');
+    screenStore.getState().goAdventure(); // the header's level button
+    expect(browser.history.state).toEqual({ screen: 'adventure' });
+    expect(browser.index).toBe(2);
+    browser.userBack();
+    browser.settle();
+    expect(screenStore.getState().screen).toBe('home');
+    expect(browser.index).toBe(1);
+  });
+
+  it('the map Home button goes back one entry, and Forward opens the map again', () => {
+    const { browser, screenStore } = setup();
+    screenStore.getState().goAdventure();
+    screenStore.getState().goHome();
+    browser.settle();
+    expect(browser.index).toBe(1);
+    browser.userForward();
+    browser.settle();
+    expect(screenStore.getState().screen).toBe('adventure');
+    expect(browser.length).toBe(3);
+  });
+
+  it('clears an Adventure entry left by a reload', () => {
+    const { browser } = setup({ screen: 'adventure' });
+    expect(browser.history.state).toBeNull();
+  });
   it('the stop function detaches the listener and the subscription', () => {
     const { browser, screenStore, onBackRequest, stop } = setup();
     stop();

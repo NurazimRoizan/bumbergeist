@@ -1,8 +1,8 @@
 import { create } from 'zustand';
 import { subscribeWithSelector } from 'zustand/middleware';
 
-/** The two screens of the app. Sheets (settings, levels) are not screens; they sit over one of these. */
-export type Screen = 'home' | 'game';
+/** The screens of the app: home, the game and the Adventure map (campaign). Sheets are not screens; they sit over one. */
+export type Screen = 'home' | 'game' | 'adventure';
 
 /**
  * Which screen is showing. UI-only state: it never imports or touches `useGameStore`, so changing screen
@@ -13,6 +13,8 @@ export interface ScreenState {
   screen: Screen;
   goHome(): void;
   goGame(): void;
+  /** The Adventure map (campaign requirement 6.1). */
+  goAdventure(): void;
 }
 
 /** The app opens on the home screen every time it loads (requirement 1.2). */
@@ -26,6 +28,9 @@ export const createScreenStore = (initial: Screen = 'home') =>
       },
       goGame() {
         if (get().screen !== 'game') set({ screen: 'game' });
+      },
+      goAdventure() {
+        if (get().screen !== 'adventure') set({ screen: 'adventure' });
       },
     })),
   );

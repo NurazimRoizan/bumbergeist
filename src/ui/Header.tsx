@@ -1,6 +1,4 @@
-import { useState } from 'react';
 import { LevelButton } from './LevelButton';
-import { LevelsSheet } from './LevelsSheet';
 import { LockChip } from './LockChip';
 import { RoundProgress } from './RoundProgress';
 import { HomeButton, SettingsButton } from './HeaderButtons';
@@ -8,14 +6,12 @@ import { SoundToggle } from './SoundToggle';
 import { TerritoryBar } from './TerritoryBar';
 import { ThemeToggle } from './theme/ThemeToggle';
 
-/** Home, level button (opens the Levels sheet), round progress, territory bar, the "spotted" chip, the sound and theme switches and Settings. */
+/** Home, level button (opens the campaign map, D96), round progress, territory bar, the "spotted" chip, the sound and theme switches and Settings. */
 export function Header() {
-  const [levelsOpen, setLevelsOpen] = useState(false);
-
   return (
     <header className="header">
       <HomeButton />
-      <LevelButton onOpen={() => setLevelsOpen(true)} />
+      <LevelButton />
       <RoundProgress />
       <TerritoryBar />
       <LockChip />
@@ -26,7 +22,6 @@ export function Header() {
         <ThemeToggle />
       </div>
       <SettingsButton />
-      <LevelsSheet open={levelsOpen} onClose={() => setLevelsOpen(false)} />
     </header>
   );
 }

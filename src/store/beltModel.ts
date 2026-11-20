@@ -142,5 +142,5 @@ const LEVEL_ORDER: readonly ActiveOpponentId[] = ['L1', 'L2', 'L3', 'L4'];
 export const nextLevelId = (id: ActiveOpponentId): OpponentId | null => {
   const i = LEVEL_ORDER.indexOf(id);
   const next = i === -1 ? undefined : LEVEL_ORDER[i + 1];
-  return next === undefined || next === 'LESSON' ? null : next;
+  return next === undefined || next === 'LESSON' || next === 'CAMPAIGN' ? null : next;
 };

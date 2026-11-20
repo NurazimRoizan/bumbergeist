@@ -180,3 +180,17 @@ The five lessons work with the placeholders below; nothing here blocks them. The
 | `tutorial/pictures/*.svg` | The round picture in each bubble (`StepPicture.tsx`) | The sticker emoji for sticker steps (the sticker art in section 1 replaces those at once); Phosphor icons for Play, spotted (crosshair), win (trophy), plus, down arrow and "runs in order" (arrows); a tiny two-color bar for the tiles | 44 px circles; optional |
 
 **Words.** Sticker names in the tutorial are the player names (D72): Peek, Far Peek, Dizzy Peek, Mega Bonk, Clone Egg, Hidey Shell, Rocket Hop, Chase Hop. New sticker art for the Peek should show eyes, not a frog.
+
+## Adventure map (campaign spec) - P3
+
+All of these are drawn in code today (CSS and inline SVG in `src/ui/adventure/`, decision D93) and work as they are; art would replace them one by one. Both themes.
+
+| File name | What | Placeholder today |
+|---|---|---|
+| `map/node.svg`, `map/node-current.svg`, `map/node-locked.svg` | A level stop on the path: open, next up (larger, 84 px), locked | Round button (64 px) in the surface color with the level number; the next one yellow with a ring; locked ones dashed with a lock icon |
+| `map/learn.svg` | The Learn stop at the start of the path (the lessons) | Round button with a book icon and "Learn" |
+| `map/path-dot.svg` | One step of the dotted path between stops | A dashed SVG stroke in the border color |
+| `map/chapter-1.svg` to `map/chapter-5.svg` | A banner for each chapter (First steps, Hide and hop, Look far, All together, Tricky toolbox; names are placeholders, D83) | A rounded pill with the chapter number and name in text |
+| `map/star-on.svg`, `map/star-off.svg` | The 0 to 3 stars under a stop and on the winner banner | Phosphor star icons (filled in the lock color, outlined) |
+| `enemies/<level-id>.svg` (optional, 27) | An enemy figure per level on the level card | The theme's enemy family (pumpkins in dark, crabs in light) from `src/ui/banner/winnerFigures.tsx`, the same for every level |
+| `stickers/locked.svg` (optional) | The lock badge on a sticker that cannot be used in a level | A Phosphor lock icon in a small circle; not-yet-found stickers show their emoji as a silhouette with "???" (D91) |

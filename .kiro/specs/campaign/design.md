@@ -29,6 +29,8 @@ The campaign only reads `src/core`. The store gets one new entry point (`startCa
 
 ## 3. Level definition
 
+> D79: the enemy and player objects below are replaced by one match: LessonMatch (src/store/lessonMatch.ts, the type the lessons use). The real type is in src/campaign/types.ts.
+
 ```ts
 interface CampaignLevel {
   id: string;                       // 'C1-1' ... stable, saved in progress

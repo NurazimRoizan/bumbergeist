@@ -5,6 +5,8 @@ import { useThemeStore } from '../store/themeStore';
 import { getAudio } from '../audio';
 import { useGameStore } from '../store/useGameStore';
 import { WinnerArt } from './banner/WinnerArt';
+import { CampaignResult } from './campaign/CampaignResult';
+import { useCampaignStore } from '../campaign/campaignRuntime';
 import { useSpeciesName } from './theme/useSpeciesName';
 
 /** Shown over the board when a match ends, with what to do next. */
@@ -17,6 +19,9 @@ export function WinnerBanner() {
   const selectOpponent = useGameStore((s) => s.selectOpponent);
   const themeId = useThemeStore((s) => s.themeId);
   const winnerName = useSpeciesName(winner === 'ENEMY' ? 'ENEMY' : 'PLAYER');
+  const matchId = useGameStore((s) => s.matchId);
+  // A campaign level's result, once the campaign store has recorded this very match.
+  const campaignResult = useCampaignStore((s) => (opponentId === 'CAMPAIGN' && s.lastResult?.matchId === matchId ? s.lastResult : null));
 
   if (playback !== 'finished' || winner === null) return null;
 
@@ -25,7 +30,7 @@ export function WinnerBanner() {
   const next = winner === 'PLAYER' ? nextLevelId(opponentId) : null;
 
   return (
-    <div className="winner-banner">
+    <div className={`winner-banner${campaignResult !== null ? ' winner-banner--campaign' : ''}`}>
       <div role="status" aria-live="polite" className="winner-banner__message">
         {isDraw || winner === null ? (
           <span className="winner-banner__icon" aria-hidden="true">
@@ -47,6 +52,9 @@ export function WinnerBanner() {
           )}
         </span>
       </div>
+      {campaignResult !== null ? (
+        <CampaignResult result={campaignResult} />
+      ) : (
       <div className="winner-banner__actions">
         <button
           type="button"
@@ -71,6 +79,7 @@ export function WinnerBanner() {
           </button>
         )}
       </div>
+      )}
     </div>
   );
 }
