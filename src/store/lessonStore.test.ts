@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BeltEntry, StartFacing } from '../core';
-import { trackLastLevel } from '../ui/shell/lastLevel';
 import { createClock } from './clock';
 import type { LessonMatch } from './lessonMatch';
 import { createGameStore, DEFAULT_PLAYER_BELT } from './useGameStore';
@@ -136,21 +135,5 @@ describe('selectLesson (D63)', () => {
     get().selectLesson(LESSON, START, 'Spot and bonk');
     get().selectOpponent('L2');
     expect(get().sim.species.PLAYER.belt.map((b) => b.type)).toEqual(['PEEK_HOP', 'BONK_HAMMER']);
-  });
-});
-
-describe('the remembered level ignores lessons (D53, D63)', () => {
-  it('does not save a lesson as the last level', () => {
-    const { store, get } = setup();
-    const saved: (string | null)[] = [];
-    const settings = {
-      getState: () => ({ lastLevel: null, setLastLevel: (level: 'L1' | 'L2' | 'L3' | 'L4' | null) => void saved.push(level) }),
-    };
-    const stop = trackLastLevel(store, settings);
-    get().selectOpponent('L2');
-    get().selectLesson(LESSON, START, 'Spot and bonk');
-    get().selectOpponent('CUSTOM');
-    expect(saved).toEqual(['L2']);
-    stop();
   });
 });

@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { subscribeWithSelector } from 'zustand/middleware';
 
-/** The screens of the app: home, the game and the Adventure map (campaign). Sheets are not screens; they sit over one. */
+/** The screens of the app: home, the game and the Adventure map (campaign). Sheets (settings, lessons, a level card) are not screens; they sit over one. */
 export type Screen = 'home' | 'game' | 'adventure';
 
 /**

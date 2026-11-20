@@ -85,7 +85,7 @@ html[data-theme='spooky-dark'] {
 .critter-size,
 .territory__side,
 .level-button__name,
-.level-card__name,
+.lesson-card__name,
 .bottom-sheet__title,
 .slot-popover__title,
 .sandbox__label,
@@ -250,7 +250,7 @@ button,
   }
 
   .nb-button,
-  .level-card,
+  .lesson-card,
   .territory,
   .lock-chip,
   .round__bar,
@@ -1515,7 +1515,7 @@ body.is-dragging .nb-button {
   font-weight: 900;
 }
 
-.levels-sheet__list {
+.lessons-sheet__list {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: 12px;
@@ -1524,7 +1524,7 @@ body.is-dragging .nb-button {
   list-style: none;
 }
 
-.level-card {
+.lesson-card {
   width: 100%;
   height: 100%;
   align-items: stretch;
@@ -1535,18 +1535,14 @@ body.is-dragging .nb-button {
   font-weight: 600;
 }
 
-.level-card--current {
+.lesson-card--current {
   background: var(--color-cat-see);
   color: var(--on-bright);
   outline: 3px solid var(--color-ink);
   outline-offset: 1px;
 }
 
-.level-card--sandbox {
-  border-style: dashed;
-}
-
-.level-card__top {
+.lesson-card__top {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1554,17 +1550,17 @@ body.is-dragging .nb-button {
   font-weight: 800;
 }
 
-.level-card__name {
+.lesson-card__name {
   font-size: var(--fs-lg);
   font-weight: 900;
 }
 
-.level-card__text {
+.lesson-card__text {
   font-size: var(--fs-md);
   line-height: 1.25;
 }
 
-.level-card__belt {
+.lesson-card__belt {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
@@ -1874,7 +1870,7 @@ html[data-theme='bath-light'] .nb-button--go {
 
 /* Dark mode, the current level in the Levels sheet and the picked species tab: the dark fill with a colored
    edge, not a bright pastel (the check mark and the ring still mark them without color). */
-html[data-theme='spooky-dark'] .level-card--current {
+html[data-theme='spooky-dark'] .lesson-card--current {
   background: var(--color-surface);
   color: var(--color-ink);
   outline-color: var(--color-peek);

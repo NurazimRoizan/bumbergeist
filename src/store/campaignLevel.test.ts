@@ -1,9 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BeltEntry } from '../core';
-import { trackLastLevel } from '../ui/shell/lastLevel';
 import { createClock } from './clock';
 import type { LessonMatch } from './lessonMatch';
-import { createSettingsStore } from './settingsStore';
 import { createGameStore } from './useGameStore';
 
 const spin: BeltEntry = { type: 'PEEK_SPIN', direction: 'UP' };
@@ -111,19 +109,5 @@ describe('selectCampaignLevel (D79)', () => {
     get().selectLesson(LEVEL, BELT, 'A lesson');
     expect(get().opponentId).toBe('LESSON');
     expect(get().campaign).toBeNull();
-  });
-
-  it('is never remembered as the last level (D53)', () => {
-    const { store, get } = setup();
-    const settings = createSettingsStore();
-    get().selectOpponent('L2');
-    const stop = trackLastLevel(store, settings);
-    get().selectCampaignLevel(LEVEL, BELT, 'C1-2');
-    expect(settings.getState().lastLevel).toBe(null);
-    get().selectOpponent('L3');
-    expect(settings.getState().lastLevel).toBe('L3');
-    get().selectCampaignLevel(LEVEL, BELT, 'C1-2');
-    expect(settings.getState().lastLevel).toBe('L3');
-    stop();
   });
 });

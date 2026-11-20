@@ -1,5 +1,4 @@
 import { Alarm, BoxingGlove, Handshake } from '@phosphor-icons/react';
-import { nextLevelId } from '../store/beltModel';
 import { selectFinishReason, selectOpponentId, selectPlayback, selectWinner } from '../store/selectors';
 import { useThemeStore } from '../store/themeStore';
 import { getAudio } from '../audio';
@@ -16,7 +15,6 @@ export function WinnerBanner() {
   const reason = useGameStore(selectFinishReason);
   const opponentId = useGameStore(selectOpponentId);
   const reset = useGameStore((s) => s.reset);
-  const selectOpponent = useGameStore((s) => s.selectOpponent);
   const themeId = useThemeStore((s) => s.themeId);
   const winnerName = useSpeciesName(winner === 'ENEMY' ? 'ENEMY' : 'PLAYER');
   const matchId = useGameStore((s) => s.matchId);
@@ -26,8 +24,6 @@ export function WinnerBanner() {
   if (playback !== 'finished' || winner === null) return null;
 
   const isDraw = winner === 'DRAW';
-  // Only a win moves you on, and only to a real next level (not after the last one or in the sandbox).
-  const next = winner === 'PLAYER' ? nextLevelId(opponentId) : null;
 
   return (
     <div className={`winner-banner${campaignResult !== null ? ' winner-banner--campaign' : ''}`}>
@@ -55,30 +51,18 @@ export function WinnerBanner() {
       {campaignResult !== null ? (
         <CampaignResult result={campaignResult} />
       ) : (
-      <div className="winner-banner__actions">
-        <button
-          type="button"
-          className="nb-button winner-banner__button"
-          onClick={() => {
-            reset();
-            getAudio().play('uiTap');
-          }}
-        >
-          Play again
-        </button>
-        {next !== null && (
+        <div className="winner-banner__actions">
           <button
             type="button"
-            className="nb-button nb-button--go winner-banner__button"
+            className="nb-button winner-banner__button"
             onClick={() => {
-              selectOpponent(next);
-              getAudio().play('playStart'); // level start
+              reset();
+              getAudio().play('uiTap');
             }}
           >
-            Next level
+            Play again
           </button>
-        )}
-      </div>
+        </div>
       )}
     </div>
   );

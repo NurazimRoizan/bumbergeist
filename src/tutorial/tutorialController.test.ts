@@ -1,11 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CueName } from '../audio';
-import { createSettingsStore } from '../store/settingsStore';
 import { createClock } from '../store/clock';
 import { createEditorStore } from '../store/editorStore';
 import { createScreenStore } from '../store/screenStore';
 import { createGameStore } from '../store/useGameStore';
-import { trackLastLevel } from '../ui/shell/lastLevel';
 import { createTutorialController } from './tutorialController';
 import type { TutorialController } from './tutorialController';
 import { FIXED_BELT, START_BELT } from './tutorialBelts';
@@ -24,7 +22,6 @@ const make = (options: { phone?: boolean } = {}) => {
   const editor = createEditorStore();
   const screen = createScreenStore('home');
   const tutorial = createTutorialStore();
-  const settings = createSettingsStore();
   const storeData = memory();
   const sounds: CueName[] = [];
   const controller: TutorialController = createTutorialController({
@@ -38,9 +35,8 @@ const make = (options: { phone?: boolean } = {}) => {
     timers: { set: (cb, ms) => setInterval(cb, ms), clear: (h) => clearInterval(h as ReturnType<typeof setInterval>) },
     now: () => Date.now(),
   });
-  const stopLevels = trackLastLevel(game, settings);
   const stop = controller.attach();
-  return { game, editor, screen, tutorial, settings, storeData, sounds, controller, stop, stopLevels };
+  return { game, editor, screen, tutorial, storeData, sounds, controller, stop };
 };
 type Rig = ReturnType<typeof make>;
 
@@ -89,7 +85,6 @@ describe('a whole lesson played through the stores (task 2.4)', () => {
     const rig = make();
     rig.game.getState().selectOpponent('L3');
     rig.game.getState().setPlayerBelt([{ type: 'PEEK_FAR', direction: 'LEFT' }, { type: 'CLONE_EGG', direction: 'UP' }, { type: 'BONK_HAMMER', direction: 'UP' }]);
-    expect(rig.settings.getState().lastLevel).toBe('L3');
     rig.controller.start('spot-and-bonk');
 
     for (let i = 0; i < 3; i++) rig.controller.next();
@@ -125,24 +120,21 @@ describe('a whole lesson played through the stores (task 2.4)', () => {
     expect(rig.game.getState().opponentId).toBe('L3'); // the level is back
     expect(types(rig)).toEqual(beltOf(FIXED_BELT)); // the belt stays as the lesson left it
     expect(rig.tutorial.getState().snapshot).toBeNull();
-    expect(rig.settings.getState().lastLevel).toBe('L3');
     rig.stop();
   });
 });
 
 describe('leaving a lesson early', () => {
-  it('Skip restores the belt, the level and the remembered level', () => {
+  it('Skip restores the belt and the level', () => {
     const rig = make();
     rig.game.getState().selectOpponent('L2');
     const before = types(rig);
     rig.controller.start('spot-and-bonk');
-    expect(rig.settings.getState().lastLevel).toBe('L2'); // a lesson is never remembered as a level
     rig.controller.skip();
     expect(rig.tutorial.getState().run).toEqual({ status: 'skipped', lessonId: 'spot-and-bonk' });
     expect(rig.tutorial.getState().progress).toEqual({ 'spot-and-bonk': 'skipped' });
     expect(rig.game.getState().opponentId).toBe('L2');
     expect(types(rig)).toEqual(before);
-    expect(rig.settings.getState().lastLevel).toBe('L2');
     expect(rig.tutorial.getState().snapshot).toBeNull();
     expect(vi.getTimerCount()).toBe(0);
     rig.stop();
@@ -189,7 +181,6 @@ describe('leaving a lesson early', () => {
     expect(g().startHead).toEqual(keep.startHead);
     expect(g().sim.species.ENEMY.belt.map((b) => b.type)).toEqual(keep.enemy);
     expect(g().editTarget).toBe(keep.editTarget);
-    expect(rig.settings.getState().lastLevel).toBe('L4'); // the sandbox is not remembered (D53)
     rig.stop();
   });
 

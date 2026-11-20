@@ -14,7 +14,7 @@ interface BottomSheetProps {
  * The game's sheet convention (decision D40): a native `<dialog>` opened with `showModal()`, so the browser
  * provides the focus trap, Escape to close and the dimmed backdrop. On a portrait screen it rises from the very
  * bottom edge over everything, including the control bar; on a wider screen it is a centered card. It has a
- * heading and a 48 px Close button, and a tap on the backdrop closes it. The levels sheet uses the same styles.
+ * heading and a 48 px Close button, and a tap on the backdrop closes it. The lessons sheet and the level card use it.
  */
 export function BottomSheet({ open, onClose, title, children }: BottomSheetProps) {
   const ref = useRef<HTMLDialogElement>(null);

@@ -12,7 +12,6 @@ import {
   moveSticker,
   insertAt,
   moveToIndex,
-  nextLevelId,
   nextSlotIndex,
   parseBeltKey,
   removeAt,
@@ -110,15 +109,6 @@ describe('moveToIndex', () => {
   });
 });
 
-describe('nextLevelId', () => {
-  it('walks L1 to L4 and then stops; the sandbox has no next level', () => {
-    expect(nextLevelId('L1')).toBe('L2');
-    expect(nextLevelId('L2')).toBe('L3');
-    expect(nextLevelId('L3')).toBe('L4');
-    expect(nextLevelId('L4')).toBeNull();
-    expect(nextLevelId('CUSTOM')).toBeNull();
-  });
-});
 describe('belt key', () => {
   it('writes directional stickers with their direction and the others without', () => {
     const belt: BeltEntry[] = [

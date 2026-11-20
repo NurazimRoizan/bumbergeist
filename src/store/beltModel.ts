@@ -1,6 +1,5 @@
 import { getSticker, isDirection, MAX_BELT_LENGTH, MIN_BELT_LENGTH, STICKER_TYPES } from '../core';
 import type { BeltEntry, Direction, SimulationState, SpeciesId, StickerType } from '../core';
-import type { ActiveOpponentId, OpponentId } from './useGameStore';
 
 /** Pure helpers behind the Sticker Belt UI. No React, no store access. */
 
@@ -136,11 +135,3 @@ export const moveToIndex = <T>(items: readonly T[], from: number, to: number): T
   return [...without.slice(0, to), item, ...without.slice(to)];
 };
 
-const LEVEL_ORDER: readonly ActiveOpponentId[] = ['L1', 'L2', 'L3', 'L4'];
-
-/** The level after `id`, or null after the last level and in the Custom Sandbox. */
-export const nextLevelId = (id: ActiveOpponentId): OpponentId | null => {
-  const i = LEVEL_ORDER.indexOf(id);
-  const next = i === -1 ? undefined : LEVEL_ORDER[i + 1];
-  return next === undefined || next === 'LESSON' || next === 'CAMPAIGN' ? null : next;
-};
