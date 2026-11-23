@@ -1,6 +1,6 @@
 # Campaign balance (level lab)
 
-Numbers from `npm run level-lab` (campaign task 1.4). Matches are deterministic, so every number here is an exact count over a stated set of belts, not an estimate from random games. The lab uses the engine as it is now (core v2.1) and the four core presets with their default layout (both Critters facing left, umpire start cells, 60 rounds, patience 8).
+Numbers from `npm run level-lab` (campaign task 1.4). Matches are deterministic, so every number here is an exact count over a stated set of belts, not an estimate from random games. The lab uses the engine as it is now (core v2.1). **Since D115 the lab searches the campaign levels only**: the four core presets (L1 to L4) are no longer targets, and `--stickers` now tries every level with that toolbox instead of its own. The preset sections below are kept as history; the commands still run, but print the campaign levels.
 
 How to regenerate (PowerShell; the lab prints core sticker names):
 

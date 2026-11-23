@@ -1,9 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import { LESSON_PLANS } from '../tutorial/tutorialBelts';
-import { presetByLevel, presetMatch } from './presetMatch';
+import { DEFAULT_FACING, DEFAULT_MAX_ROUNDS, DEFAULT_PATIENCE, OPPONENT_PRESETS, entriesOf, makeBelt } from '../core';
+import type { LessonMatch } from '../store/lessonMatch';
 import type { CampaignLevel } from './types';
 import { MAX_BLURB_WORDS, MAX_NAME_WORDS, validateLevel } from './validate';
 
+/** A core preset as a match: the umpire's start cells, both facing left, default patience and rounds (test data). */
+const presetMatch = (level: number): LessonMatch => {
+  const preset = OPPONENT_PRESETS.find((p) => p.level === level)!;
+  return {
+    enemyBelt: entriesOf(makeBelt(preset.belt)),
+    enemyHead: null,
+    enemyFacing: DEFAULT_FACING.ENEMY,
+    enemyPatience: DEFAULT_PATIENCE.ENEMY,
+    playerFacing: DEFAULT_FACING.PLAYER,
+    playerHead: null,
+    playerPatience: DEFAULT_PATIENCE.PLAYER,
+    maxRounds: DEFAULT_MAX_ROUNDS,
+  };
+};
 const plan = LESSON_PLANS[0]!;
 
 /** A well formed level made from lesson 1's opponent (the data is only used as a convenient valid match). */
@@ -101,7 +116,7 @@ describe('validateLevel', () => {
 
   it('rejects a level where a longer belt would start on top of the enemy', () => {
     // Lil' Bonker at cell 3 facing up (found with the lab): belts of 2 and 3 stickers start, longer ones land on the enemy.
-    const crowded = { ...presetMatch(presetByLevel(3)!), enemyHead: 3, enemyFacing: 'UP' as const };
+    const crowded = { ...presetMatch(3), enemyHead: 3, enemyFacing: 'UP' as const };
     const problems = validateLevel(with_({ match: crowded }));
     expect(problems.some((p) => p.includes('cannot start'))).toBe(true);
     expect(hasProblem(with_({ match: crowded }), 'belt of 4 stickers cannot start')).toBe(true);

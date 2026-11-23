@@ -24,6 +24,8 @@ tutorialController.attach()
 
 // The campaign records each finished campaign match and saves it (chompchomp.progress).
 useCampaignStore.getState().attach()
+// The board starts on the next campaign level to beat (level 1 for a new player): what Play continues with (D115).
+useCampaignStore.getState().startNext()
 // The daily puzzle records each finished daily match, watches the date and saves (chompchomp.daily).
 useDailyStore.getState().attach()
 

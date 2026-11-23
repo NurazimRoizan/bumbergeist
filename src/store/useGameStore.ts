@@ -10,7 +10,6 @@ import {
   MAX_PEEK_PATIENCE,
   MIN_PEEK_PATIENCE,
   makeBelt,
-  OPPONENT_PRESETS,
   resetMatch,
   setBelt,
   stepSimulation,
@@ -34,9 +33,10 @@ import type { LessonMatch } from './lessonMatch';
 
 export type PlaybackState = 'idle' | 'playing' | 'paused' | 'finished';
 export type Speed = 1 | 2 | 4;
-export type OpponentId = 'L1' | 'L2' | 'L3' | 'L4' | 'CUSTOM';
+/** The sandbox is the store's own opponent; the old Levels L1 to L4 are gone (D115). */
+export type OpponentId = 'CUSTOM';
 /**
- * What the store can be playing: a level or the sandbox (OpponentId), a tutorial lesson (selectLesson, D63) or a
+ * What the store can be playing: the sandbox (OpponentId), a tutorial lesson (selectLesson, D63) or a
  * campaign level (selectCampaignLevel, D79) or today's daily puzzle (selectDailyPuzzle, D98). Lessons, campaign levels and
  * daily puzzles bring their own match settings.
  */
@@ -74,11 +74,11 @@ export interface GameStore {
   /** The most stickers the player's belt may hold, or null for the engine's 6. Set by a daily puzzle's rules (D98, D101). */
   beltLimit: number | null;
   customEnemyBelt: readonly BeltEntry[];
-  /** Which way each species' head points when a match starts. Presets always use LEFT for the Enemy. */
+  /** Which way each species' head points when a match starts. */
   facing: Readonly<Record<SpeciesId, StartFacing>>;
   /** Custom start cell (head) per species, or null for the umpire's layout. Sandbox only. */
   startHead: Readonly<Record<SpeciesId, number | null>>;
-  /** Peek patience per species (misses in a row before the belt moves on). Sandbox only; presets use 8. */
+  /** Peek patience per species (misses in a row before the belt moves on). Set in the sandbox; lessons, levels and puzzles bring their own. */
   patience: Readonly<Record<SpeciesId, number>>;
   /** Which species the belt editor and the start-cell tap act on (the Enemy only in the sandbox). */
   editTarget: SpeciesId;
@@ -117,6 +117,11 @@ export interface GameStore {
    * rules, or an invalid match, changes nothing.
    */
   selectDailyPuzzle(match: LessonMatch, playerBelt: readonly BeltEntry[], puzzleId: string, rules: DailyRules): void;
+  /**
+   * Puts the sandbox back to how it began (D114): the default belts of both species, the umpire's start cells, the
+   * default facings and patience, editing the player. Works from anywhere and leaves the opponent on the sandbox.
+   */
+  resetSandbox(): void;
   /** Player belt editing. Each goes through the engine and resets the match; invalid belts are ignored. */
   addSticker(type: StickerType, direction?: Direction): void;
   removeStickerAt(index: number): void;
@@ -125,7 +130,7 @@ export interface GameStore {
   setSpeciesBelt(species: SpeciesId, items: readonly BeltInput[]): void;
   /** Sets the sandbox Enemy belt; applies immediately when CUSTOM is selected. */
   setCustomEnemyBelt(items: readonly BeltInput[]): void;
-  /** Sets a species' start facing and returns to a fresh idle match. Only applies in the Custom Sandbox (the umpire places Critters in presets). */
+  /** Sets a species' start facing and returns to a fresh idle match. Only applies in the sandbox. */
   setFacing(species: SpeciesId, facing: StartFacing): void;
   /** Sandbox only: how many Peek misses in a row a species puts up with (1 to 16). Restarts the match. */
   setPatience(species: SpeciesId, misses: number): void;
@@ -143,14 +148,6 @@ export interface GameStore {
 
 const NEXT_SPEED: Readonly<Record<Speed, Speed>> = { 1: 2, 2: 4, 4: 1 };
 
-const enemyEntriesFor = (id: OpponentId, custom: readonly BeltEntry[]): readonly BeltEntry[] => {
-  if (id === 'CUSTOM') return custom;
-  const level = Number(id.slice(1));
-  const preset = OPPONENT_PRESETS.find((p) => p.level === level);
-  if (!preset) throw new Error(`Unknown opponent ${id}`);
-  return entriesOf(makeBelt(preset.belt));
-};
-
 /** Builds a fresh match; the inputs are always engine-valid belts. */
 export const buildMatch = (
   playerEntries: readonly BeltEntry[],
@@ -160,10 +157,10 @@ export const buildMatch = (
   heads: Readonly<Record<SpeciesId, number | null>> = DEFAULT_HEADS,
   patience: Readonly<Record<SpeciesId, number>> = DEFAULT_PATIENCE,
 ): SimulationState => {
-  const enemyEntries = enemyEntriesFor(opponentId, customEnemyBelt);
+  void opponentId; // only the sandbox is built here (D115)
   const result = createInitialState(
     makeBelt(playerEntries),
-    makeBelt(enemyEntries),
+    makeBelt(customEnemyBelt),
     undefined,
     facing,
     heads,
@@ -258,10 +255,12 @@ export const createGameStore = (clock: Clock = createClock()) =>
       const playerEntries = (): BeltEntry[] => entriesOf(get().sim.species.PLAYER.belt);
 
       return {
-        sim: buildMatch(DEFAULT_PLAYER_BELT, 'L1', DEFAULT_CUSTOM_ENEMY_BELT, DEFAULT_FACING),
+        // A neutral first board: the sandbox with its defaults. The app puts the next campaign level on it at startup
+        // (main.tsx, D115), so no player ever sees it by itself.
+        sim: buildMatch(DEFAULT_PLAYER_BELT, 'CUSTOM', DEFAULT_CUSTOM_ENEMY_BELT, DEFAULT_FACING),
         playback: 'idle',
         speed: 1,
-        opponentId: 'L1',
+        opponentId: 'CUSTOM',
         lessonName: null,
         campaign: null,
         daily: null,
@@ -311,11 +310,9 @@ export const createGameStore = (clock: Clock = createClock()) =>
 
         selectOpponent(id) {
           const { customEnemyBelt, facing, startHead, patience, editTarget, opponentId } = get();
-          // The umpire places the Critters: presets always use the default layout (both facing left).
-          // Only the Custom Sandbox lets the player choose start facings. The facings, start cells and patience a
-          // lesson or a campaign level left in the store are theirs, not the sandbox's, so the sandbox then starts from
-          // its defaults.
-          const keepSandbox = id === 'CUSTOM' && opponentId !== 'LESSON' && opponentId !== 'CAMPAIGN' && opponentId !== 'DAILY';
+          // The facings, start cells and patience a lesson, a campaign level or a daily puzzle left in the store are theirs,
+          // not the sandbox's, so the sandbox then starts from its defaults; picking the sandbox again keeps its own.
+          const keepSandbox = id === 'CUSTOM' && opponentId === 'CUSTOM';
           const nextFacing = keepSandbox ? facing : DEFAULT_FACING;
           const nextHeads = keepSandbox ? startHead : DEFAULT_HEADS;
           const nextPatience = keepSandbox ? patience : DEFAULT_PATIENCE;
@@ -327,6 +324,19 @@ export const createGameStore = (clock: Clock = createClock()) =>
             beltLimit: null,
             facing: nextFacing,
             editTarget: id === 'CUSTOM' ? editTarget : 'PLAYER',
+          });
+        },
+
+        resetSandbox() {
+          applyFreshMatch(buildMatch(DEFAULT_PLAYER_BELT, 'CUSTOM', DEFAULT_CUSTOM_ENEMY_BELT, DEFAULT_FACING, DEFAULT_HEADS, DEFAULT_PATIENCE), {
+            opponentId: 'CUSTOM',
+            lessonName: null,
+            campaign: null,
+            daily: null,
+            beltLimit: null,
+            customEnemyBelt: DEFAULT_CUSTOM_ENEMY_BELT,
+            facing: DEFAULT_FACING,
+            editTarget: 'PLAYER',
           });
         },
 
@@ -409,7 +419,7 @@ export const createGameStore = (clock: Clock = createClock()) =>
 
         setPatience(species, misses) {
           const { sim, opponentId, facing, patience } = get();
-          if (opponentId !== 'CUSTOM') return; // the level presets keep their tuned patience
+          if (opponentId !== 'CUSTOM') return; // lessons, levels and puzzles keep their tuned patience
           if (!Number.isInteger(misses) || misses < MIN_PEEK_PATIENCE || misses > MAX_PEEK_PATIENCE) return;
           const result = createInitialState(
             sim.species.PLAYER.belt,

@@ -6,7 +6,6 @@ import { useScreenStore } from '../../../store/screenStore';
 import { useSettingsSheetStore } from '../../../store/settingsSheetStore';
 import { useSettingsStore } from '../../../store/settingsStore';
 import { useThemeStore } from '../../../store/themeStore';
-import { useGameStore } from '../../../store/useGameStore';
 import { createHoldConfirm } from '../holdConfirm';
 import type { HoldConfirm, HoldState } from '../holdConfirm';
 import { resetApp } from '../resetApp';
@@ -28,7 +27,6 @@ const resetEverything = (): void => {
     tutorial: tutorialController,
     campaign: useCampaignStore.getState(),
     daily: useDailyStore.getState(),
-    game: useGameStore.getState(),
     settings: useSettingsStore.getState(),
     theme: useThemeStore.getState(),
     sound: useSoundStore.getState(),

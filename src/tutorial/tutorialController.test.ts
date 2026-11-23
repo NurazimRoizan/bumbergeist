@@ -11,6 +11,11 @@ import { HINT_2_MS } from './tutorialReducer';
 import { createTutorialStore } from './tutorialStore';
 import { createTutorialStorage, TUTORIAL_STORAGE_KEY } from './tutorialStorage';
 import type { BeltEntry } from '../core';
+import { LEVELS } from '../campaign/levels';
+
+/** Two campaign levels for the board before a lesson (the old preset Levels are gone, D115). */
+const C1 = LEVELS[0]!;
+const C2 = LEVELS[1]!;
 
 const memory = () => {
   const data = new Map<string, string>();
@@ -24,11 +29,20 @@ const make = (options: { phone?: boolean } = {}) => {
   const tutorial = createTutorialStore();
   const storeData = memory();
   const sounds: CueName[] = [];
+  /** How often the next campaign level was asked for (a lesson with nothing of the player's own to put back). */
+  const nextLevel = { calls: 0 };
   const controller: TutorialController = createTutorialController({
     tutorial,
     game,
     editor,
     screen,
+    campaign: {
+      startNext: () => {
+        nextLevel.calls += 1;
+        game.getState().selectCampaignLevel(C1.match, C1.startBelt, C1.id);
+        return true;
+      },
+    },
     storage: createTutorialStorage(storeData),
     isPhone: () => options.phone ?? false,
     playSound: (cue) => void sounds.push(cue),
@@ -36,7 +50,7 @@ const make = (options: { phone?: boolean } = {}) => {
     now: () => Date.now(),
   });
   const stop = controller.attach();
-  return { game, editor, screen, tutorial, storeData, sounds, controller, stop };
+  return { game, editor, screen, tutorial, storeData, sounds, controller, stop, nextLevel };
 };
 type Rig = ReturnType<typeof make>;
 
@@ -83,7 +97,7 @@ describe('starting a lesson', () => {
 describe('a whole lesson played through the stores (task 2.4)', () => {
   it('goes step by step to done, saves it, and goes home with the belt kept and the level back', () => {
     const rig = make();
-    rig.game.getState().selectOpponent('L3');
+    rig.game.getState().selectCampaignLevel(C2.match, C2.startBelt, C2.id);
     rig.game.getState().setPlayerBelt([{ type: 'PEEK_FAR', direction: 'LEFT' }, { type: 'CLONE_EGG', direction: 'UP' }, { type: 'BONK_HAMMER', direction: 'UP' }]);
     rig.controller.start('spot-and-bonk');
 
@@ -117,7 +131,7 @@ describe('a whole lesson played through the stores (task 2.4)', () => {
     expect(rig.tutorial.getState().snapshot?.finished).toBe(true);
 
     rig.screen.getState().goHome();
-    expect(rig.game.getState().opponentId).toBe('L3'); // the level is back
+    expect(rig.game.getState().campaign?.levelId).toBe(C2.id); // the level is back
     expect(types(rig)).toEqual(beltOf(FIXED_BELT)); // the belt stays as the lesson left it
     expect(rig.tutorial.getState().snapshot).toBeNull();
     rig.stop();
@@ -127,16 +141,17 @@ describe('a whole lesson played through the stores (task 2.4)', () => {
 describe('leaving a lesson early', () => {
   it('Skip restores the belt and the level', () => {
     const rig = make();
-    rig.game.getState().selectOpponent('L2');
+    rig.game.getState().selectCampaignLevel(C2.match, C2.startBelt, C2.id);
     const before = types(rig);
     rig.controller.start('spot-and-bonk');
     rig.controller.skip();
     expect(rig.tutorial.getState().run).toEqual({ status: 'skipped', lessonId: 'spot-and-bonk' });
     expect(rig.tutorial.getState().progress).toEqual({ 'spot-and-bonk': 'skipped' });
-    expect(rig.game.getState().opponentId).toBe('L2');
+    expect(rig.game.getState().campaign?.levelId).toBe(C2.id);
     expect(types(rig)).toEqual(before);
     expect(rig.tutorial.getState().snapshot).toBeNull();
     expect(vi.getTimerCount()).toBe(0);
+    expect(rig.nextLevel.calls).toBe(0);
     rig.stop();
   });
 
@@ -161,7 +176,7 @@ describe('leaving a lesson early', () => {
   it('Skip puts the sandbox back as the player had it', () => {
     const rig = make();
     const g = () => rig.game.getState();
-    g().selectOpponent('L4');
+    g().selectCampaignLevel(C2.match, C2.startBelt, C2.id);
     g().selectOpponent('CUSTOM');
     g().setCustomEnemyBelt([{ type: 'PEEK_SPIN', direction: 'UP' }, { type: 'BONK_HAMMER', direction: 'UP' }, { type: 'CLONE_EGG', direction: 'DOWN' }]);
     g().setFacing('ENEMY', 'DOWN');
@@ -186,12 +201,12 @@ describe('leaving a lesson early', () => {
 
   it('the Home button, or a confirmed Back, ends the course as skipped', () => {
     const rig = make();
-    rig.game.getState().selectOpponent('L2');
+    rig.game.getState().selectCampaignLevel(C2.match, C2.startBelt, C2.id);
     const before = types(rig);
     rig.controller.start('spot-and-bonk');
     rig.screen.getState().goHome();
     expect(rig.tutorial.getState().run.status).toBe('skipped');
-    expect(rig.game.getState().opponentId).toBe('L2');
+    expect(rig.game.getState().campaign?.levelId).toBe(C2.id);
     expect(types(rig)).toEqual(before);
     expect(rig.tutorial.getState().progress).toEqual({ 'spot-and-bonk': 'skipped' });
     rig.stop();
@@ -200,9 +215,22 @@ describe('leaving a lesson early', () => {
   it('a level chosen from outside ends the course and puts nothing back', () => {
     const rig = make();
     rig.controller.start('spot-and-bonk');
-    rig.game.getState().selectOpponent('L2');
+    rig.game.getState().selectCampaignLevel(C2.match, C2.startBelt, C2.id);
     expect(rig.tutorial.getState().run.status).toBe('skipped');
-    expect(rig.game.getState().opponentId).toBe('L2');
+    expect(rig.game.getState().campaign?.levelId).toBe(C2.id);
+    expect(rig.tutorial.getState().snapshot).toBeNull();
+    rig.stop();
+  });
+
+  it('with nothing of the player\'s own on the board (a daily puzzle), Skip starts the next campaign level (D115)', () => {
+    const rig = make();
+    const puzzleMatch = C2.match;
+    rig.game.getState().selectDailyPuzzle(puzzleMatch, C2.startBelt, 'D-001', {});
+    rig.controller.start('spot-and-bonk');
+    rig.controller.skip();
+    expect(rig.nextLevel.calls).toBe(1);
+    expect(rig.game.getState().opponentId).toBe('CAMPAIGN');
+    expect(rig.game.getState().campaign?.levelId).toBe(C1.id);
     expect(rig.tutorial.getState().snapshot).toBeNull();
     rig.stop();
   });
@@ -224,10 +252,10 @@ describe('Reset saved data', () => {
     rig.controller.reset();
     expect(rig.tutorial.getState()).toMatchObject({ run: { status: 'idle' }, progress: {}, snapshot: null });
     expect(vi.getTimerCount()).toBe(0);
-    // The reset of the app then puts Level 1 back; the tutorial must not react to that.
-    rig.game.getState().selectOpponent('L1');
+    // The reset of the app then puts campaign level 1 back; the tutorial must not react to that.
+    rig.game.getState().selectCampaignLevel(C1.match, C1.startBelt, C1.id);
     expect(rig.tutorial.getState().run.status).toBe('idle');
-    expect(rig.game.getState().opponentId).toBe('L1');
+    expect(rig.game.getState().campaign?.levelId).toBe(C1.id);
     rig.stop();
   });
 });

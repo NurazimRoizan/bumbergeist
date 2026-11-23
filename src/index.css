@@ -3869,3 +3869,9 @@ html[data-theme='spooky-dark'] .level-card-sheet__sticker--undiscovered span {
   align-items: flex-start;
   line-height: 1.15;
 }
+
+/* The sandbox sheet's Start over button (D114). */
+.nb-button.sandbox-sheet__start-over {
+  flex-direction: row;
+  gap: 8px;
+}

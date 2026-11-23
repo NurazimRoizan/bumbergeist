@@ -1,6 +1,7 @@
 import { getAudio } from '../audio';
 import { useEditorStore } from '../store/editorStore';
 import { useScreenStore } from '../store/screenStore';
+import { useCampaignStore } from '../campaign/campaignRuntime';
 import { useGameStore } from '../store/useGameStore';
 import { PHONE_MEDIA_QUERY } from '../ui/phone/phoneLayout';
 import { createTutorialController } from './tutorialController';
@@ -17,6 +18,7 @@ export const tutorialController = createTutorialController({
   game: useGameStore,
   editor: useEditorStore,
   screen: useScreenStore,
+  campaign: { startNext: () => useCampaignStore.getState().startNext() },
   storage: createTutorialStorage(),
   isPhone: () => window.matchMedia(PHONE_MEDIA_QUERY).matches,
   playSound: (cue) => getAudio().play(cue),

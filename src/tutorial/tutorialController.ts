@@ -28,6 +28,8 @@ export interface TutorialControllerDeps {
   readonly game: Pick<ReturnType<typeof createGameStore>, 'getState' | 'subscribe'>;
   readonly editor: Pick<ReturnType<typeof createEditorStore>, 'getState' | 'subscribe'>;
   readonly screen: Pick<ReturnType<typeof createScreenStore>, 'getState' | 'subscribe'>;
+  /** Starts the next campaign level when a lesson ends with nothing of the player's own to put back (D115). */
+  readonly campaign: { startNext(): boolean };
   readonly storage: TutorialStorage;
   /** True on the phone layout, where tapping a directional slot opens the direction cross (D38, D41). */
   isPhone(): boolean;
@@ -59,7 +61,7 @@ export interface TutorialController {
  * the render loop. The stores and the timers are injected, so it is tested with real stores and fake timers.
  */
 export function createTutorialController(deps: TutorialControllerDeps): TutorialController {
-  const { tutorial, game, editor, screen, storage, timers } = deps;
+  const { tutorial, game, editor, screen, storage, timers, campaign } = deps;
 
   let tickHandle: unknown = null;
   let lastTick = 0;
@@ -74,7 +76,7 @@ export function createTutorialController(deps: TutorialControllerDeps): Tutorial
   const capture = (): PreTutorial => {
     const g = game.getState();
     return {
-      opponent: g.opponentId === 'LESSON' || g.opponentId === 'CAMPAIGN' || g.opponentId === 'DAILY' ? 'L1' : g.opponentId,
+      opponent: g.opponentId === 'CUSTOM' ? 'CUSTOM' : null,
       campaign: g.opponentId === 'CAMPAIGN' ? g.campaign : null,
       playerBelt: entriesOf(g.sim.species.PLAYER.belt),
       customEnemyBelt: g.customEnemyBelt,
@@ -94,6 +96,11 @@ export function createTutorialController(deps: TutorialControllerDeps): Tutorial
         // A campaign level was on the board: put it back with the right belt (D79).
         const belt = keepBelt ? entriesOf(game.getState().sim.species.PLAYER.belt) : snapshot.playerBelt;
         game.getState().selectCampaignLevel(snapshot.campaign.match, belt, snapshot.campaign.levelId);
+        return;
+      }
+      if (snapshot.opponent === null) {
+        // Nothing of the player's own to put back: the next campaign level, what Play continues with (D115).
+        campaign.startNext();
         return;
       }
       game.getState().selectOpponent(snapshot.opponent);

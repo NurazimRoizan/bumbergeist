@@ -52,10 +52,10 @@ describe('selectLesson (D63)', () => {
     const { get } = setup();
     const before = get();
     get().selectLesson({ ...LESSON, enemyBelt: [spin] }, START, 'Broken');
-    expect(get().opponentId).toBe('L1');
+    expect(get().opponentId).toBe('CUSTOM');
     expect(get().matchId).toBe(before.matchId);
     get().selectLesson(LESSON, [START[0]!], 'Broken too');
-    expect(get().opponentId).toBe('L1');
+    expect(get().opponentId).toBe('CUSTOM');
   });
 
   it('stops a running match', () => {
@@ -104,17 +104,13 @@ describe('selectLesson (D63)', () => {
     expect(get().sim.species.ENEMY.belt).toHaveLength(3);
   });
 
-  it('selectOpponent leaves the lesson for a level with the preset layout', () => {
+  it('a campaign level after a lesson clears the lesson', () => {
     const { get } = setup();
     get().selectLesson(LESSON, START, 'Spot and bonk');
-    get().selectOpponent('L1');
+    get().selectCampaignLevel(LESSON, START, 'C1-1');
     const s = get();
-    expect(s.opponentId).toBe('L1');
+    expect(s.opponentId).toBe('CAMPAIGN');
     expect(s.lessonName).toBeNull();
-    expect(s.sim.maxRounds).toBe(60);
-    expect(s.sim.species.ENEMY.belt.map((b) => b.type)).toEqual(['PEEK_HOP', 'SHELL_HIDE', 'CLONE_EGG']);
-    expect(s.sim.species.PLAYER.maxPeekMisses).toBe(8);
-    expect(s.startHead).toEqual({ PLAYER: null, ENEMY: null });
   });
 
   it('selectOpponent("CUSTOM") after a lesson starts from the sandbox defaults, not the lesson\'s start cell', () => {
@@ -129,11 +125,11 @@ describe('selectLesson (D63)', () => {
     expect(s.sim.maxRounds).toBe(60);
   });
 
-  it('keeps the player\'s own belt when going back to a level', () => {
+  it('keeps the belt the lesson left when going to the sandbox', () => {
     const { get } = setup();
     expect(get().sim.species.PLAYER.belt.map((b) => b.type)).toEqual(DEFAULT_PLAYER_BELT.map((b) => b.type));
     get().selectLesson(LESSON, START, 'Spot and bonk');
-    get().selectOpponent('L2');
+    get().selectOpponent('CUSTOM');
     expect(get().sim.species.PLAYER.belt.map((b) => b.type)).toEqual(['PEEK_HOP', 'BONK_HAMMER']);
   });
 });

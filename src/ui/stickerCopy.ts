@@ -3,7 +3,7 @@ import type { StickerType } from '../core';
 
 /**
  * The names players see for the stickers (decision D72). `src/core` must not be edited, so the UI keeps the names it
- * shows here, the same way `levelCopy.ts` does for levels and `phone/shortTips.ts` for the one-line descriptions. Only
+ * shows here, the same way `phone/shortTips.ts` does for the one-line descriptions. Only
  * two names differ from the core's: "Frog Peek" showed a pair of eyes, not a frog, and "Far Scope" is now "Far Peek",
  * so Peek, Far Peek and Dizzy Peek read as one family. The core names stay for the engine and its tests.
  */

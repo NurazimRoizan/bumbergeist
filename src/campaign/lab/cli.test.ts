@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { formatBelt, formatSummary, parseLabArgs } from './cli';
-import { LEVELS, STARTER_STICKERS } from '../levels';
+import { LEVELS } from '../levels';
 import { searchWins } from './search';
 import { summarize } from './summary';
 import { labTargets, pickTargets } from './targets';
 
 describe('parseLabArgs', () => {
   it('reads ids and options', () => {
-    const parsed = parseLabArgs(['L1', 'L3', '--budget', '500', '--min-length', '2', '--max-length', '3', '--stickers', 'PEEK_HOP,BONK_HAMMER']);
+    const parsed = parseLabArgs(['C1-1', 'C1-3', '--budget', '500', '--min-length', '2', '--max-length', '3', '--stickers', 'PEEK_HOP,BONK_HAMMER']);
     expect(parsed).toEqual({
       ok: true,
-      args: { ids: ['L1', 'L3'], budget: 500, minLength: 2, maxLength: 3, stickers: ['PEEK_HOP', 'BONK_HAMMER'] },
+      args: { ids: ['C1-1', 'C1-3'], budget: 500, minLength: 2, maxLength: 3, stickers: ['PEEK_HOP', 'BONK_HAMMER'] },
     });
   });
 
@@ -34,25 +34,22 @@ describe('parseLabArgs', () => {
 });
 
 describe('labTargets and pickTargets', () => {
-  it('lists the four presets (starter set by default) and then the campaign levels with their own sets', () => {
+  it('lists the campaign levels with their own sets (the old presets L1 to L4 are gone, D115)', () => {
     const targets = labTargets();
-    expect(targets.map((t) => t.id).slice(0, 4)).toEqual(['L1', 'L2', 'L3', 'L4']);
-    expect(targets.slice(0, 4).every((t) => t.allowed === STARTER_STICKERS)).toBe(true);
-    expect(targets.map((t) => t.id)).toEqual(['L1', 'L2', 'L3', 'L4', ...LEVELS.map((l) => l.id)]);
-    const second = labTargets({ stickers: ['BONK_HAMMER'] });
-    expect(second.slice(4).map((t) => t.allowed)).toEqual(LEVELS.map((l) => l.allowed));
+    expect(targets.map((t) => t.id)).toEqual(LEVELS.map((l) => l.id));
+    expect(targets.map((t) => t.allowed)).toEqual(LEVELS.map((l) => l.allowed));
   });
 
-  it('uses the stickers from the command line, or all eight', () => {
-    expect(labTargets({ stickers: ['BONK_HAMMER'] })[0]?.allowed).toEqual(['BONK_HAMMER']);
+  it('uses the stickers from the command line, or all eight, instead of each level\'s own', () => {
+    expect(labTargets({ stickers: ['BONK_HAMMER'] }).every((t) => t.allowed.length === 1 && t.allowed[0] === 'BONK_HAMMER')).toBe(true);
     expect(labTargets({ stickers: 'all' })[0]?.allowed).toHaveLength(8);
   });
 
   it('picks by id in the order asked, ignoring case, and reports unknown ids', () => {
     const all = labTargets();
-    const picked = pickTargets(all, ['l3', 'L1', 'L9']);
-    expect(picked.targets.map((t) => t.id)).toEqual(['L3', 'L1']);
-    expect(picked.unknown).toEqual(['L9']);
+    const picked = pickTargets(all, ['c1-3', 'C1-1', 'L1']);
+    expect(picked.targets.map((t) => t.id)).toEqual(['C1-3', 'C1-1']);
+    expect(picked.unknown).toEqual(['L1']);
     expect(pickTargets(all, []).targets).toHaveLength(all.length);
     expect(pickTargets(all, ['c1-2']).targets.map((x) => x.id)).toEqual(['C1-2']);
   });
@@ -66,7 +63,7 @@ describe('formatting', () => {
   it('writes a summary with the win rate, the best belts and the cut-off warning', () => {
     const target = labTargets({ stickers: ['PEEK_HOP', 'BONK_HAMMER'] })[0]!;
     const done = formatSummary(target.label, summarize(searchWins(target, { maxLength: 2 })));
-    expect(done).toContain('L1 Sleepy Blob');
+    expect(done).toContain('Level 1 Sleepy start (C1-1)');
     expect(done).toContain('win rate');
     expect(done).toContain('the whole range was searched');
     const cut = formatSummary(target.label, summarize(searchWins(target, { maxLength: 3, budgetMatches: 1 })));

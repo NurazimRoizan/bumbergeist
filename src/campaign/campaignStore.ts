@@ -5,7 +5,7 @@ import type { BeltEntry, SimulationState, StickerType } from '../core';
 import type { LessonMatch } from '../store/lessonMatch';
 import type { ActiveOpponentId, PlaybackState } from '../store/useGameStore';
 import { LEVELS, levelById } from './levels';
-import { EMPTY_PROGRESS, newlyUnlocked, recordOf, recordResult, unlockedLevels, usableStickers, withLastBelt } from './progress';
+import { EMPTY_PROGRESS, currentLevelId, newlyUnlocked, recordOf, recordResult, unlockedLevels, usableStickers, withLastBelt } from './progress';
 import type { Progress } from './progress';
 import type { ProgressStorage } from './progressStorage';
 import { starsFor } from './stars';
@@ -67,6 +67,11 @@ export interface CampaignState {
   retry(): boolean;
   /** Starts the level after the active one when it is unlocked. False otherwise. */
   next(): boolean;
+  /**
+   * Starts the next level to beat (level 1 for a new player), what Play continues with (D96). The app's board when
+   * nothing else was chosen: at startup, after Reset saved data, after a lesson that had nothing to put back (D115).
+   */
+  startNext(): boolean;
   /** Back to no progress and no level (Reset saved data); does not save. */
   reset(): void;
   /** Watches the game store; returns the function that stops it. Call once at startup. */
@@ -167,6 +172,11 @@ export const createCampaignStore = ({ game, storage, levels = LEVELS }: Campaign
           if (!following || !unlockedLevels(get().progress, levels).has(following.id)) return false;
           start(following);
           return true;
+        },
+
+        startNext() {
+          const id = currentLevelId(get().progress, levels) ?? levels[0]?.id;
+          return id === undefined ? false : get().startLevel(id);
         },
 
         reset() {

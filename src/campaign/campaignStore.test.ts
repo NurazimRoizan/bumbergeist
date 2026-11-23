@@ -40,7 +40,7 @@ describe('campaign store', () => {
   it('starts level 1 with its start belt; a locked level does not start', () => {
     const rig = make();
     expect(rig.campaign.getState().startLevel(L2.id)).toBe(false);
-    expect(rig.game.getState().opponentId).toBe('L1');
+    expect(rig.game.getState().opponentId).toBe('CUSTOM');
     expect(rig.campaign.getState().startLevel(L1.id)).toBe(true);
     expect(rig.game.getState().opponentId).toBe('CAMPAIGN');
     expect(rig.game.getState().campaign?.levelId).toBe(L1.id);
@@ -113,7 +113,7 @@ describe('campaign store', () => {
     const edited: BeltEntry[] = [{ type: 'CLONE_EGG', direction: 'UP' }, { type: 'BONK_HAMMER', direction: 'UP' }];
     rig.game.getState().setPlayerBelt(edited);
     expect(createProgressStorage(rig.store).load().levels[L1.id]?.lastBelt).toEqual(edited);
-    rig.game.getState().selectOpponent('L2');
+    rig.game.getState().selectOpponent('CUSTOM');
     rig.campaign.getState().startLevel(L1.id);
     expect(boardBelt(rig)).toBe(beltKey(edited));
     // Starting the level itself is not an edit: nothing is written for a level never touched.
@@ -129,9 +129,9 @@ describe('campaign store', () => {
     expect(beltForLevel(withLastBelt(EMPTY_PROGRESS, c51.id, withEgg), c51)).toEqual(c51.startBelt);
   });
 
-  it('records nothing for presets, the sandbox or lessons, and leaving drops the active level', () => {
+  it('records nothing for the sandbox or lessons, and leaving drops the active level', () => {
     const rig = make();
-    rig.game.getState().selectOpponent('L1');
+    rig.game.getState().selectOpponent('CUSTOM');
     playOut(rig);
     expect(rig.campaign.getState().lastResult).toBeNull();
     expect(rig.store.data.has(PROGRESS_STORAGE_KEY)).toBe(false);

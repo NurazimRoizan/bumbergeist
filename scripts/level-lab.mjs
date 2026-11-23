@@ -1,4 +1,4 @@
-// The level lab command (campaign requirement 4.4): npm run level-lab -- L1 L3 --budget 5000 --max-length 4
+// The level lab command (campaign requirement 4.4): npm run level-lab -- C1-1 C1-3 --budget 5000 --max-length 4
 //   --stickers PEEK_HOP,BONK_HAMMER   (or: --stickers all)
 // With no level ids it searches every level. It runs under Node through vitest (the project has no other TypeScript
 // runner) and is not part of the app bundle. The words are passed on in LEVEL_LAB_ARGS and read by

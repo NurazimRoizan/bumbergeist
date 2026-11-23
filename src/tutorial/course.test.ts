@@ -37,6 +37,7 @@ const rig = (phone: boolean) => {
     game,
     editor,
     screen,
+    campaign: { startNext: () => true },
     storage: createTutorialStorage(memory()),
     isPhone: () => phone,
     playSound: () => undefined,
@@ -139,7 +140,7 @@ describe.each([['phone', true], ['wide', false]] as const)('the whole course on 
 describe('Next lesson (D64)', () => {
   it('ends lesson 1 as done and starts lesson 2 on its board, keeping what the player had before the course', () => {
     const r = rig(false);
-    r.game.getState().selectOpponent('L3');
+    r.game.getState().selectOpponent('CUSTOM');
     r.controller.start('spot-and-bonk');
     const snapshot = r.tutorial.getState().snapshot;
     // Not on the last step yet: nothing happens.
@@ -153,7 +154,7 @@ describe('Next lesson (D64)', () => {
     expect(s.snapshot?.opponent).toBe(snapshot?.opponent);
     expect(s.snapshot?.finished).toBe(false);
     r.controller.skip();
-    expect(r.game.getState().opponentId).toBe('L3'); // a skip in lesson 2 still goes back to before the course
+    expect(r.game.getState().opponentId).toBe('CUSTOM'); // a skip in lesson 2 still goes back to before the course
     r.stop();
   });
 });

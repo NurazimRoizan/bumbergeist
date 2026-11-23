@@ -139,7 +139,7 @@ describe('game effects (requirements 3.1, 3.4)', () => {
     expect(engine.calls.some((c) => c.op === 'cancelPending')).toBe(true);
     game.getState().step();
     engine.calls.length = 0;
-    game.getState().selectOpponent('L2');
+    game.getState().selectOpponent('CUSTOM');
     expect(engine.calls.some((c) => c.op === 'cancelPending')).toBe(true);
     engine.calls.length = 0;
     game.getState().addSticker('PEEK_HOP', 'RIGHT');

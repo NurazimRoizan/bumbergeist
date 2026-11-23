@@ -88,8 +88,8 @@ describe('daily store: today and starting', () => {
   it('leaving for another kind of match clears the rules and the belt limit', () => {
     const rig = make(0);
     rig.daily.getState().start();
-    rig.game.getState().selectOpponent('L2');
-    expect(rig.game.getState()).toMatchObject({ opponentId: 'L2', daily: null, beltLimit: null });
+    rig.game.getState().selectOpponent('CUSTOM');
+    expect(rig.game.getState()).toMatchObject({ opponentId: 'CUSTOM', daily: null, beltLimit: null });
     expect(rig.daily.getState().lastResult).toBeNull();
     rig.stop();
   });
@@ -129,7 +129,7 @@ describe('daily rules in the game store', () => {
     const game = createGameStore(createClock());
     const p = pool[0]!;
     game.getState().selectDailyPuzzle(p.match, p.startBelt, p.id, { maxLength: 2, allowed: [] });
-    expect(game.getState().opponentId).toBe('L1');
+    expect(game.getState().opponentId).toBe('CUSTOM');
   });
 
   it('leaves the other kinds of match unlimited', () => {
@@ -192,7 +192,7 @@ describe('daily store: playing', () => {
     rig.daily.getState().start();
     rig.game.getState().setPlayerBelt(puzzle.solution);
     expect(saved(rig)?.today).toMatchObject({ belt: puzzle.solution.map((e) => ({ type: e.type, direction: e.direction })) });
-    rig.game.getState().selectOpponent('L1'); // leave
+    rig.game.getState().selectOpponent('CUSTOM'); // leave
     rig.daily.getState().start();
     expect(boardBelt(rig)).toBe(beltKey(puzzle.solution));
     rig.stop();
@@ -209,7 +209,7 @@ describe('daily store: the date', () => {
   it('a new day gives a new puzzle and a clean attempt, and keeps yesterday\'s streak', () => {
     const rig = make(0);
     winToday(rig);
-    rig.game.getState().selectOpponent('L1');
+    rig.game.getState().selectOpponent('CUSTOM');
     rig.setDate(1);
     expect(rig.daily.getState().puzzle).toBe(pool[1]);
     expect(rig.daily.getState()).toMatchObject({ status: 'new', streak: 1, lastResult: null });
@@ -232,7 +232,7 @@ describe('daily store: the date', () => {
   it('two missed days end the streak (the single-day grace is covered in streak.test.ts)', () => {
     const rig = make(0);
     winToday(rig);
-    rig.game.getState().selectOpponent('L1');
+    rig.game.getState().selectOpponent('CUSTOM');
     rig.setDate(3);
     expect(rig.daily.getState().streak).toBe(0);
     rig.stop();
@@ -298,11 +298,11 @@ describe('every committed puzzle through the real stores (task 4.3)', () => {
     const rig = make(0);
     for (let day = 0; day < pool.length; day++) {
       rig.setDate(day);
-      rig.game.getState().selectOpponent('L1');
+      rig.game.getState().selectOpponent('CUSTOM');
       const result = winToday(rig);
       expect(result, pool[day]!.id).toMatchObject({ won: true, stars: 3, firstWin: true, streak: day + 1 });
     }
     expect(rig.daily.getState().saved.bestStreak).toBe(pool.length);
     rig.stop();
-  });
+  }, 60_000); // plays every day of the pool (162 now, 406 later)
 });

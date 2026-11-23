@@ -1,8 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import type { StickerType } from '../../core';
-import { presetByLevel, presetMatch } from '../presetMatch';
+import { DEFAULT_FACING, DEFAULT_MAX_ROUNDS, DEFAULT_PATIENCE, OPPONENT_PRESETS, entriesOf, makeBelt } from '../../core';
+import type { LessonMatch } from '../../store/lessonMatch';
 import { beltsForOrder, orderings, winsByOrder, winsForOrder } from './reorder';
 
+/** A core preset as a match: the umpire's start cells, both facing left, default patience and rounds (test data). */
+const presetMatch = (level: number): LessonMatch => {
+  const preset = OPPONENT_PRESETS.find((p) => p.level === level)!;
+  return {
+    enemyBelt: entriesOf(makeBelt(preset.belt)),
+    enemyHead: null,
+    enemyFacing: DEFAULT_FACING.ENEMY,
+    enemyPatience: DEFAULT_PATIENCE.ENEMY,
+    playerFacing: DEFAULT_FACING.PLAYER,
+    playerHead: null,
+    playerPatience: DEFAULT_PATIENCE.PLAYER,
+    maxRounds: DEFAULT_MAX_ROUNDS,
+  };
+};
 const DEFAULT_ORDER: StickerType[] = ['PEEK_HOP', 'BONK_HAMMER', 'CLONE_EGG'];
 
 describe('orderings and beltsForOrder', () => {
@@ -22,7 +37,7 @@ describe('orderings and beltsForOrder', () => {
 
 describe('winsByOrder', () => {
   it('counts exactly (a fixed case: Sleepyhead, from the lab: Peek, Bonk, Egg wins 13 of 16 directions)', () => {
-    const match = presetMatch(presetByLevel(1)!);
+    const match = presetMatch(1);
     const first = winsByOrder(match, DEFAULT_ORDER)[0]!;
     expect(first.total).toBe(16);
     expect(first.wins).toBe(13);
@@ -31,7 +46,7 @@ describe('winsByOrder', () => {
 
   it('finds a match where the default order always loses but another order wins (the shape of a "re-order" level, D82)', () => {
     // Sneaky Snoop moved to cell 3, facing up, with the child facing left: Peek-first belts never win, egg-first ones do.
-    const match = { ...presetMatch(presetByLevel(4)!), enemyHead: 3, enemyFacing: 'UP' as const };
+    const match = { ...presetMatch(4), enemyHead: 3, enemyFacing: 'UP' as const };
     const [asDefault, ...others] = winsByOrder(match, DEFAULT_ORDER);
     expect(asDefault?.wins).toBe(0);
     expect(others.map((o) => o.wins)).toEqual([0, 0, 15, 15, 9]);

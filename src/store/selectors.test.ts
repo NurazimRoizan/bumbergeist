@@ -34,7 +34,7 @@ describe('selectors', () => {
     expect(selectWinner(s)).toBeNull();
     expect(selectPlayback(s)).toBe('idle');
     expect(selectSpeed(s)).toBe(1);
-    expect(selectOpponentId(s)).toBe('L1');
+    expect(selectOpponentId(s)).toBe('CUSTOM');
     expect(selectLockHolder(s)).toBe('NONE');
     expect(selectFinishReason(s)).toBeNull();
   });
@@ -42,7 +42,7 @@ describe('selectors', () => {
   it('selectTiles counts living tiles per species and follows belt edits', () => {
     const store = fresh();
     expect(selectTiles('PLAYER')(store.getState())).toBe(3);
-    expect(selectTiles('ENEMY')(store.getState())).toBe(3);
+    expect(selectTiles('ENEMY')(store.getState())).toBe(2);
     store.getState().addSticker('PEEK_FAR');
     expect(selectTiles('PLAYER')(store.getState())).toBe(4);
   });
@@ -117,11 +117,11 @@ describe('selectors', () => {
   });
 
   describe('per-species belt selectors', () => {
-    it('read the Enemy belt of the preset opponent', () => {
+    it('read the Enemy belt of the sandbox opponent', () => {
       const s = fresh().getState();
-      expect(selectBeltKeyOf('ENEMY')(s)).toBe('PEEK_HOP:RIGHT,SHELL_HIDE,CLONE_EGG:RIGHT');
-      expect(selectBeltLengthOf('ENEMY')(s)).toBe(3);
-      expect(selectHasHammerOf('ENEMY')(s)).toBe(false); // Level 1 forgot its hammer
+      expect(selectBeltKeyOf('ENEMY')(s)).toBe('PEEK_HOP:RIGHT,BONK_HAMMER');
+      expect(selectBeltLengthOf('ENEMY')(s)).toBe(2);
+      expect(selectHasHammerOf('ENEMY')(s)).toBe(true);
       expect(selectNextSlotOf('ENEMY')(s)).toBe(0);
     });
 

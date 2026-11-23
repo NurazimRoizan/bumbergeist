@@ -4,16 +4,16 @@ import type { SearchSummary } from './summary';
 
 /**
  * The command line of the level lab (campaign requirement 4.4), as pure functions so it can be tested:
- * `npm run level-lab -- L1 L3 --budget 5000 --max-length 4 --stickers PEEK_HOP,BONK_HAMMER`.
+ * `npm run level-lab -- C1-1 C1-3 --budget 5000 --max-length 4 --stickers PEEK_HOP,BONK_HAMMER`.
  * `scripts/level-lab.mjs` hands the words to the report test, which parses them here.
  */
 export interface LabArgs {
-  /** Target ids (`L1` to `L4` for the presets, level ids for campaign levels). Empty means every target. */
+  /** Campaign level ids such as `C1-1`. Empty means every level. */
   readonly ids: readonly string[];
   readonly budget?: number;
   readonly minLength?: number;
   readonly maxLength?: number;
-  /** For preset targets, which stickers the player may use; `'all'` is every sticker. Absent: the starter set. */
+  /** Try the levels with these stickers instead of their own; `'all'` is every sticker. Absent: each level's own. */
   readonly stickers?: readonly StickerType[] | 'all';
 }
 

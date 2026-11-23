@@ -52,7 +52,7 @@ describe('selectCampaignLevel (D79)', () => {
     const { get } = setup();
     const before = get().matchId;
     get().selectCampaignLevel({ ...LEVEL, enemyHead: 29 }, BELT, 'C1-2');
-    expect(get().opponentId).toBe('L1');
+    expect(get().opponentId).toBe('CUSTOM');
     expect(get().campaign).toBeNull();
     expect(get().matchId).toBe(before);
   });
@@ -98,7 +98,7 @@ describe('selectCampaignLevel (D79)', () => {
     expect(get().patience).toEqual({ PLAYER: 8, ENEMY: 8 });
     expect(get().startHead).toEqual({ PLAYER: null, ENEMY: null });
     get().selectCampaignLevel(LEVEL, BELT, 'C1-2');
-    get().selectOpponent('L3');
+    get().resetSandbox();
     expect(get().campaign).toBeNull();
     expect(get().sim.maxRounds).toBe(60);
   });

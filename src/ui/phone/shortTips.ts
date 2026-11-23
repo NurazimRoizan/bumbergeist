@@ -4,7 +4,7 @@ import type { StickerType } from '../../core';
 /**
  * One-line sticker descriptions for the phone layout (decision D39). The core tooltips run to two
  * lines on a phone, and `src/core` must not be edited, so the UI keeps these shorter ones next to
- * the full text (the same way `levelCopy.ts` overrides level names). The phone stylesheet shows
+ * the full text (the same way `stickerCopy.ts` overrides sticker names). The phone stylesheet shows
  * these; wider screens keep the core text. At most `MAX_SHORT_TIP_LENGTH` characters, so a line
  * fits a 360 px screen at 14 px with room to spare.
  */

@@ -13,7 +13,11 @@ import type { TutorialProgress } from './tutorialStorage';
  * and patience in the game store.
  */
 export interface PreTutorial {
-  readonly opponent: OpponentId;
+  /**
+   * The sandbox when it was on the board, else null: a lesson or a daily puzzle is not put back, the next campaign level
+   * is (D115). The campaign level that was on the board (`campaign`) is put back first.
+   */
+  readonly opponent: OpponentId | null;
   /** The campaign level that was on the board (D79), put back instead of `opponent` when set. */
   readonly campaign: GameStore['campaign'];
   readonly playerBelt: readonly BeltEntry[];

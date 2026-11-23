@@ -2,6 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createClock } from './clock';
 import { createGameStore, DEFAULT_PLAYER_BELT, TICK_MS } from './useGameStore';
 import type { StickerType } from '../core';
+import { LEVELS } from '../campaign/levels';
+
+/** Campaign level 1, with the default player belt: a board that is not the sandbox (the old preset Levels are gone, D115). */
+const LEVEL_1 = LEVELS[0]!;
+const toLevel = (get: () => ReturnType<ReturnType<typeof createGameStore>['getState']>): void =>
+  get().selectCampaignLevel(LEVEL_1.match, DEFAULT_PLAYER_BELT, LEVEL_1.id);
 
 const setup = () => {
   const clock = createClock();
@@ -16,15 +22,15 @@ beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
 describe('initial state', () => {
-  it('starts idle with the default belt against Level 1', () => {
+  it('starts idle with the default belts in the sandbox (the app then puts the next campaign level on it, D115)', () => {
     const { get } = setup();
     const s = get();
     expect(s.playback).toBe('idle');
     expect(s.speed).toBe(1);
-    expect(s.opponentId).toBe('L1');
+    expect(s.opponentId).toBe('CUSTOM');
     expect(s.published).toBeNull();
     expect(playerTypes(s)).toEqual(DEFAULT_PLAYER_BELT.map((e) => e.type));
-    expect(s.sim.species.ENEMY.belt.map((b) => b.type)).toEqual(['PEEK_HOP', 'SHELL_HIDE', 'CLONE_EGG']);
+    expect(s.sim.species.ENEMY.belt.map((b) => b.type)).toEqual(['PEEK_HOP', 'BONK_HAMMER']);
     expect(s.sim.turnNumber).toBe(0);
     expect(vi.getTimerCount()).toBe(0);
   });
@@ -185,11 +191,11 @@ describe('reset', () => {
 
   it('keeps the same belts, the opponent and the speed', () => {
     const { get } = setup();
-    get().selectOpponent('L3');
+    toLevel(get);
     get().cycleSpeed();
     get().step();
     get().reset();
-    expect(get().opponentId).toBe('L3');
+    expect(get().opponentId).toBe('CAMPAIGN');
     expect(get().speed).toBe(2);
     expect(playerTypes(get())).toEqual(DEFAULT_PLAYER_BELT.map((e) => e.type));
   });
@@ -262,7 +268,7 @@ describe('speed', () => {
     get().cycleSpeed();
     get().cycleSpeed();
     get().reset();
-    get().selectOpponent('L2');
+    toLevel(get);
     expect(get().speed).toBe(4);
   });
 });
@@ -282,32 +288,26 @@ describe('rapid toggling', () => {
 });
 
 describe('selectOpponent', () => {
-  it('loads each preset belt, keeps the player belt, resets to idle', () => {
+  it('the sandbox keeps the player belt and resets to idle, from a level too', () => {
     const { get } = setup();
+    toLevel(get);
     get().addSticker('SHELL_HIDE');
-    const expected: Record<string, string[]> = {
-      L1: ['PEEK_HOP', 'SHELL_HIDE', 'CLONE_EGG'],
-      L2: ['PEEK_HOP', 'PEEK_HOP', 'CLONE_EGG', 'BONK_HAMMER'],
-      L3: ['PEEK_FAR', 'BOOT_CHASE', 'BONK_HAMMER'],
-      L4: ['PEEK_FAR', 'BOOT_CHASE', 'BONK_HAMMER', 'CLONE_EGG'],
-    };
-    for (const [id, belt] of Object.entries(expected)) {
-      get().step();
-      get().selectOpponent(id as 'L1' | 'L2' | 'L3' | 'L4');
-      expect(get().opponentId).toBe(id);
-      expect(get().sim.species.ENEMY.belt.map((b) => b.type)).toEqual(belt);
-      expect(playerTypes(get())).toEqual([...DEFAULT_PLAYER_BELT.map((e) => e.type), 'SHELL_HIDE']);
-      expect(get().playback).toBe('idle');
-      expect(get().published).toBeNull();
-      expect(get().sim.turnNumber).toBe(0);
-    }
+    get().step();
+    get().selectOpponent('CUSTOM');
+    expect(get().opponentId).toBe('CUSTOM');
+    expect(get().campaign).toBeNull();
+    expect(get().sim.species.ENEMY.belt.map((b) => b.type)).toEqual(['PEEK_HOP', 'BONK_HAMMER']);
+    expect(playerTypes(get())).toEqual([...DEFAULT_PLAYER_BELT.map((e) => e.type), 'SHELL_HIDE']);
+    expect(get().playback).toBe('idle');
+    expect(get().published).toBeNull();
+    expect(get().sim.turnNumber).toBe(0);
   });
 
   it('while playing: stops the clock and returns to idle', () => {
     const { get, clock } = setup();
     get().play();
     vi.advanceTimersByTime(1200);
-    get().selectOpponent('L4');
+    toLevel(get);
     expect(get().playback).toBe('idle');
     expect(clock.isRunning()).toBe(false);
     vi.advanceTimersByTime(5000);
@@ -326,6 +326,7 @@ describe('selectOpponent', () => {
 
   it('setCustomEnemyBelt while another opponent is selected only stores the belt', () => {
     const { get } = setup();
+    toLevel(get);
     get().step();
     const sim = get().sim;
     get().setCustomEnemyBelt(['PEEK_FAR', 'PEEK_FAR']);
@@ -430,9 +431,9 @@ describe('player belt editing', () => {
 
 describe('invariants over long runs', () => {
   it('at most one species holds a Target Lock at any time', () => {
-    for (const opponent of ['L1', 'L2', 'L3', 'L4'] as const) {
+    for (const level of LEVELS.slice(0, 6)) {
       const { get } = setup();
-      get().selectOpponent(opponent);
+      get().selectCampaignLevel(level.match, level.solution, level.id);
       for (let i = 0; i < 400 && get().playback !== 'finished'; i++) {
         get().step();
         const { PLAYER, ENEMY } = get().sim.species;
@@ -462,7 +463,7 @@ describe('matchId', () => {
     expect(get().matchId).toBe(0);
     get().reset();
     expect(get().matchId).toBe(1);
-    get().selectOpponent('L2');
+    toLevel(get);
     expect(get().matchId).toBe(2);
     get().addSticker('PEEK_FAR');
     expect(get().matchId).toBe(3);
@@ -487,10 +488,11 @@ describe('setSpeciesBelt', () => {
 
   it('ignores the Enemy belt unless the opponent is CUSTOM', () => {
     const { get } = setup();
+    toLevel(get);
     const before = get().sim;
     get().setSpeciesBelt('ENEMY', ['PEEK_FAR', 'BONK_HAMMER']);
     expect(get().sim).toBe(before);
-    expect(get().matchId).toBe(0);
+    expect(get().matchId).toBe(1);
   });
 
   it('applies the Enemy belt in CUSTOM, stops the clock and returns to idle', () => {
@@ -583,13 +585,14 @@ describe('directions and facings (v2)', () => {
     expect(get().facing.PLAYER).toBe('DOWN');
   });
 
-  it('setFacing is ignored against a preset (the umpire places the Critters) and works in Custom Sandbox', () => {
+  it('setFacing is ignored outside the sandbox and works in the sandbox', () => {
     const { get } = setup();
+    toLevel(get);
     const sim = get().sim;
     get().setFacing('ENEMY', 'DOWN');
     get().setFacing('PLAYER', 'UP');
     expect(get().sim).toBe(sim);
-    expect(get().facing).toEqual({ PLAYER: 'LEFT', ENEMY: 'LEFT' });
+    expect(get().facing).toEqual({ PLAYER: LEVEL_1.match.playerFacing, ENEMY: LEVEL_1.match.enemyFacing });
 
     get().selectOpponent('CUSTOM');
     get().setFacing('ENEMY', 'DOWN');
@@ -597,12 +600,13 @@ describe('directions and facings (v2)', () => {
     expect(get().sim.critters['E-0']?.bodyCells).toEqual([31, 23]);
   });
 
-  it('choosing a preset sends both facings back to LEFT', () => {
+  it('a level brings its own facings, and the sandbox after a level starts from LEFT again', () => {
     const { get } = setup();
-    get().selectOpponent('CUSTOM');
     get().setFacing('ENEMY', 'DOWN');
     get().setFacing('PLAYER', 'DOWN');
-    get().selectOpponent('L2');
+    toLevel(get);
+    expect(get().facing).toEqual({ PLAYER: LEVEL_1.match.playerFacing, ENEMY: LEVEL_1.match.enemyFacing });
+    get().selectOpponent('CUSTOM');
     expect(get().facing).toEqual({ PLAYER: 'LEFT', ENEMY: 'LEFT' });
     expect(get().sim.startFacing).toEqual({ PLAYER: 'LEFT', ENEMY: 'LEFT' });
   });
@@ -622,8 +626,9 @@ describe('directions and facings (v2)', () => {
 });
 
 describe('start cell (sandbox)', () => {
-  it('placeStart is ignored against a preset', () => {
+  it('placeStart is ignored outside the sandbox', () => {
     const { get } = setup();
+    toLevel(get);
     const sim = get().sim;
     expect(get().placeStart(30)).toBe(false);
     expect(get().sim).toBe(sim);
@@ -685,26 +690,32 @@ describe('start cell (sandbox)', () => {
     expect(get().startHead).toEqual({ PLAYER: null, ENEMY: null });
   });
 
-  it('choosing a preset returns to the umpire layout, and non-sandbox edit target is the Player', () => {
+  it('a level uses its own start cells, the edit target is the Player, and the sandbox afterwards uses the umpire layout', () => {
     const { get } = setup();
     get().selectOpponent('CUSTOM');
     get().placeStart(27);
     get().setEditTarget('ENEMY');
-    get().selectOpponent('L1');
-    expect(get().startHead).toEqual({ PLAYER: null, ENEMY: null });
+    toLevel(get);
     expect(get().editTarget).toBe('PLAYER');
+    get().setEditTarget('ENEMY');
+    expect(get().editTarget).toBe('PLAYER');
+    get().selectOpponent('CUSTOM');
+    expect(get().startHead).toEqual({ PLAYER: null, ENEMY: null });
+    toLevel(get);
     get().setEditTarget('ENEMY');
     expect(get().editTarget).toBe('PLAYER');
   });
 });
 
 describe('Peek patience (sandbox)', () => {
-  it('is ignored against a preset', () => {
+  it('is ignored outside the sandbox', () => {
     const { get } = setup();
+    toLevel(get);
     const sim = get().sim;
+    const before = get().patience;
     get().setPatience('PLAYER', 3);
     expect(get().sim).toBe(sim);
-    expect(get().patience).toEqual({ PLAYER: 8, ENEMY: 8 });
+    expect(get().patience).toEqual(before);
   });
 
   it('sets a species patience, restarts the match and survives belt edits and resets', () => {
@@ -725,7 +736,7 @@ describe('Peek patience (sandbox)', () => {
     expect(get().sim.species.PLAYER.maxPeekMisses).toBe(3);
   });
 
-  it('rejects out-of-range values, and choosing a preset restores 8', () => {
+  it('rejects out-of-range values, and the sandbox after a level starts from 8 again', () => {
     const { get } = setup();
     get().selectOpponent('CUSTOM');
     get().setPatience('ENEMY', 0);
@@ -733,7 +744,29 @@ describe('Peek patience (sandbox)', () => {
     expect(get().patience.ENEMY).toBe(8);
     get().setPatience('ENEMY', 16);
     expect(get().patience.ENEMY).toBe(16);
-    get().selectOpponent('L2');
+    toLevel(get);
+    get().selectOpponent('CUSTOM');
     expect(get().patience).toEqual({ PLAYER: 8, ENEMY: 8 });
+  });
+});
+
+describe('resetSandbox (D114)', () => {
+  it('puts the sandbox back to its first setup and stays on the sandbox', () => {
+    const { get } = setup();
+    get().selectOpponent('CUSTOM');
+    const fresh = JSON.stringify({ sim: get().sim, facing: get().facing, patience: get().patience, startHead: get().startHead, enemy: get().customEnemyBelt });
+    get().setPlayerBelt(['PEEK_FAR', 'BONK_HAMMER', 'SHELL_HIDE', 'CLONE_EGG']);
+    get().setCustomEnemyBelt(['PEEK_HOP', 'CLONE_EGG', 'BONK_HAMMER']);
+    get().setFacing('ENEMY', 'RIGHT');
+    get().setPatience('PLAYER', 3);
+    get().setEditTarget('ENEMY');
+    expect(get().placeStart(5)).toBe(true);
+    const before = get().matchId;
+    get().resetSandbox();
+    expect(get().opponentId).toBe('CUSTOM');
+    expect(get().editTarget).toBe('PLAYER');
+    expect(get().matchId).toBe(before + 1);
+    expect(get().playback).toBe('idle');
+    expect(JSON.stringify({ sim: get().sim, facing: get().facing, patience: get().patience, startHead: get().startHead, enemy: get().customEnemyBelt })).toBe(fresh);
   });
 });
