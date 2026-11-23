@@ -5,6 +5,7 @@ import { OPPONENT_PRESETS } from '../core';
 import { selectOpponentId } from '../store/selectors';
 import { useGameStore } from '../store/useGameStore';
 import { useScreenStore } from '../store/screenStore';
+import { DAILY_NAME } from './daily/dailyCopy';
 import { levelName } from './levelCopy';
 
 /**
@@ -15,10 +16,13 @@ export function LevelButton() {
   const opponentId = useGameStore(selectOpponentId);
   const lessonName = useGameStore((s) => s.lessonName);
   const campaignLevel = useGameStore((s) => (s.campaign === null ? undefined : levelById(s.campaign.levelId)));
+  const isDaily = opponentId === 'DAILY';
   const preset = OPPONENT_PRESETS.find((p) => `L${p.level}` === opponentId);
   const openMap = (): void => {
     getAudio().play('uiTap');
-    useScreenStore.getState().goAdventure();
+    // While a daily puzzle is on the board the button opens the Daily screen (D100), not the map (D96).
+    if (isDaily) useScreenStore.getState().goDaily();
+    else useScreenStore.getState().goAdventure();
   };
 
   let name: string;
@@ -29,6 +33,14 @@ export function LevelButton() {
       <span className="level-button__text">
         <span className="level-button__level">Level {campaignLevel.number}</span>
         <span className="level-button__name">{campaignLevel.name}</span>
+      </span>
+    );
+  } else if (isDaily) {
+    name = DAILY_NAME;
+    content = (
+      <span className="level-button__text">
+        <span className="level-button__level">Daily</span>
+        <span className="level-button__name">{DAILY_NAME}</span>
       </span>
     );
   } else if (opponentId === 'LESSON') {
@@ -53,7 +65,7 @@ export function LevelButton() {
   }
 
   return (
-    <button type="button" className="nb-button level-button" aria-label={`${name}. Open the campaign map`} onClick={openMap}>
+    <button type="button" className="nb-button level-button" aria-label={`${name}. ${isDaily ? "Open today's puzzle" : "Open the campaign map"}`} onClick={openMap}>
       {content}
       <CaretDown size={20} weight="bold" aria-hidden="true" />
     </button>

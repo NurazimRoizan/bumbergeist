@@ -96,7 +96,7 @@ Constraints from the project rules apply: strict TypeScript, no `any`; `src/core
 3. PLAY SHALL start the puzzle on the game screen through the same entry point the campaign uses, with the toybox limited to the allowed stickers and the belt limited to `maxLength`; the enemy belt is read-only.
 4. THE belt SHALL be remembered for today's puzzle (saved) so leaving and coming back keeps the attempt; a new day starts clean.
 5. WINNING SHALL show the winner banner with stars (the same rubric as the campaign, against the puzzle's par), the streak change, and **Done**; losing SHALL show **Try again**; attempts are unlimited.
-6. A HINT SHALL be offered after three lost attempts in a day: it fills in the first sticker of the solution, once (open question 4).
+6. THERE SHALL be no hint (D107, open question 4): no hint button and no help after lost attempts.
 7. WHEN the local date changes while the app is open (midnight) or when it returns from the background, THE Daily screen and the home button SHALL refresh to the new day without a reload.
 8. THE daily puzzle SHALL NOT change campaign progress, unlocks or stars, and the campaign SHALL not change the daily results.
 
@@ -141,7 +141,7 @@ Constraints from the project rules apply: strict TypeScript, no `any`; `src/core
 1. **Which date?** Recommendation: the **device's local calendar date**, so each player's "today" rolls over at their own midnight and the streak feels natural. The limit: players in different time zones see the same puzzle at different real moments, and a player can change the device clock forward to see a later puzzle. For a children's game with no leaderboard, that is acceptable. Alternative: UTC, which is the same moment for everyone but rolls over at odd hours for some.
 2. **Streak grace.** Recommendation: **one grace day** per week (a missed day does not reset if the previous day and the next day are won), because a streak that breaks after one missed day is discouraging for a young child. Alternative: strict daily streak.
 3. **Difficulty by weekday.** Recommendation: easy Monday and Tuesday, medium Wednesday to Friday, hard on the weekend. Alternative: all medium.
-4. **Hint.** Recommendation: after three lost tries, fill in the first sticker once. Alternative: no hint, or a hint button available from the start.
-5. **Reward.** Recommendation: nothing beyond the streak counter and stars for now. A small badge at 7, 30 and 100 days is easy to add later.
+4. **Hint.** Recommendation: after three lost tries, fill in the first sticker once. Alternative: no hint, or a hint button available from the start. **Answered: no hint (D107).**
+5. **Reward.** Recommendation: nothing beyond the streak counter and stars for now. A small badge at 7, 30 and 100 days is easy to add later. **Answered: nothing beyond the streak and the stars (D108).**
 6. **Pool size.** Recommendation: 400 puzzles, a little over a year; regenerate before then. Should the app instead show a gentle "come back tomorrow" when the pool is used up? (It repeats instead; recommended.)
-7. **Name.** "Today's puzzle" is the working name. Is there a friendlier name for children (for example "Daily Quest")?
+7. **Name.** "Today's puzzle" is the working name. Is there a friendlier name for children (for example "Daily Quest")? **Answered: "Today's puzzle" (D110).**

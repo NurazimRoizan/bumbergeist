@@ -22,20 +22,24 @@ export interface SlotModel {
   type: StickerType | null;
   /** The chosen direction for a directional sticker; null for empty or direction-free slots. */
   direction: Direction | null;
+  /** True for a slot past the belt limit of a daily puzzle (D98): shown locked, never filled. */
+  locked: boolean;
 }
 
-/** Always `SLOT_COUNT` entries; stickers fill from the left. */
-export const buildSlots = (entries: readonly BeltEntry[]): SlotModel[] =>
+/** Always `SLOT_COUNT` entries; stickers fill from the left. Slots from `limit` on are locked (a daily puzzle's belt limit). */
+export const buildSlots = (entries: readonly BeltEntry[], limit: number = SLOT_COUNT): SlotModel[] =>
   Array.from({ length: SLOT_COUNT }, (_, i) => {
     const entry = entries[i];
     return {
       position: i + 1,
       type: entry?.type ?? null,
       direction: entry && getSticker(entry.type).directional ? entry.direction : null,
+      locked: i >= limit,
     };
   });
 
-export const canAddSticker = (length: number): boolean => length < MAX_BELT_LENGTH;
+/** Whether one more sticker fits; `limit` is a daily puzzle's belt limit (default: the engine's 6). */
+export const canAddSticker = (length: number, limit: number = MAX_BELT_LENGTH): boolean => length < Math.min(limit, MAX_BELT_LENGTH);
 
 export const canRemoveSticker = (length: number): boolean => length > MIN_BELT_LENGTH;
 

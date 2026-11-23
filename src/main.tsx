@@ -11,6 +11,7 @@ import { useSceneThemeStore } from './scene/sceneThemeStore'
 import { persistSettings } from './store/settingsStore'
 import { tutorialController } from './tutorial/tutorialRuntime'
 import { useCampaignStore } from './campaign/campaignRuntime'
+import { useDailyStore } from './daily/dailyRuntime'
 
 // Apply the saved (or default dark) theme before React renders, so the first paint has the right colors.
 initTheme()
@@ -23,6 +24,8 @@ tutorialController.attach()
 
 // The campaign records each finished campaign match and saves it (chompchomp.progress).
 useCampaignStore.getState().attach()
+// The daily puzzle records each finished daily match, watches the date and saves (chompchomp.daily).
+useDailyStore.getState().attach()
 
 // Sound: silent until the first tap or key press. It follows the scene theme (decision D28).
 persistSoundSettings()

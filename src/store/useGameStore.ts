@@ -26,6 +26,8 @@ import type {
 import { defaultEntry, entriesOfTypes } from './beltModel';
 import { createClock, type Clock } from './clock';
 import { buildLessonState } from './lessonMatch';
+import { beltFollowsRules } from '../daily/puzzle';
+import type { DailyRules } from '../daily/puzzle';
 import type { LessonMatch } from './lessonMatch';
 
 export type PlaybackState = 'idle' | 'playing' | 'paused' | 'finished';
@@ -33,9 +35,10 @@ export type Speed = 1 | 2 | 4;
 export type OpponentId = 'L1' | 'L2' | 'L3' | 'L4' | 'CUSTOM';
 /**
  * What the store can be playing: a level or the sandbox (OpponentId), a tutorial lesson (selectLesson, D63) or a
- * campaign level (selectCampaignLevel, D79). Lessons and campaign levels bring their own match settings.
+ * campaign level (selectCampaignLevel, D79) or today's daily puzzle (selectDailyPuzzle, D98). Lessons, campaign levels and
+ * daily puzzles bring their own match settings.
  */
-export type ActiveOpponentId = OpponentId | 'LESSON' | 'CAMPAIGN';
+export type ActiveOpponentId = OpponentId | 'LESSON' | 'CAMPAIGN' | 'DAILY';
 /** Belt actions accept plain sticker types (default direction) or entries with a chosen direction. */
 export type BeltInput = StickerType | BeltEntry;
 
@@ -64,6 +67,10 @@ export interface GameStore {
   lessonName: string | null;
   /** The campaign level being played while opponentId is CAMPAIGN (its id and its match settings), else null. */
   campaign: { readonly levelId: string; readonly match: LessonMatch } | null;
+  /** The daily puzzle being played while opponentId is DAILY (its id, match settings and rules), else null (D98). */
+  daily: { readonly puzzleId: string; readonly match: LessonMatch; readonly rules: DailyRules } | null;
+  /** The most stickers the player's belt may hold, or null for the engine's 6. Set by a daily puzzle's rules (D98, D101). */
+  beltLimit: number | null;
   customEnemyBelt: readonly BeltEntry[];
   /** Which way each species' head points when a match starts. Presets always use LEFT for the Enemy. */
   facing: Readonly<Record<SpeciesId, StartFacing>>;
@@ -97,6 +104,12 @@ export interface GameStore {
    * settings do not apply; belt edits and resets keep the level's settings. An invalid level changes nothing.
    */
   selectCampaignLevel(match: LessonMatch, playerBelt: readonly BeltEntry[], levelId: string): void;
+  /**
+   * Starts a daily puzzle (decisions D98, D101) on the same path as a campaign level, with the puzzle's rules: the belt
+   * limit (`beltLimit`) and the allowed stickers are then enforced by the belt actions. A start belt that breaks the
+   * rules, or an invalid match, changes nothing.
+   */
+  selectDailyPuzzle(match: LessonMatch, playerBelt: readonly BeltEntry[], puzzleId: string, rules: DailyRules): void;
   /** Player belt editing. Each goes through the engine and resets the match; invalid belts are ignored. */
   addSticker(type: StickerType, direction?: Direction): void;
   removeStickerAt(index: number): void;
@@ -119,6 +132,7 @@ export interface GameStore {
   /** Stops the playback clock (call on app unmount). */
   stopClock(): void;
 }
+
 
 const NEXT_SPEED: Readonly<Record<Speed, Speed>> = { 1: 2, 2: 4, 4: 1 };
 
@@ -193,7 +207,7 @@ export const createGameStore = (clock: Clock = createClock()) =>
       const applyOwnMatch = (
         match: LessonMatch,
         playerBelt: readonly BeltEntry[],
-        kind: Pick<GameStore, 'opponentId' | 'lessonName' | 'campaign'>,
+        kind: Pick<GameStore, 'opponentId' | 'lessonName' | 'campaign' | 'daily' | 'beltLimit'>,
       ): void => {
         const built = buildLessonState(match, playerBelt);
         if (!built.ok) return;
@@ -213,6 +227,8 @@ export const createGameStore = (clock: Clock = createClock()) =>
         opponentId: 'L1',
         lessonName: null,
         campaign: null,
+        daily: null,
+        beltLimit: null,
         customEnemyBelt: DEFAULT_CUSTOM_ENEMY_BELT,
         facing: DEFAULT_FACING,
         startHead: DEFAULT_HEADS,
@@ -261,7 +277,7 @@ export const createGameStore = (clock: Clock = createClock()) =>
           // Only the Custom Sandbox lets the player choose start facings. The facings, start cells and patience a
           // lesson or a campaign level left in the store are theirs, not the sandbox's, so the sandbox then starts from
           // its defaults.
-          const keepSandbox = id === 'CUSTOM' && opponentId !== 'LESSON' && opponentId !== 'CAMPAIGN';
+          const keepSandbox = id === 'CUSTOM' && opponentId !== 'LESSON' && opponentId !== 'CAMPAIGN' && opponentId !== 'DAILY';
           const nextFacing = keepSandbox ? facing : DEFAULT_FACING;
           const nextHeads = keepSandbox ? startHead : DEFAULT_HEADS;
           const nextPatience = keepSandbox ? patience : DEFAULT_PATIENCE;
@@ -269,17 +285,36 @@ export const createGameStore = (clock: Clock = createClock()) =>
             opponentId: id,
             lessonName: null,
             campaign: null,
+            daily: null,
+            beltLimit: null,
             facing: nextFacing,
             editTarget: id === 'CUSTOM' ? editTarget : 'PLAYER',
           });
         },
 
         selectLesson(match, playerBelt, name) {
-          applyOwnMatch(match, playerBelt, { opponentId: 'LESSON', lessonName: name, campaign: null });
+          applyOwnMatch(match, playerBelt, { opponentId: 'LESSON', lessonName: name, campaign: null, daily: null, beltLimit: null });
         },
 
         selectCampaignLevel(match, playerBelt, levelId) {
-          applyOwnMatch(match, playerBelt, { opponentId: 'CAMPAIGN', lessonName: null, campaign: { levelId, match } });
+          applyOwnMatch(match, playerBelt, {
+            opponentId: 'CAMPAIGN',
+            lessonName: null,
+            campaign: { levelId, match },
+            daily: null,
+            beltLimit: null,
+          });
+        },
+
+        selectDailyPuzzle(match, playerBelt, puzzleId, rules) {
+          if (!beltFollowsRules(playerBelt, rules)) return;
+          applyOwnMatch(match, playerBelt, {
+            opponentId: 'DAILY',
+            lessonName: null,
+            campaign: null,
+            daily: { puzzleId, match, rules },
+            beltLimit: rules.maxLength ?? null,
+          });
         },
 
         addSticker(type, direction) {
@@ -294,7 +329,9 @@ export const createGameStore = (clock: Clock = createClock()) =>
         },
 
         setPlayerBelt(items) {
-          const { sim } = get();
+          const { sim, daily } = get();
+          // A daily puzzle's rules (D98, D101): a belt that is too long or has a sticker that is not allowed changes nothing.
+          if (daily !== null && !beltFollowsRules(items, daily.rules)) return;
           // Validation and the reset both come from the engine; invalid belts change nothing.
           const result = setBelt(sim, 'PLAYER', makeBelt(items));
           if (!result.ok) return;

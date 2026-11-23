@@ -5,6 +5,8 @@ import { getAudio } from '../audio';
 import { useGameStore } from '../store/useGameStore';
 import { WinnerArt } from './banner/WinnerArt';
 import { CampaignResult } from './campaign/CampaignResult';
+import { DailyResult } from './daily/DailyResult';
+import { useDailyStore } from '../daily/dailyRuntime';
 import { useCampaignStore } from '../campaign/campaignRuntime';
 import { useSpeciesName } from './theme/useSpeciesName';
 
@@ -21,12 +23,15 @@ export function WinnerBanner() {
   // A campaign level's result, once the campaign store has recorded this very match.
   const campaignResult = useCampaignStore((s) => (opponentId === 'CAMPAIGN' && s.lastResult?.matchId === matchId ? s.lastResult : null));
 
+  // Today's puzzle's result, once the daily store has recorded this very match.
+  const dailyResult = useDailyStore((s) => (opponentId === 'DAILY' && s.lastResult?.matchId === matchId ? s.lastResult : null));
+
   if (playback !== 'finished' || winner === null) return null;
 
   const isDraw = winner === 'DRAW';
 
   return (
-    <div className={`winner-banner${campaignResult !== null ? ' winner-banner--campaign' : ''}`}>
+    <div className={`winner-banner${campaignResult !== null || dailyResult !== null ? ' winner-banner--campaign' : ''}`}>
       <div role="status" aria-live="polite" className="winner-banner__message">
         {isDraw || winner === null ? (
           <span className="winner-banner__icon" aria-hidden="true">
@@ -50,6 +55,8 @@ export function WinnerBanner() {
       </div>
       {campaignResult !== null ? (
         <CampaignResult result={campaignResult} />
+      ) : dailyResult !== null ? (
+        <DailyResult result={dailyResult} />
       ) : (
         <div className="winner-banner__actions">
           <button

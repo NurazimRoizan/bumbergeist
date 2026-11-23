@@ -8,6 +8,7 @@ function setup(storageKeys: string[]) {
   const deps: ResetDeps = {
     tutorial: { reset: () => void calls.push('tutorial') },
     campaign: { reset: () => void calls.push('campaign') },
+    daily: { reset: () => void calls.push('daily') },
     game: { selectOpponent: (id) => void calls.push(`level ${id}`) },
     settings: { resetSettings: () => void calls.push('settings') },
     theme: { setTheme: (id) => void calls.push(`theme ${id}`) },
@@ -35,7 +36,7 @@ describe('resetApp', () => {
   it('puts the stores back to the first-launch values and goes home', () => {
     const { calls, deps } = setup([]);
     resetApp(deps);
-    expect(calls).toEqual(['tutorial', 'campaign', 'level L1', 'settings', 'theme spooky-dark', 'muted false', 'volume 1', 'music true', 'home']);
+    expect(calls).toEqual(['tutorial', 'campaign', 'daily', 'level L1', 'settings', 'theme spooky-dark', 'muted false', 'volume 1', 'music true', 'home']);
   });
 
   it('clears the saved keys last, so nothing is written back after the clear', () => {

@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { HOME_SLOTS, notReadyMessage, visibleHomeSlots } from './homeSlots';
 
 describe('home slots', () => {
-  it('lists How to play and the daily puzzle, both visible; How to play is real, the daily puzzle not ready yet (D52, D96)', () => {
+  it('lists How to play and the daily puzzle, both visible; How to play is real, the daily puzzle is real since the daily-puzzle spec (D52, D96)', () => {
     expect(HOME_SLOTS.map((s) => s.label)).toEqual(['How to play', "Today's puzzle"]);
     expect(HOME_SLOTS.every((s) => s.visible)).toBe(true);
-    expect(HOME_SLOTS.filter((s) => s.ready).map((s) => s.id)).toEqual(['tutorial']);
+    expect(HOME_SLOTS.filter((s) => s.ready).map((s) => s.id)).toEqual(['tutorial', 'daily']);
     expect(visibleHomeSlots()).toHaveLength(2);
   });
 

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getAudio } from '../audio';
-import { entriesOf, getSticker } from '../core';
+import { MAX_BELT_LENGTH, entriesOf, getSticker } from '../core';
 import type { BeltEntry, Direction, SpeciesId, StartFacing, StickerType } from '../core';
 import {
   appendSticker,
@@ -41,6 +41,7 @@ const HAMMER_SELECTORS = { PLAYER: selectHasHammerOf('PLAYER'), ENEMY: selectHas
 
 const HAMMER = '\u{1F528}';
 const MESSAGE_FULL = 'The belt is full! Remove a sticker first.';
+const MESSAGE_NOT_TODAY = "Not in today's puzzle. Try the others!";
 const MESSAGE_MIN = 'Keep at least 2 stickers on the belt.';
 
 /** Elements that keep the selection when tapped; a tap anywhere else closes it. */
@@ -78,7 +79,10 @@ export function Dock() {
   const showNotice = useEditorStore((s) => s.showNotice);
   // A campaign level limits the stickers (D91): locked cards say why when tapped.
   const availability = useStickerAvailability();
-  const explainLocked = (_type: StickerType, state: 'locked' | 'undiscovered'): void => showNotice(LOCKED_MESSAGE[state]);
+  const dailyOnBoard = useGameStore((s) => s.opponentId === 'DAILY');
+  const beltLimit = useGameStore((s) => s.beltLimit ?? MAX_BELT_LENGTH);
+  const explainLocked = (_type: StickerType, state: 'locked' | 'undiscovered'): void =>
+    showNotice(dailyOnBoard ? MESSAGE_NOT_TODAY : LOCKED_MESSAGE[state]);
   const pushUndo = useEditorStore((s) => s.pushUndo);
 
   const dragging = useDragStore((s) => s.active !== null);
@@ -241,7 +245,7 @@ export function Dock() {
   const addSticker = (type: StickerType): void => {
     setCaption(type);
     const current = currentBelt();
-    if (!canAddSticker(current.length)) {
+    if (!canAddSticker(current.length, beltLimit)) {
       showNotice(MESSAGE_FULL);
       getAudio().play('notAllowed');
       return;
@@ -250,7 +254,7 @@ export function Dock() {
     // Sounds play after the edit: the edit restarts the match, which cancels pending sounds.
     if (applyBelt(appendSticker(current, defaultEntry(type)), current.length, true)) {
       getAudio().play('stickerAdd');
-      if (phone && !canAddSticker(current.length + 1)) closePicker(); // the belt is full: nothing more to pick
+      if (phone && !canAddSticker(current.length + 1, beltLimit)) closePicker(); // the belt is full: nothing more to pick
     }
   };
 
@@ -284,7 +288,7 @@ export function Dock() {
     registerDropHandlers({
       rules: () => {
         const length = currentBelt().length;
-        return { canAdd: canAddSticker(length), canRemove: canRemoveSticker(length), filled: length };
+        return { canAdd: canAddSticker(length, beltLimit), canRemove: canRemoveSticker(length), filled: length };
       },
       onMove: (from, to) => {
         if (applyBelt(moveToIndex(currentBelt(), from, to), to, false)) getAudio().play('stickerDrop');
@@ -293,7 +297,7 @@ export function Dock() {
         setCaption(type);
         if (applyBelt(insertAt(currentBelt(), at, defaultEntry(type)), at, true)) {
           getAudio().play('stickerDrop');
-          if (phone && !canAddSticker(currentBelt().length)) closePicker();
+          if (phone && !canAddSticker(currentBelt().length, beltLimit)) closePicker();
         }
       },
       onTrash: (index) => {
@@ -307,7 +311,9 @@ export function Dock() {
     return () => registerDropHandlers(null);
   });
 
-  const hint = hasHammer ? '' : target === 'PLAYER' ? `Add a ${HAMMER} to bonk bad guys!` : `${targetName} have no ${HAMMER} yet!`;
+  // The Mega Bonk tip is not shown when a daily puzzle does not allow Mega Bonk (D101): it would point at a locked card.
+  const hammerLocked = dailyOnBoard && availability.BONK_HAMMER !== 'usable';
+  const hint = hasHammer || hammerLocked ? '' : target === 'PLAYER' ? `Add a ${HAMMER} to bonk bad guys!` : `${targetName} have no ${HAMMER} yet!`;
   // In the sandbox, before the first turn, an idle caption explains the tile tap.
   const idleCaption = isCustom && matchFresh ? `Tap a tile to set where ${targetName} start!` : '';
 
@@ -353,7 +359,7 @@ export function Dock() {
                   onSame={() => closeSelection(selectedIndex)}
                 />
               ) : (
-                <Toybox full={!canAddSticker(types.length)} availability={availability} onAdd={addSticker} onPreview={setCaption} onLocked={explainLocked} />
+                <Toybox full={!canAddSticker(types.length, beltLimit)} availability={availability} onAdd={addSticker} onPreview={setCaption} onLocked={explainLocked} />
               )}
             </PickerPanel>
           )}
@@ -403,7 +409,7 @@ export function Dock() {
           onDone={() => closeSelection(selectedIndex)}
         />
       )}
-      {!phone && <Toybox full={!canAddSticker(types.length)} availability={availability} onAdd={addSticker} onPreview={setCaption} onLocked={explainLocked} />}
+      {!phone && <Toybox full={!canAddSticker(types.length, beltLimit)} availability={availability} onAdd={addSticker} onPreview={setCaption} onLocked={explainLocked} />}
       {isCustom && (
         <SandboxPanel target={target} onTarget={setEditTarget} onFacing={applyFacing} onPatience={applyPatience} />
       )}

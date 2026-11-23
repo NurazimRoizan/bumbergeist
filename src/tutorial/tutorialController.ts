@@ -74,7 +74,7 @@ export function createTutorialController(deps: TutorialControllerDeps): Tutorial
   const capture = (): PreTutorial => {
     const g = game.getState();
     return {
-      opponent: g.opponentId === 'LESSON' || g.opponentId === 'CAMPAIGN' ? 'L1' : g.opponentId,
+      opponent: g.opponentId === 'LESSON' || g.opponentId === 'CAMPAIGN' || g.opponentId === 'DAILY' ? 'L1' : g.opponentId,
       campaign: g.opponentId === 'CAMPAIGN' ? g.campaign : null,
       playerBelt: entriesOf(g.sim.species.PLAYER.belt),
       customEnemyBelt: g.customEnemyBelt,

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { starsFor } from '../campaign/stars';
 import { playBelt } from '../campaign/lab/search';
 import { parsePoolJson } from './generator/load';
-import { labelForIndex } from './pool';
+import { dayNumber, START_DATE } from './dates';
+import { labelForIndex, puzzleForDay } from './pool';
 import { puzzleToLevel, resolveRules, validatePuzzle } from './puzzle';
 import poolText from './pool.json?raw';
 
@@ -55,6 +56,17 @@ describe('the committed pool', () => {
       expect(p.startBelt.every((e) => allowed.includes(e.type)), p.id).toBe(true);
       expect(playBelt(p.match, p.startBelt), p.id).toBeNull();
     }
+  });
+
+  it('gives each day its own puzzle, the same one every time, and starts again when the pool is used up', () => {
+    expect(puzzleForDay(pool, dayNumber(START_DATE))).toBe(pool[0]);
+    expect(puzzleForDay(pool, 5)).toBe(pool[5]);
+    expect(puzzleForDay(pool, pool.length - 1)).toBe(pool[pool.length - 1]);
+    expect(puzzleForDay(pool, pool.length)).toBe(pool[0]);
+    expect(puzzleForDay(pool, pool.length * 3 + 7)).toBe(pool[7]);
+    expect(puzzleForDay(pool, -1)).toBe(pool[pool.length - 1]);
+    expect(puzzleForDay(pool, 1.5)).toBeNull();
+    expect(puzzleForDay([], 3)).toBeNull();
   });
 
   it.todo('has at least 400 puzzles (requirement 1.3): generate the rest of the 406, then raise SHIPPED_SIZE');

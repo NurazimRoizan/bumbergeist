@@ -7,6 +7,7 @@ import type { Screen } from '../../store/screenStore';
 import { useSettingsSheetStore } from '../../store/settingsSheetStore';
 import { useGameStore } from '../../store/useGameStore';
 import { AdventureScreen } from '../adventure/AdventureScreen';
+import { DailyScreen } from '../daily/DailyScreen';
 import { HomeScreen } from '../home/HomeScreen';
 import { useBoardLoadingView } from '../loading/boardLoading';
 import { LoadingScreen } from '../loading/LoadingScreen';
@@ -30,6 +31,7 @@ const MAIN_FOCUS_SELECTOR: Readonly<Record<Screen, string>> = {
   home: '.home__play',
   game: '.dock .nb-button--go',
   adventure: '.adventure .level-node--current',
+  daily: '.daily .daily__play',
 };
 
 /**
@@ -151,6 +153,7 @@ export function AppShell() {
     <>
       {screen === 'home' && <HomeScreen />}
       {screen === 'adventure' && <AdventureScreen />}
+      {screen === 'daily' && <DailyScreen />}
       {gameMounted && (
         <div className="screen-host" hidden={screen !== 'game'} inert={screen !== 'game'}>
           <GameErrorBoundary onError={() => boardLoading.fail()}>

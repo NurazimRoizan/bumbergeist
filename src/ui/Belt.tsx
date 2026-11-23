@@ -1,8 +1,8 @@
-import { Plus, X } from '@phosphor-icons/react';
+import { LockSimple, Plus, X } from '@phosphor-icons/react';
 import { useMemo } from 'react';
 import type { CSSProperties, Ref } from 'react';
 import type { SpeciesId } from '../core';
-import { buildSlots, critterSizeText, parseBeltKey } from '../store/beltModel';
+import { SLOT_COUNT, buildSlots, critterSizeText, parseBeltKey } from '../store/beltModel';
 import {
   selectBeltKeyOf,
   selectBeltLengthOf,
@@ -78,12 +78,14 @@ export function Belt({
   const nextSlot = useGameStore(selectors.next);
   const misses = useGameStore(selectors.misses);
   const patience = useGameStore(selectors.patience);
-  const slots = useMemo(() => buildSlots(parseBeltKey(beltKey)), [beltKey]);
+  // A daily puzzle limits the belt (D98): the slots past the limit show locked.
+  const beltLimit = useGameStore((s) => (species === 'PLAYER' ? (s.beltLimit ?? SLOT_COUNT) : SLOT_COUNT));
+  const slots = useMemo(() => buildSlots(parseBeltKey(beltKey), beltLimit), [beltKey, beltLimit]);
   // While dragging, the stickers slide to show the belt as it would be if dropped now.
   const preview = useDragPreview();
   const dragRects = useDragStore((s) => s.slotRects);
 
-  const firstEmpty = slots.findIndex((slot) => slot.type === null);
+  const firstEmpty = slots.findIndex((slot) => slot.type === null && !slot.locked);
 
   /** Class and slide offset for the slot at i while a drag is previewing. */
   const itemProps = (i: number): { className: string; style?: CSSProperties } => {
@@ -106,7 +108,13 @@ export function Belt({
     <div className="belt-row" data-trash-above={onOpenPicker === undefined ? undefined : ''}>
       <ol className={`belt${preview === null ? '' : ' belt--previewing'}`} aria-label="Sticker belt" ref={listRef} data-tour="belt">
         {slots.map((slot, i) =>
-          slot.type === null ? (
+          slot.locked ? (
+            <li key={slot.position} {...itemProps(i)}>
+              <span className="nb-button slot slot--empty slot--locked" role="img" aria-label={`Slot ${slot.position}: locked, not in today's puzzle`} data-tour={`slot-${slot.position}`}>
+                <LockSimple size={22} weight="bold" aria-hidden="true" />
+              </span>
+            </li>
+          ) : slot.type === null ? (
             <li key={slot.position} {...itemProps(i)}>
               {onOpenPicker === undefined ? (
                 <span className="nb-button slot slot--empty" role="img" aria-label={`Slot ${slot.position}: empty`} data-tour={`slot-${slot.position}`}>

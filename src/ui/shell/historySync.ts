@@ -16,7 +16,7 @@ export interface PopStateWindowLike {
 
 /** The slice of the screen store this module uses. */
 export interface ScreenStoreLike {
-  getState(): { readonly screen: Screen; goHome(): void; goGame(): void; goAdventure(): void };
+  getState(): { readonly screen: Screen; goHome(): void; goGame(): void; goAdventure(): void; goDaily(): void };
   subscribe(listener: () => void): () => void;
 }
 
@@ -32,26 +32,27 @@ export interface HistorySyncOptions {
   onBackRequest(): void;
 }
 
-type AppEntry = { readonly screen: 'game' | 'adventure' };
+type AppScreen = 'game' | 'adventure' | 'daily';
+type AppEntry = { readonly screen: AppScreen };
 
-const entryFor = (screen: 'game' | 'adventure'): AppEntry => ({ screen });
+const entryFor = (screen: AppScreen): AppEntry => ({ screen });
 
-const appEntryScreen = (state: unknown): 'game' | 'adventure' | null => {
+const appEntryScreen = (state: unknown): AppScreen | null => {
   if (typeof state !== 'object' || state === null) return null;
   const screen = (state as { screen?: unknown }).screen;
-  return screen === 'game' || screen === 'adventure' ? screen : null;
+  return screen === 'game' || screen === 'adventure' || screen === 'daily' ? screen : null;
 };
 
 /**
  * The only code that touches the History API (home-and-settings design section 4). There is no router and the
  * URL never changes. The app owns at most ONE history entry, on top of the home entry, and its state names the
- * screen showing (the game or the Adventure map, campaign decision D94):
+ * screen showing (the game, the Adventure map or the Daily screen, decisions D94 and D100):
  *
- * - Leaving home for the game or the map pushes that entry; moving between the game and the map replaces it; going
+ * - Leaving home for the game, the map or the Daily screen pushes that entry; moving between them replaces it; going
  *   home (the Home button or a confirmed Back) goes back one entry, so the stack does not grow with every trip.
  * - Back on the game screen is turned into a request (`onBackRequest`): the game entry is pushed again, so the
  *   player is still on the game screen and a stray gesture loses nothing (D45).
- * - Back on the Adventure map goes home with no question: nothing can be lost there (D94).
+ * - Back on the Adventure map or the Daily screen goes home with no question: nothing can be lost there (D94, D100).
  * - Back on the home screen is left alone, so it leaves the site as usual.
  * - Forward onto the app entry (after going home) opens that screen again.
  *
@@ -93,14 +94,14 @@ export function startHistorySync({ history, window, screenStore, onBackRequest }
       syncFromScreen();
       return;
     }
-    const { screen, goGame, goAdventure, goHome } = screenStore.getState();
+    const { screen, goGame, goAdventure, goDaily, goHome } = screenStore.getState();
     if (screen === 'game') {
       // The player went back out of the game entry. Restore it and ask first.
       history.pushState(entryFor('game'), '');
       hasEntry = true;
       onBackRequest();
-    } else if (screen === 'adventure') {
-      // Back on the map: home, no question (D94). Our entry is already gone.
+    } else if (screen === 'adventure' || screen === 'daily') {
+      // Back on the map or the Daily screen: home, no question (D94, D100). Our entry is already gone.
       hasEntry = false;
       goHome();
     } else {
@@ -109,6 +110,7 @@ export function startHistorySync({ history, window, screenStore, onBackRequest }
       if (forward === null) return;
       hasEntry = true;
       if (forward === 'game') goGame();
+      else if (forward === 'daily') goDaily();
       else goAdventure();
     }
   };

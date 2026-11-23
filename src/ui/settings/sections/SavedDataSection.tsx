@@ -12,6 +12,7 @@ import type { HoldConfirm, HoldState } from '../holdConfirm';
 import { resetApp } from '../resetApp';
 import { tutorialController } from '../../../tutorial/tutorialRuntime';
 import { useCampaignStore } from '../../../campaign/campaignRuntime';
+import { useDailyStore } from '../../../daily/dailyRuntime';
 import { mapScroll } from '../../adventure/nodeLabel';
 
 const TEXT: Readonly<Record<HoldState, string>> = {
@@ -26,6 +27,7 @@ const resetEverything = (): void => {
   resetApp({
     tutorial: tutorialController,
     campaign: useCampaignStore.getState(),
+    daily: useDailyStore.getState(),
     game: useGameStore.getState(),
     settings: useSettingsStore.getState(),
     theme: useThemeStore.getState(),

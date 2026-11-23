@@ -54,6 +54,13 @@ export const resolveRules = (rules: DailyRules): ResolvedRules => ({
   maxLength: rules.maxLength ?? MAX_BELT_LENGTH,
 });
 
+/** True when a belt keeps a puzzle's rules: no longer than `maxLength`, only `allowed` stickers (a missing rule is no limit). */
+export const beltFollowsRules = (items: readonly (StickerType | BeltEntry)[], rules: DailyRules): boolean => {
+  if (rules.maxLength !== undefined && items.length > rules.maxLength) return false;
+  const { allowed } = rules;
+  return allowed === undefined || items.every((item) => allowed.includes(typeof item === 'string' ? item : item.type));
+};
+
 /**
  * A puzzle as the campaign's level type, so the campaign's validator, the star rubric (`starsFor`) and the level lab
  * can be reused as they are. The name and blurb are placeholders that satisfy the validator; nothing shows them.

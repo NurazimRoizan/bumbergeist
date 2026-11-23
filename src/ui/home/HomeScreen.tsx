@@ -3,6 +3,9 @@ import type { JSAnimation } from 'animejs';
 import { GearSix, MapTrifold, Play, Toolbox } from '@phosphor-icons/react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { getAudio } from '../../audio';
+import { useDailyStore } from '../../daily/dailyRuntime';
+import { dateKey } from '../../daily/dates';
+import { dailyStatusLine } from '../../daily/statusLine';
 import { useScreenStore } from '../../store/screenStore';
 import { useSettingsSheetStore } from '../../store/settingsSheetStore';
 import { useGameStore } from '../../store/useGameStore';
@@ -27,6 +30,11 @@ const prefersReducedMotion = (): boolean =>
 export function HomeScreen() {
   const goGame = useScreenStore((s) => s.goGame);
   const slots = visibleHomeSlots();
+  // The small status under Today's puzzle (daily-puzzle requirement 4.1); the daily store refreshes it at midnight.
+  const dailyState = useDailyStore((s) => s.status);
+  const dailyStreak = useDailyStore((s) => s.streak);
+  const dailyStars = useDailyStore((s) => s.saved.history.find((e) => e.date === dateKey(s.today))?.stars ?? 0);
+  const dailyLine = dailyStatusLine(dailyState, dailyStars, dailyStreak);
   const [notice, setNotice] = useState<string | null>(null);
   const noticeTimer = useRef<number | undefined>(undefined);
 
@@ -147,6 +155,7 @@ export function HomeScreen() {
                   onClick={slot.ready ? slot.onSelect : () => showNotice(notReadyMessage(slot))}
                 >
                   {slot.label}
+                  {slot.id === 'daily' && <span className="home__slot-status">{dailyLine}</span>}
                 </button>
               ))}
             </nav>

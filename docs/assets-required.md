@@ -194,3 +194,15 @@ All of these are drawn in code today (CSS and inline SVG in `src/ui/adventure/`,
 | `map/star-on.svg`, `map/star-off.svg` | The 0 to 3 stars under a stop and on the winner banner | Phosphor star icons (filled in the lock color, outlined) |
 | `enemies/<level-id>.svg` (optional, 27) | An enemy figure per level on the level card | The theme's enemy family (pumpkins in dark, crabs in light) from `src/ui/banner/winnerFigures.tsx`, the same for every level |
 | `stickers/locked.svg` (optional) | The lock badge on a sticker that cannot be used in a level | A Phosphor lock icon in a small circle; not-yet-found stickers show their emoji as a silhouette with "???" (D91) |
+
+## Daily puzzle (daily-puzzle spec) - P3
+
+Everything is drawn in code today (`src/ui/daily/`, the CSS block "Daily screen" in `src/index.css`) and works as it is. There is no reward art: no badges (D108). Both themes.
+
+| File name | What | Placeholder today |
+|---|---|---|
+| `daily/card-enemy.svg` (optional) | The figure on the Daily card | The theme's enemy family (pumpkins in dark, crabs in light) from `src/ui/banner/winnerFigures.tsx`, 96 px wide |
+| `daily/streak.svg` | The streak symbol next to the number | Phosphor `Fire` (fill), 28 px, ink color |
+| `daily/mark-won.svg`, `daily/mark-missed.svg`, `daily/mark-today.svg` | The seven week marks (28 px circles) | Won: green circle with a Phosphor check; missed: a cross; before the first win: a dashed circle; today: a thicker ring. Each mark also has a text label for screen readers |
+| `daily/slot-locked.svg` | A belt slot past the puzzle's belt limit, on the card (28 x 36 px) and on the game belt | A dashed, dimmed slot with a Phosphor lock |
+| `daily/home-button.svg` (optional) | A picture for the home button "Today's puzzle" | Text only, with a status line under it ("Not played yet", "Won today! ★★★", "3 day streak") |

@@ -198,6 +198,35 @@ describe('startHistorySync', () => {
     expect(browser.index).toBe(1);
   });
 
+  it('the Daily screen has one entry; Back on it goes home with no question, and Forward opens it again (D100)', () => {
+    const { browser, screenStore, onBackRequest } = setup();
+    screenStore.getState().goDaily();
+    expect(browser.length).toBe(3);
+    expect(browser.history.state).toEqual({ screen: 'daily' });
+    browser.userBack();
+    browser.settle();
+    expect(screenStore.getState().screen).toBe('home');
+    expect(onBackRequest).not.toHaveBeenCalled();
+    expect(browser.index).toBe(1);
+    browser.userForward();
+    browser.settle();
+    expect(screenStore.getState().screen).toBe('daily');
+  });
+
+  it('daily, game, daily: one entry that follows the screen, and Back on the game still asks', () => {
+    const { browser, screenStore, onBackRequest } = setup();
+    screenStore.getState().goDaily();
+    screenStore.getState().goGame();
+    expect(browser.length).toBe(3);
+    expect(browser.history.state).toEqual({ screen: 'game' });
+    browser.userBack();
+    browser.settle();
+    expect(onBackRequest).toHaveBeenCalledTimes(1);
+    screenStore.getState().goDaily(); // the header's level button while a daily puzzle is on the board
+    expect(browser.history.state).toEqual({ screen: 'daily' });
+    expect(browser.index).toBe(2);
+  });
+
   it('map, game, map: one entry that follows the screen, and Back on the game still asks', () => {
     const { browser, screenStore, onBackRequest } = setup();
     screenStore.getState().goAdventure();

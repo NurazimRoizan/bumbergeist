@@ -106,7 +106,7 @@ interface DailyState {
 - **Daily screen:** the date, the enemy figure and name, the toolbox as picture chips, the belt limit, the streak number, the week marks (7 small circles labelled by weekday letters: won, missed, today, future), and **Play** (or the result and **Play again**). It is a screen like `adventure`: the screen state gains `daily`.
 - **Playing:** `dailyStore.start()` calls the campaign's `startCampaignLevel(puzzle, belt)`; the toybox filter and the belt limit come from the campaign store's `allowedTypes` and a new optional `maxBeltLength` input (default 6), the same place the campaign sets them. The header shows "Today's puzzle" and the limit.
 - **Finish:** a hook on the same finish path as the campaign calls `dailyStore.finish(result)`: it updates the streak (first win of the day only), history and the remembered belt; the banner shows stars, the streak and **Done**.
-- **Hint:** after three lost attempts today, a button in the tray places the first sticker of the solution on the belt, once.
+- **Hint:** none (D107).
 
 ## 8. Testing
 

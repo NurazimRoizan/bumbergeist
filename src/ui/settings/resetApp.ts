@@ -11,6 +11,8 @@ export interface ResetDeps {
   tutorial: { reset(): void };
   /** The campaign store: no progress in memory, no level (`campaignStore.reset`); its saved key is cleared below. */
   campaign: { reset(): void };
+  /** The daily puzzle store: no streak or today's attempt in memory (`dailyStore.reset`); its saved key is cleared below. */
+  daily: { reset(): void };
   game: { selectOpponent(id: 'L1'): void };
   settings: { resetSettings(): void };
   theme: { setTheme(id: ThemeId): void };
@@ -27,11 +29,12 @@ export interface ResetDeps {
  *
  * @returns how many saved keys were removed.
  */
-export function resetApp({ tutorial, campaign, game, settings, theme, sound, screen, storage }: ResetDeps): number {
+export function resetApp({ tutorial, campaign, daily, game, settings, theme, sound, screen, storage }: ResetDeps): number {
   // First: a running lesson would otherwise take the change to Level 1 below for the player leaving it.
   tutorial.reset();
   // Then the campaign, so the change to Level 1 below is not taken for a player leaving a campaign level.
   campaign.reset();
+  daily.reset();
   game.selectOpponent('L1');
   settings.resetSettings();
   theme.setTheme(DEFAULT_THEME_ID);

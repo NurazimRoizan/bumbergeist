@@ -2500,6 +2500,12 @@ html[data-theme='bath-light'] .level-button {
   color: var(--color-ink);
 }
 
+.home__slot-status {
+  display: block;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
 .home__notice {
   position: absolute;
   left: 0;
@@ -2522,7 +2528,13 @@ html[data-theme='bath-light'] .level-button {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .home__notice {
+  .home__slot-status {
+  display: block;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.home__notice {
     transition: opacity var(--t-fast), transform var(--t-fast);
   }
 }
@@ -3460,4 +3472,303 @@ html[data-theme='spooky-dark'] .level-card-sheet__sticker--undiscovered span {
     padding: 4px 6px;
     font-size: var(--fs-md);
   }
+}
+
+/* ---------- Daily screen (daily-puzzle requirement 4.2 and 6) ----------
+   The game's sky behind a header and one card. Same shape as the Adventure screen; only the card area may scroll,
+   and only when a very small screen needs it. No motion of its own (the figure animates itself and honours reduced motion). */
+.daily {
+  position: relative;
+  isolation: isolate;
+  height: 100dvh;
+  width: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-canvas);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+.daily__header {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 12px 16px 8px;
+}
+
+.daily__title {
+  flex: 1 1 auto;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-xl);
+  font-weight: 900;
+  color: var(--color-ink);
+}
+
+.daily__main {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 4px 16px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.daily__empty {
+  margin: 24px 0;
+  padding: 16px;
+  border: var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: var(--fs-lg);
+  text-align: center;
+}
+
+.daily-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow);
+  color: var(--color-ink);
+}
+
+.daily-card__top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.daily-card__figure {
+  flex: 0 0 96px;
+  width: 96px;
+}
+
+.daily-card__figure .winner-art {
+  width: 96px;
+}
+
+.daily-card__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.daily-card__text p {
+  margin: 0;
+}
+
+.daily-card__date {
+  font-family: var(--font-display);
+  font-size: var(--fs-xl);
+  font-weight: 900;
+}
+
+.daily-card__number,
+.daily-card__rivals {
+  font-size: var(--fs-md);
+  color: var(--color-ink-soft);
+}
+
+.daily-card__level {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 2px 12px;
+  border: var(--border);
+  border-radius: 999px;
+  background: var(--color-surface2);
+  font-family: var(--font-display);
+  font-size: var(--fs-md);
+  font-weight: 900;
+}
+
+.daily-card__rules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+}
+
+.daily-card__heading {
+  margin: 0 0 4px;
+  font-size: var(--fs-sm);
+  font-weight: 800;
+  color: var(--color-ink-soft);
+}
+
+.daily-card__toolbox {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.daily-card__toolbox .level-card-sheet__sticker {
+  width: 44px;
+  height: 44px;
+  font-size: 1.45rem;
+}
+
+.daily-card__slots {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.daily-card__slot {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 36px;
+  border: var(--border);
+  border-radius: 8px;
+  background: var(--color-surface2);
+  color: var(--color-ink);
+}
+
+.daily-card__slot--locked {
+  border-style: dashed;
+  background: transparent;
+  opacity: 0.6;
+}
+
+.daily-card__streak-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.daily-card__streak {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 900;
+}
+
+.daily-card__streak-number {
+  font-size: var(--fs-xl);
+  line-height: 1;
+}
+
+.daily-card__streak-word {
+  font-size: var(--fs-md);
+}
+
+.week-marks {
+  display: flex;
+  margin-left: auto;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.week-marks__day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.week-marks__circle {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: var(--border);
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+.week-marks__day--won .week-marks__circle {
+  background: var(--color-go);
+  color: var(--color-ink);
+}
+
+.week-marks__day--missed .week-marks__circle {
+  background: var(--color-surface2);
+}
+
+.week-marks__day--blank .week-marks__circle {
+  border-style: dashed;
+  opacity: 0.55;
+}
+
+.week-marks__day--today .week-marks__circle {
+  border-width: 4px;
+}
+
+.week-marks__letter {
+  font-size: var(--fs-sm);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.daily-card__result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 8px 12px;
+  border: var(--border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface2);
+}
+
+.daily-card__result-text {
+  font-family: var(--font-display);
+  font-size: var(--fs-lg);
+  font-weight: 900;
+}
+
+.daily-card__stars {
+  display: flex;
+  gap: 2px;
+}
+
+.nb-button.daily__play {
+  flex-direction: row;
+  min-height: 64px;
+  gap: 10px;
+  font-size: var(--fs-xl);
+  font-weight: 900;
+}
+
+@media (min-width: 900px) {
+  .daily__header,
+  .daily__main {
+    max-width: 640px;
+  }
+}
+
+/* A belt slot past a daily puzzle's belt limit (D98): dashed, dimmed and locked, never tappable. */
+.nb-button.slot--locked {
+  border-style: dashed;
+  background: transparent;
+  opacity: 0.6;
+  box-shadow: none;
+  cursor: default;
 }

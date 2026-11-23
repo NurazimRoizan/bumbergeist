@@ -19,6 +19,18 @@ describe('createScreenStore', () => {
     expect(store.getState().screen).toBe('home');
   });
 
+  it('goDaily opens the Daily screen, and does not notify when already there', () => {
+    const store = createScreenStore();
+    const listener = vi.fn();
+    store.subscribe(listener);
+    store.getState().goDaily();
+    store.getState().goDaily();
+    expect(store.getState().screen).toBe('daily');
+    expect(listener).toHaveBeenCalledTimes(1);
+    store.getState().goHome();
+    expect(store.getState().screen).toBe('home');
+  });
+
   it('does not notify subscribers when the screen does not change', () => {
     const store = createScreenStore();
     const listener = vi.fn();
