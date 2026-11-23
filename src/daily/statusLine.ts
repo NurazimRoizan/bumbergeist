@@ -7,5 +7,5 @@ import type { DailyStatus } from './dailyStore';
 export function dailyStatusLine(status: DailyStatus, stars: 0 | 1 | 2 | 3, streak: number): string {
   if (status === 'won') return stars > 0 ? `Won today! ${'★'.repeat(stars)}` : 'Won today!';
   if (streak > 0) return streak === 1 ? '1 day streak' : `${streak} day streak`;
-  return status === 'tried' ? 'Try again!' : 'Not played yet';
+  return status === 'tried' ? 'Keep going!' : 'Not played yet';
 }

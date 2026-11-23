@@ -1,6 +1,6 @@
 import { animate, stagger } from 'animejs';
 import type { JSAnimation } from 'animejs';
-import { GearSix, MapTrifold, Play, Toolbox } from '@phosphor-icons/react';
+import { CalendarCheck, GearSix, MapTrifold, Play, Toolbox } from '@phosphor-icons/react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { getAudio } from '../../audio';
 import { useDailyStore } from '../../daily/dailyRuntime';
@@ -29,7 +29,10 @@ const prefersReducedMotion = (): boolean =>
  */
 export function HomeScreen() {
   const goGame = useScreenStore((s) => s.goGame);
-  const slots = visibleHomeSlots();
+  // Today's puzzle has its own full-width button under Play (D113); the other slots stay in the row below.
+  const allSlots = visibleHomeSlots();
+  const dailySlot = allSlots.find((slot) => slot.id === 'daily');
+  const slots = allSlots.filter((slot) => slot.id !== 'daily');
   // The small status under Today's puzzle (daily-puzzle requirement 4.1); the daily store refreshes it at midnight.
   const dailyState = useDailyStore((s) => s.status);
   const dailyStreak = useDailyStore((s) => s.streak);
@@ -134,6 +137,15 @@ export function HomeScreen() {
             <Play size={36} weight="fill" aria-hidden="true" />
             <span className="home__play-label">Play</span>
           </button>
+          {dailySlot !== undefined && (
+            <button type="button" className="nb-button home__button home__daily" onClick={dailySlot.onSelect}>
+              <CalendarCheck size={26} weight="bold" aria-hidden="true" />
+              <span className="home__daily-text">
+                <span>{dailySlot.label}</span>
+                <span className="home__slot-status">{dailyLine}</span>
+              </span>
+            </button>
+          )}
           <div className="home__secondary">
             <button type="button" className="nb-button home__button" onClick={campaign}>
               <MapTrifold size={26} weight="bold" aria-hidden="true" />
@@ -155,7 +167,6 @@ export function HomeScreen() {
                   onClick={slot.ready ? slot.onSelect : () => showNotice(notReadyMessage(slot))}
                 >
                   {slot.label}
-                  {slot.id === 'daily' && <span className="home__slot-status">{dailyLine}</span>}
                 </button>
               ))}
             </nav>

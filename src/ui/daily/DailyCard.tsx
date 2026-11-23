@@ -2,13 +2,14 @@ import { Fire, LockSimple, Play, Star } from '@phosphor-icons/react';
 import { STICKER_TYPES, getSticker } from '../../core';
 import type { LocalDate } from '../../daily/dates';
 import { dayNumber } from '../../daily/dates';
-import { resolveRules } from '../../daily/puzzle';
+import { puzzleToLevel, resolveRules } from '../../daily/puzzle';
 import type { DailyPuzzle } from '../../daily/puzzle';
 import type { DailyStatus } from '../../daily/dailyStore';
 import type { WeekMark } from '../../daily/weekMarks';
 import type { ThemeId } from '../theme/themes';
 import { speciesName } from '../theme/themes';
 import { WinnerArt } from '../banner/WinnerArt';
+import { noBonkLine, threeStarLine } from '../campaign/howToWin';
 import { stickerName } from '../stickerCopy';
 import { DAILY_NAME, formatDailyDate } from './dailyCopy';
 import { WeekMarks } from './WeekMarks';
@@ -37,6 +38,9 @@ export function DailyCard({ puzzle, today, status, stars, streak, marks, themeId
   const toolbox = STICKER_TYPES.filter((type) => allowed.includes(type));
   const won = status === 'won';
   const label = won ? 'Play again' : status === 'tried' ? 'Try again' : 'Play';
+  // How to win, told before the match: tiles only when Mega Bonk is not allowed, and the 3-star goal.
+  const noBonk = noBonkLine({ usable: toolbox, maxRounds: puzzle.match.maxRounds, enemyName: speciesName(themeId, 'ENEMY') });
+  const stars3 = threeStarLine(puzzleToLevel(puzzle));
   return (
     <section className="daily-card" aria-label={`${DAILY_NAME}, ${formatDailyDate(today)}`}>
       <div className="daily-card__top">
@@ -72,6 +76,13 @@ export function DailyCard({ puzzle, today, status, stars, streak, marks, themeId
             ))}
           </ol>
         </div>
+      </div>
+
+      <div className="daily-card__goal">
+        {noBonk !== null && <p className="daily-card__goal-line daily-card__goal-line--tiles">{noBonk}</p>}
+        <p className="daily-card__goal-line">
+          <Star size={18} weight="fill" className="level-node__star--on" aria-hidden="true" /> {stars3}
+        </p>
       </div>
 
       <div className="daily-card__streak-row">

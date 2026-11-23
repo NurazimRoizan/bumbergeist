@@ -20,6 +20,7 @@ export function WinnerBanner() {
   const themeId = useThemeStore((s) => s.themeId);
   const winnerName = useSpeciesName(winner === 'ENEMY' ? 'ENEMY' : 'PLAYER');
   const matchId = useGameStore((s) => s.matchId);
+  const skippedFrom = useGameStore((s) => s.skippedFrom);
   // A campaign level's result, once the campaign store has recorded this very match.
   const campaignResult = useCampaignStore((s) => (opponentId === 'CAMPAIGN' && s.lastResult?.matchId === matchId ? s.lastResult : null));
 
@@ -52,6 +53,9 @@ export function WinnerBanner() {
             </>
           )}
         </span>
+        {skippedFrom !== null && (
+          <span className="winner-banner__skipped">Nothing could change after round {skippedFrom}, so we skipped to the end!</span>
+        )}
       </div>
       {campaignResult !== null ? (
         <CampaignResult result={campaignResult} />

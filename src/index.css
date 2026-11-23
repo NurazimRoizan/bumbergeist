@@ -3772,3 +3772,100 @@ html[data-theme='spooky-dark'] .level-card-sheet__sticker--undiscovered span {
   box-shadow: none;
   cursor: default;
 }
+
+/* How to win, told before the match (owner request after the daily-puzzle spec): tiles only without Mega Bonk, and the 3-star goal. */
+.daily-card__goal {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.daily-card__goal-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.daily-card__goal-line svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+
+.daily-card__goal-line--tiles,
+.level-card-sheet__tiles {
+  margin: 0;
+  padding: 8px 12px;
+  border: var(--border);
+  border-style: dashed;
+  border-radius: var(--radius-md);
+  background: var(--color-surface2);
+  color: var(--color-ink);
+  font-size: var(--fs-md);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+/* Narrow phones: smaller week marks so the streak and the seven days share one row, and a tighter card. */
+@media (max-width: 420px) {
+  .daily-card {
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .daily-card__streak-row {
+    flex-wrap: nowrap;
+  }
+
+  .week-marks {
+    gap: 2px;
+  }
+
+  .week-marks__circle {
+    width: 24px;
+    height: 24px;
+  }
+
+  .week-marks__day--today .week-marks__circle {
+    border-width: 3px;
+  }
+
+  .daily__main {
+    padding-bottom: 10px;
+  }
+
+  .nb-button.daily__play {
+    min-height: 56px;
+  }
+
+  .daily-card__figure,
+  .daily-card__figure .winner-art {
+    flex-basis: 80px;
+    width: 80px;
+  }
+}
+
+/* The line under the result when a settled match skipped to its end (D112). */
+.winner-banner__skipped {
+  max-width: 30ch;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  text-align: center;
+  color: var(--color-ink-soft);
+}
+
+/* Today's puzzle: a full-width button under Play, with its status line (D113). */
+.nb-button.home__daily {
+  justify-content: center;
+  min-height: 60px;
+}
+
+.home__daily-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.15;
+}

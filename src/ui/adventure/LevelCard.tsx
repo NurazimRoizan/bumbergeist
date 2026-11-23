@@ -8,6 +8,8 @@ import { useThemeStore } from '../../store/themeStore';
 import { BottomSheet } from '../BottomSheet';
 import { WinnerArt } from '../banner/WinnerArt';
 import { stickerName } from '../stickerCopy';
+import { speciesName } from '../theme/themes';
+import { noBonkLine } from '../campaign/howToWin';
 
 interface LevelCardProps {
   level: CampaignLevel | null;
@@ -25,6 +27,11 @@ export function LevelCard({ level, progress, onClose, onPlay }: LevelCardProps) 
   const themeId = useThemeStore((s) => s.themeId);
   const record = level === null ? null : recordOf(progress, level.id);
   const availability = level === null ? null : stickerAvailability(progress, level);
+  // A level without a usable Mega Bonk can only be won on tiles: say so before Play.
+  const noBonk =
+    level === null || availability === null
+      ? null
+      : noBonkLine({ usable: STICKER_TYPES.filter((t) => availability[t] === 'usable'), maxRounds: level.match.maxRounds, enemyName: speciesName(themeId, 'ENEMY') });
   return (
     <BottomSheet open={level !== null} onClose={onClose} title={level === null ? 'Level' : `Level ${level.number}`}>
       {level !== null && record !== null && availability !== null && (
@@ -43,6 +50,7 @@ export function LevelCard({ level, progress, onClose, onPlay }: LevelCardProps) 
               </p>
             </div>
           </div>
+          {noBonk !== null && <p className="level-card-sheet__tiles">{noBonk}</p>}
           <ul className="level-card-sheet__stickers" aria-label="Stickers for this level">
             {STICKER_TYPES.filter((t) => availability[t] !== 'locked').map((type) =>
               availability[type] === 'usable' ? (

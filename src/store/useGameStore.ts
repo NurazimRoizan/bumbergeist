@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { subscribeWithSelector } from 'zustand/middleware';
 import {
+  countTiles,
   createInitialState,
   DEFAULT_FACING,
   DEFAULT_HEADS,
@@ -26,6 +27,7 @@ import type {
 import { defaultEntry, entriesOfTypes } from './beltModel';
 import { createClock, type Clock } from './clock';
 import { buildLessonState } from './lessonMatch';
+import { settledEnd } from './settle';
 import { beltFollowsRules } from '../daily/puzzle';
 import type { DailyRules } from '../daily/puzzle';
 import type { LessonMatch } from './lessonMatch';
@@ -84,6 +86,11 @@ export interface GameStore {
   published: PublishedEffect | null;
   /** +1 each time a fresh match replaces the current one (reset, opponent change, belt edit). */
   matchId: number;
+  /**
+   * The round the match skipped to its end from, because no tile count could change any more (D112), or null. The
+   * winner banner says so. Reset by every fresh match.
+   */
+  skippedFrom: number | null;
 
   play(): void;
   pause(): void;
@@ -181,11 +188,15 @@ export const createGameStore = (clock: Clock = createClock()) =>
           playback: 'idle',
           published: null,
           matchId: s.matchId + 1,
+          skippedFrom: null,
           startHead: sim.startHead,
           patience: { PLAYER: sim.species.PLAYER.maxPeekMisses, ENEMY: sim.species.ENEMY.maxPeekMisses },
           ...extra,
         }));
       };
+
+      /** D112: when the tile counts last changed, so the look-ahead only runs after a full quiet round. */
+      let quiet = { matchId: -1, player: -1, enemy: -1, changedRound: 0 };
 
       /** One engine step. Publishes the effect and finishes the match on a winner. */
       const doTick = (): void => {
@@ -199,6 +210,32 @@ export const createGameStore = (clock: Clock = createClock()) =>
           published: { seq: (published?.seq ?? 0) + 1, effect: eventEffect, state: nextState },
           playback: finished ? 'finished' : s.playback,
         }));
+        // D112: at each new round of a playing match, look ahead; when nothing can change any more, jump to the end.
+        // Not in a tutorial lesson (its coach steps follow the match), and never on Step (playback is not 'playing').
+        const player = countTiles(nextState, 'PLAYER');
+        const enemy = countTiles(nextState, 'ENEMY');
+        const { matchId } = get();
+        if (quiet.matchId !== matchId || quiet.player !== player || quiet.enemy !== enemy) {
+          quiet = { matchId, player, enemy, changedRound: nextState.roundNumber };
+        }
+        if (
+          !finished &&
+          nextState.roundNumber !== sim.roundNumber &&
+          nextState.roundNumber > quiet.changedRound &&
+          get().playback === 'playing' &&
+          get().opponentId !== 'LESSON'
+        ) {
+          const end = settledEnd(nextState);
+          if (end !== null) {
+            clock.stop();
+            set((s) => ({
+              sim: end.state,
+              published: { seq: (s.published?.seq ?? 0) + 1, effect: end.effect, state: end.state },
+              playback: 'finished',
+              skippedFrom: nextState.roundNumber,
+            }));
+          }
+        }
       };
 
       const startClock = (): void => clock.start(TICK_MS[get().speed], doTick);
@@ -236,6 +273,7 @@ export const createGameStore = (clock: Clock = createClock()) =>
         editTarget: 'PLAYER',
         published: null,
         matchId: 0,
+        skippedFrom: null,
 
         play() {
           const { playback } = get();
