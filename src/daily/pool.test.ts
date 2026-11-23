@@ -9,11 +9,11 @@ import poolText from './pool.json?raw';
 
 /**
  * The committed pool (daily-puzzle requirements 1.3, 1.4, 3.5), proved with the real engine on every run: about 3 ms a
- * puzzle. The pool is PARTIAL for now: the generator was stopped after 81 of the 406 puzzles. Generate the rest with
+ * puzzle. The pool is PARTIAL for now: the generator was stopped after 162 of the 406 puzzles. Generate the rest with
  * `npm run daily-gen -- --count 406 --seed 1 --time-limit 26 --resume` (see `docs/daily-pool.md`), then raise
  * `SHIPPED_SIZE` to 406 and turn the todo below into a real test.
  */
-const SHIPPED_SIZE = 81;
+const SHIPPED_SIZE = 162;
 const pool = parsePoolJson(poolText);
 
 describe('the committed pool', () => {

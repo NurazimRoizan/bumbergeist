@@ -2,9 +2,9 @@
 
 The daily puzzle is looked up by date from a committed pool of puzzles, `src/daily/pool.json`. Every puzzle in it was found by the offline generator and proved with the real engine; the app never generates at run time.
 
-## STATUS: the pool is partial (81 of 406)
+## STATUS: the pool is partial (162 of 406)
 
-**TODO (owner reminder): generate the rest.** The generator was stopped after 81 puzzles (slots 1 to 81, 2026-01-01 to 2026-03-22 by day number). The target is 406 (58 weeks, decision D105). Until then the pool wraps after 81 days (11.5 weeks), which is playable but repeats early.
+**TODO (owner reminder): generate the rest.** The pool holds 162 puzzles (slots 1 to 162, 2026-01-01 to 2026-06-11 by day number): 81 in the first part, then a second quarter of the remainder on the owner's request (81 more, two runs with `--count 162`). The target is 406 (58 weeks, decision D105). Until then the pool wraps after 162 days (23 weeks), which is playable but repeats early. The rest is 244 puzzles.
 
 ```
 npm run daily-gen -- --count 406 --seed 1 --time-limit 26 --resume
@@ -13,8 +13,8 @@ npm run daily-gen -- --count 406 --seed 1 --time-limit 26 --resume
 - `--resume` continues from the puzzles already in `src/daily/pool.json`. A slot never depends on a later one, so the result is the same in one run or many, and the file is byte for byte what a single run would write.
 - `--time-limit 26` stops after 26 minutes and still writes what it has. Run the command again until it prints `pool: 406 of 406`.
 - Keep `--seed 1`. A different seed makes a different pool and the resumed file would no longer match.
-- Speed: about 10 to 20 s a slot on this machine (81 slots took 26 minutes, 105 slots took 17 minutes in an earlier run), so the rest takes about 1 to 1.5 hours.
-- When it is done: in `src/daily/pool.test.ts` set `SHIPPED_SIZE` to 406 and replace the `it.todo` with a real "at least 400" check, run `npm test`, and tick task 2.5 in `.kiro/specs/daily-puzzle/tasks.md`.
+- Speed: it varies a lot on this machine. The first 81 slots took 26 minutes; for slots 82 to 162 one run made 63 slots in 58.5 minutes (it went past its 26-minute limit, not explained; the machine may have been busy or asleep) and the next made 18 slots in 112 s. Plan on about 1 hour for the rest, and check that the limit holds.
+- When it is done: in `src/daily/pool.test.ts` set `SHIPPED_SIZE` (now 162) to 406 and replace the `it.todo` with a real "at least 400" check, run `npm test`, and tick task 2.5 in `.kiro/specs/daily-puzzle/tasks.md`.
 - Show the owner the final numbers (label counts, how many win by knockout, solution lengths) before committing the full file, as for the first quarter.
 
 ## How a puzzle is made (short)
