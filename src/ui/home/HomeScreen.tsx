@@ -1,6 +1,6 @@
-﻿import { animate, stagger } from 'animejs';
+import { animate, stagger } from 'animejs';
 import type { JSAnimation } from 'animejs';
-import { CalendarCheck, Dna, GearSix, MapTrifold, Play, Toolbox } from '@phosphor-icons/react';
+import { CalendarCheck, Dna, GearSix, MapTrifold, Play, Question, Toolbox } from '@phosphor-icons/react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { getAudio } from '../../audio';
 import { useDailyStore } from '../../daily/dailyRuntime';
@@ -179,6 +179,7 @@ export function HomeScreen() {
                   aria-disabled={slot.ready ? undefined : true}
                   onClick={slot.ready ? slot.onSelect : () => showNotice(notReadyMessage(slot))}
                 >
+                  {slot.id === 'tutorial' && <Question size={26} weight="bold" aria-hidden="true" />}
                   {slot.label}
                 </button>
               ))}

@@ -1,4 +1,4 @@
-﻿import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { assemble, sizeCap } from '../../core/darwin';
 import type { AssembleResult } from '../../core/darwin';
@@ -7,6 +7,10 @@ import { useThemeStore } from '../../store/themeStore';
 import { arenaColors } from './arena/arenaColors';
 import { useOpenInEditor } from './DiscardChanges';
 import { errorsByLine, insertTab, isDirty, lineCount, lineRange, statusText } from './editorModel';
+import { rowCounts, sameRows, splitLines } from './editorRows';
+
+/** The line height of the gutter and the text box in darwin.css (21px). The measuring below divides by it. */
+const LINE_HEIGHT = 21;
 
 /**
  * The program editor (requirement 8.1, 8.2, 8.6): a plain text box with line numbers and error markers, assembled
@@ -15,6 +19,10 @@ import { errorsByLine, insertTab, isDirty, lineCount, lineRange, statusText } fr
  *
  * Tab moves the focus out of the box, as everywhere else, unless the player turns on "Tab key types a tab"; then
  * Escape followed by Tab still leaves, so a keyboard user is never trapped.
+ *
+ * Long lines wrap. The gutter keeps one number per source line, level with the line's first row, so each gutter row
+ * is as tall as its line: a hidden copy of the text (the mirror, same font and width as the box) is measured after
+ * every change and whenever the box changes size, and `rowCounts` turns the heights into rows.
  */
 export function EditorPane() {
   const editor = useDarwinStore((s) => s.editor);
@@ -26,12 +34,33 @@ export function EditorPane() {
   const leaveOnTab = useRef(false);
   const textRef = useRef<HTMLTextAreaElement>(null);
   const gutterRef = useRef<HTMLDivElement>(null);
+  const mirrorRef = useRef<HTMLDivElement>(null);
+  const [rows, setRows] = useState<readonly number[]>([]);
   const statusId = useId();
 
   useEffect(() => {
     const handle = window.setTimeout(() => setChecked(editor.text), 150);
     return () => window.clearTimeout(handle);
   }, [editor.text]);
+
+  // The box is hidden while the Manual tab shows (width 0); measuring then would give nonsense, so skip it.
+  const measure = useCallback((): void => {
+    const box = textRef.current;
+    const mirror = mirrorRef.current;
+    if (box === null || mirror === null || box.clientWidth === 0) return;
+    mirror.style.width = `${box.clientWidth}px`;
+    const heights = Array.from(mirror.children, (child) => child.getBoundingClientRect().height);
+    const next = rowCounts(heights, LINE_HEIGHT);
+    setRows((previous) => (sameRows(previous, next) ? previous : next));
+  }, []);
+  useLayoutEffect(measure, [editor.text, measure]);
+  useEffect(() => {
+    const box = textRef.current;
+    if (box === null || typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(measure);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [measure]);
 
   const cap = sizeCap(setup.arenaSize);
   const result: AssembleResult = useMemo(
@@ -82,9 +111,9 @@ export function EditorPane() {
 
   return (
     <div className="editor">
-      <div className="darwin__row">
-        <label>
-          Program{' '}
+      <div className="editor__fields">
+        <label className="editor__field">
+          <span>Program</span>
           <select value={editor.programId ?? 'new'} onChange={(event) => open(event.target.value === 'new' ? null : event.target.value)}>
             {editor.programId === null && <option value="new">{editor.name} (not saved)</option>}
             {programs.map((program) => (
@@ -95,8 +124,8 @@ export function EditorPane() {
             {editor.programId !== null && <option value="new">New program from the template</option>}
           </select>
         </label>
-        <label>
-          Name{' '}
+        <label className="editor__field">
+          <span>Name</span>
           <input className="editor__name" value={editor.name} maxLength={40} onChange={(event) => useDarwinStore.getState().setEditorName(event.target.value)} />
         </label>
       </div>
@@ -105,12 +134,19 @@ export function EditorPane() {
           {Array.from({ length: lines }, (_, index) => {
             const mark = marks.get(index + 1);
             return (
-              <div key={index} className={mark === undefined ? 'editor__line' : 'editor__line editor__line--error'} title={mark?.message}>
+              <div key={index} className={mark === undefined ? 'editor__line' : 'editor__line editor__line--error'} style={{ height: (rows[index] ?? 1) * LINE_HEIGHT }} title={mark?.message}>
                 {mark === undefined ? '' : '! '}
                 {index + 1}
               </div>
             );
           })}
+        </div>
+        <div ref={mirrorRef} className="editor__mirror" aria-hidden="true">
+          {splitLines(editor.text).map((line, index) => (
+            <div key={index} className="editor__mirror-line">
+              {line === '' ? '\u200b' : line}
+            </div>
+          ))}
         </div>
         <textarea
           ref={textRef}
@@ -119,7 +155,6 @@ export function EditorPane() {
           spellCheck={false}
           autoCapitalize="off"
           autoCorrect="off"
-          wrap="off"
           aria-label="Program text"
           aria-describedby={statusId}
           aria-invalid={errors.length > 0}
@@ -151,7 +186,7 @@ export function EditorPane() {
         </ul>
       )}
       {result.ok && <StripPreview size={result.species.size} entry={result.species.entry} protectedOffsets={result.species.protectedOffsets} />}
-      <div className="darwin__row">
+      <div className="editor__actions">
         <button type="button" className="nb-button" disabled={!dirty && editor.programId !== null} onClick={() => useDarwinStore.getState().saveEditor()}>
           Save
         </button>

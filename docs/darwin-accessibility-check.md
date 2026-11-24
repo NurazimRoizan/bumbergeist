@@ -36,4 +36,17 @@ The automatic checks cover what a script can see: no sideways scrolling at 360, 
 1. [ ] Spooky night and Bath time: the arena, the graph and the text are easy to read in each; the theme button on the Darwin screen switches them.
 2. [ ] With "reduce motion" on in the system settings, the probe rings, bursts, sparkles and arcs become still marks.
 
+## 5. Look by eye after the UI polish (ui-polish-spacing, task 8.5)
+
+These need a person looking at the real screen. The agent has not ticked any of them. Compare with the screenshots in `docs/` and the before set in `docs/ui-polish-before/`.
+
+1. [ ] 360 px wide, both themes: the Darwin header is two rows (Home and title; then Library, Setup, sound, theme); Play and Step are on one row; the arena is easier to reach than before.
+2. [ ] Tab through the Darwin screen: every stop has the same visible ring, including the tabs, the selects, the log rows and the editor box; the tab order matches what you see.
+3. [ ] The editor: type a very long line. It wraps, the line numbers stay level with the first row of each line, an error mark stays on its own line, and Tab, undo and selecting text work as before.
+4. [ ] The Program and Name fields show the whole name; the three Save buttons are one row when there is room and one per row when there is not.
+5. [ ] Open Setup and Library at 360 px: they fit the screen, nothing scrolls sideways, the fields line up.
+6. [ ] The home screen: Darwin 1961 and How to play look like the other buttons; Play still has its amber glow in the dark theme.
+7. [ ] Settings (the gear on the home screen), both themes: sections are easy to tell apart, "Normal" in the Light row is not touching its border, Close stays visible when you scroll; Escape closes it and the focus goes back to the gear.
+8. [ ] Error text in the editor is readable in Bath time (it was too faint before).
+
 Found something? Tell the agent the step number and what happened.

@@ -28,9 +28,16 @@ Only one individual runs at a time. It keeps control until it probes a protected
 | `npm test` | All unit tests, including the engine's fuzz, determinism, replay and speed tests, the presets' claims, and that every Manual sample assembles. |
 | `DARWIN_REPORT=1 npx vitest --run src/core/darwin/presets/presets.report` | The preset balance tables in `docs/darwin-balance.md`. |
 | `npm run build && npm run darwin-smoke` | Plays the mode in headless Chrome: a whole game, the controls, the log, the result, the editor, the Library, the Setup, Back. |
-| `npm run build && npm run darwin-layout` | 360, 768 and 1,400 px in both themes: no sideways scrolling, no control under 44 px, page order; saves screenshots in `docs/`. |
+| `npm run build && npm run darwin-layout` | 360, 768 and 1,400 px in both themes: no sideways scrolling, no control under 44 px, page order; saves screenshots in `docs/`; it also reports header rows and where the arena starts, and saves the settings modal (`docs/settings-*.png`). |
+| `node scripts/darwin-sheets.mjs` | The Setup and Library dialogs at 360 and 1,400 px in both themes: fits the screen, no sideways scrolling, no control under 44 px; saves `docs/darwin-sheet-*.png`. |
+| `node scripts/darwin-editor-wrap-check.mjs` | The editor wraps a long line and keeps its line numbers level with the lines, at 360 and 1,400 px. |
+| `node scripts/bundle-sizes.mjs` | Gzipped size of every built script and style, and which ones the first page loads. |
 | `node scripts/darwin-preview.mjs` | Draws `docs/darwin-arena-preview.png` with the real arena code. |
 | `?darwin-debug` in the address | Puts the arena's draw times in `window.darwinArenaStats`. |
+
+## Spacing
+
+The Darwin screen, the home screen and the settings modal take every gap and padding from the `--space-1` to `--space-8` scale (4, 8, 12, 16, 24, 32, 48, 64 px) in `src/index.css`. `src/ui/spacingContract.test.ts` fails on a hard-coded pixel value in `darwin.css` or in the `.home*` and `.settings*` rules. Shared rules (`.nb-button`, `.bottom-sheet`, `.sound-panel`) keep their values because the kids' game uses them. Spec: `.kiro/specs/ui-polish-spacing/`.
 
 ## Things to know
 

@@ -1,4 +1,4 @@
-﻿// Layout check of the Darwin 1961 screen (darwin-1961 task 8.1): at 360, 768 and 1400 px wide, in both themes, it
+// Layout check of the Darwin 1961 screen (darwin-1961 task 8.1): at 360, 768 and 1400 px wide, in both themes, it
 // starts a game and reports sideways scrolling, controls smaller than 44 px, which panel comes first, the arena width,
 // and the theme toggle; it saves one screenshot per size and theme as docs/darwin-layout-<width>-<theme>.png.
 //
@@ -6,6 +6,7 @@
 import { sleep, withPage } from './cdp.mjs';
 
 const WIDTHS = [
+  [320, 568, true],
   [360, 780, true],
   [768, 1000, false],
   [1400, 1000, false],
@@ -24,6 +25,13 @@ const report = await withPage({}, async ({ evaluate, waitFor, click, setViewport
       await sleep(800);
       const home = await evaluate(`(() => { const b = document.querySelector('.home__darwin').getBoundingClientRect(); const d = document.documentElement; return { button: Math.round(b.width) + 'x' + Math.round(b.height), buttonBottom: Math.round(b.bottom), viewport: innerHeight, scrolls: d.scrollHeight > d.clientHeight + 1, overflowX: d.scrollWidth - d.clientWidth }; })()`);
       await screenshot(`docs/darwin-home-${width}-${theme}.png`);
+      // The settings modal (ui-polish-spacing 1.4): open it from the gear, save it, close it.
+      await evaluate(`document.querySelector('.home__settings').click()`);
+      await waitFor(`!!document.querySelector('dialog.bottom-sheet[open] .settings')`);
+      await sleep(400);
+      await screenshot(`docs/settings-${width}-${theme}.png`);
+      await evaluate(`document.querySelector('dialog.bottom-sheet[open] button[aria-label=Close]')?.click()`);
+      await waitFor(`!document.querySelector('dialog.bottom-sheet[open]')`);
       await evaluate(`document.querySelector('.home__darwin').click()`);
       await waitFor(`!!document.querySelector('.darwin')`);
       await click('New game');
@@ -42,7 +50,16 @@ const report = await withPage({}, async ({ evaluate, waitFor, click, setViewport
           .map((el) => { const r = el.getBoundingClientRect(); return label(el) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height); });
         const panels = [...document.querySelectorAll('.darwin__main > .darwin__panel')].map((p) => ({ name: p.getAttribute('aria-label') || p.querySelector('h2')?.textContent, top: Math.round(p.getBoundingClientRect().top), left: Math.round(p.getBoundingClientRect().left) }));
         const wide = [...document.querySelectorAll('.darwin *')].filter((el) => el.getBoundingClientRect().right > doc.clientWidth + 1 && !el.closest('.arena__frame, .darwin__table, pre, .editor__box, .manual')).slice(0, 5).map((el) => el.className || el.tagName);
+        const headRects = [...document.querySelectorAll('.darwin__header h1, .darwin__header p, .darwin__header button')].filter(visible).map((el) => el.getBoundingClientRect()).sort((a, b) => a.top - b.top);
+        let headerRows = 0;
+        let rowEnd = -Infinity;
+        for (const r of headRects) { if (r.top >= rowEnd - 1) { headerRows += 1; rowEnd = r.bottom; } else rowEnd = Math.max(rowEnd, r.bottom); }
+        const arenaTop = document.querySelector('.arena')?.getBoundingClientRect().top;
+        const playBottom = [...document.querySelectorAll('.darwin button')].find((b) => b.textContent.trim() === 'Play' || b.textContent.trim() === 'Pause')?.getBoundingClientRect().bottom;
         return {
+          headerRows,
+          arenaTop: arenaTop === undefined ? null : Math.round(arenaTop + (document.querySelector('.darwin')?.scrollTop ?? 0)),
+          playBottom: playBottom === undefined ? null : Math.round(playBottom + (document.querySelector('.darwin')?.scrollTop ?? 0)),
           overflowX: doc.scrollWidth - doc.clientWidth,
           wide,
           small: small.slice(0, 12),
@@ -67,3 +84,4 @@ const report = await withPage({}, async ({ evaluate, waitFor, click, setViewport
 });
 console.log(JSON.stringify(report, null, 1));
 process.exit(0);
+

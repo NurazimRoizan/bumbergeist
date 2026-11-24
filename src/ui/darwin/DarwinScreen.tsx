@@ -1,4 +1,4 @@
-﻿import { Books, House, SlidersHorizontal } from '@phosphor-icons/react';
+import { Books, House, SlidersHorizontal } from '@phosphor-icons/react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { getAudio } from '../../audio';
 import { createDarwinCues } from '../../audio/darwinCues';
@@ -98,15 +98,17 @@ export default function DarwinScreen() {
         </button>
         <h1 className="darwin__title">Darwin 1961</h1>
         <p className="darwin__tagline">The original rules, nearly as the Bell Labs engineers played it.</p>
-        <button type="button" className="nb-button" onClick={() => setSheet('library')}>
-          <Books size={22} weight="bold" aria-hidden="true" /> Library
-        </button>
-        <button type="button" className="nb-button" onClick={() => setSheet('setup')}>
-          <SlidersHorizontal size={22} weight="bold" aria-hidden="true" /> Setup
-        </button>
-        <div className="darwin__toggles">
-          <SoundToggle />
-          <ThemeToggle />
+        <div className="darwin__actions">
+          <button type="button" className="nb-button" onClick={() => setSheet('library')}>
+            <Books size={22} weight="bold" aria-hidden="true" /> Library
+          </button>
+          <button type="button" className="nb-button" onClick={() => setSheet('setup')}>
+            <SlidersHorizontal size={22} weight="bold" aria-hidden="true" /> Setup
+          </button>
+          <div className="darwin__toggles">
+            <SoundToggle />
+            <ThemeToggle />
+          </div>
         </div>
       </header>
       <IntroCard onManual={() => setTab('manual')} />

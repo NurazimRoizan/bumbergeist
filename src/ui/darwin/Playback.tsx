@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { eventText, resultText, summarize, violationText } from '../../core/darwin';
 import type { GameEventKind } from '../../core/darwin';
 import { SPEEDS } from '../../store/darwinRunner';
@@ -44,36 +44,44 @@ export function Controls({ onNewGame }: { onNewGame: () => void }) {
   }, []);
 
   return (
-    <div className="darwin__row darwin__controls" role="group" aria-label="Playback">
-      <button type="button" className="nb-button nb-button--go darwin__play" disabled={!loaded || view.status === 'finished'} onClick={() => darwinRunner.toggle()} aria-keyshortcuts="Space">
-        {view.status === 'running' ? 'Pause' : 'Play'}
-      </button>
-      <button type="button" className="nb-button" disabled={!loaded} onClick={() => darwinRunner.stepOne()}>
-        Step
-      </button>
-      <button type="button" className="nb-button" disabled={!loaded} onClick={() => darwinRunner.stepToCall()}>
-        To next umpire call
-      </button>
-      <button type="button" className="nb-button" disabled={!loaded} onClick={() => darwinRunner.stepToControl()}>
-        To next control change
-      </button>
-      <button type="button" className="nb-button" disabled={!loaded} onClick={() => darwinRunner.restart()}>
-        Restart
-      </button>
-      <button type="button" className="nb-button" onClick={onNewGame}>
-        New game
-      </button>
-      <label>
-        Speed{' '}
-        <select value={String(view.speed)} onChange={(event) => darwinRunner.setSpeed(Number(event.target.value))}>
-          {SPEEDS.map((speed) => (
-            <option key={speed} value={String(speed)}>
-              {speedLabel(speed)}
-            </option>
-          ))}
-        </select>
-      </label>
-      <span className="darwin__hint">Space plays or pauses.</span>
+    <div className="darwin__controls" role="group" aria-label="Playback">
+      <div className="darwin__group darwin__group--transport">
+        <button type="button" className="nb-button nb-button--go darwin__play" disabled={!loaded || view.status === 'finished'} onClick={() => darwinRunner.toggle()} aria-keyshortcuts="Space">
+          {view.status === 'running' ? 'Pause' : 'Play'}
+        </button>
+        <button type="button" className="nb-button" disabled={!loaded} onClick={() => darwinRunner.stepOne()}>
+          Step
+        </button>
+      </div>
+      <div className="darwin__group darwin__group--jump">
+        <button type="button" className="nb-button" disabled={!loaded} onClick={() => darwinRunner.stepToCall()}>
+          To next umpire call
+        </button>
+        <button type="button" className="nb-button" disabled={!loaded} onClick={() => darwinRunner.stepToControl()}>
+          To next control change
+        </button>
+      </div>
+      <div className="darwin__group darwin__group--game">
+        <button type="button" className="nb-button" disabled={!loaded} onClick={() => darwinRunner.restart()}>
+          Restart
+        </button>
+        <button type="button" className="nb-button" onClick={onNewGame}>
+          New game
+        </button>
+      </div>
+      <div className="darwin__speed">
+        <label>
+          Speed{' '}
+          <select value={String(view.speed)} onChange={(event) => darwinRunner.setSpeed(Number(event.target.value))}>
+            {SPEEDS.map((speed) => (
+              <option key={speed} value={String(speed)}>
+                {speedLabel(speed)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <span className="darwin__hint">Space plays or pauses.</span>
+      </div>
     </div>
   );
 }
@@ -110,7 +118,7 @@ export function PauseOnMenu() {
     useDarwinStore.getState().setPauseOn(next);
   };
   return (
-    <fieldset className="darwin__fieldset">
+    <fieldset className="darwin__fieldset darwin__fieldset--choices">
       <legend>Pause at</legend>
       {PAUSE_KINDS.map((kind) => (
         <label key={kind} className="darwin__check">

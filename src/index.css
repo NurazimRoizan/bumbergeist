@@ -50,7 +50,16 @@
 
   /* Size */
   --touch: 56px; /* coarse pointers (touch) */
-  --gap: 8px;
+  /* Spacing scale (ui-polish-spacing): every gap and padding in the Darwin, home and settings rules uses these. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --gap: var(--space-2);
   --fs-sm: 0.875rem; /* 14px: the smallest text anywhere */
   --fs-md: 1rem; /* 16px: text a child must read */
   --fs-lg: 1.25rem;
@@ -2385,10 +2394,10 @@ html[data-theme='bath-light'] .level-button {
   width: 100%;
   max-width: 440px;
   margin: 0 auto;
-  padding: 12px 20px 20px;
+  padding: var(--space-3) var(--space-5) var(--space-5);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 /* The moon moves to the left so the corner buttons do not cover it. */
@@ -2401,7 +2410,7 @@ html[data-theme='bath-light'] .level-button {
 .home__corner {
   display: flex;
   justify-content: flex-end;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .home__main {
@@ -2411,7 +2420,7 @@ html[data-theme='bath-light'] .level-button {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .home__title {
@@ -2442,13 +2451,13 @@ html[data-theme='bath-light'] .level-button {
 
 .home__actions {
   display: grid;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .nb-button.home__play {
   flex-direction: row;
   min-height: 72px;
-  gap: 12px;
+  gap: var(--space-3);
   font-size: var(--fs-xl);
   font-weight: 900;
 }
@@ -2461,14 +2470,14 @@ html[data-theme='bath-light'] .level-button {
 .home__secondary {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .nb-button.home__button {
   flex-direction: row;
   min-height: 56px;
   min-width: 48px;
-  gap: 8px;
+  gap: var(--space-2);
   font-size: var(--fs-md);
   font-weight: 800;
 }
@@ -2482,13 +2491,13 @@ html[data-theme='bath-light'] .level-button {
   /* One column per button (two since Campaign moved up next to Sandbox, D96), so the row is always full width. */
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 /* Buttons whose spec has not landed yet (D52): the same shape, a dashed edge, and a short pop-out when tapped. */
 .nb-button.home__button--soon {
   min-height: 56px;
-  padding: 4px 6px;
+  padding: var(--space-1) var(--space-2);
   font-size: var(--fs-sm);
   line-height: 1.15;
   text-align: center;
@@ -2512,7 +2521,7 @@ html[data-theme='bath-light'] .level-button {
   right: 0;
   bottom: calc(100% + 8px);
   margin: 0;
-  padding: 12px 16px;
+  padding: var(--space-3) var(--space-4);
   border: var(--border);
   border-radius: var(--radius-md);
   background: var(--color-surface);
@@ -2547,9 +2556,9 @@ html[data-theme='bath-light'] .level-button {
 /* Very short screens (a small phone with a bar showing): everything tightens a little. */
 @media (max-height: 600px) {
   .home__content {
-    gap: 8px;
-    padding-top: 8px;
-    padding-bottom: 12px;
+    gap: var(--space-2);
+    padding-top: var(--space-2);
+    padding-bottom: var(--space-3);
   }
   .nb-button.home__play {
     min-height: 72px;
@@ -2560,7 +2569,7 @@ html[data-theme='bath-light'] .level-button {
 @media (min-width: 700px) and (min-height: 700px) {
   .home__content {
     max-width: 560px;
-    gap: 20px;
+    gap: var(--space-5);
   }
   .home__title {
     font-size: 4.5rem;
@@ -2589,13 +2598,13 @@ html[data-theme='bath-light'] .level-button {
 .settings {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: var(--space-5);
 }
 
 .settings__section {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-3);
 }
 
 .settings__heading {
@@ -2606,7 +2615,7 @@ html[data-theme='bath-light'] .level-button {
 }
 
 .settings-subheading {
-  margin: 8px 0 0;
+  margin: var(--space-2) 0 0;
   font-family: var(--font-display);
   font-size: var(--fs-md);
   font-weight: 800;
@@ -2620,13 +2629,13 @@ html[data-theme='bath-light'] .level-button {
 .settings-radios {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: var(--space-3);
 }
 
 .nb-button.settings-radio {
   min-height: 72px;
-  gap: 4px;
-  padding: 8px;
+  gap: var(--space-1);
+  padding: var(--space-2);
 }
 
 .settings-radio__label {
@@ -2642,7 +2651,7 @@ html[data-theme='bath-light'] .level-button {
 .settings-credits {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -2664,7 +2673,7 @@ html[data-theme='bath-light'] .level-button {
 .settings-saved {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .nb-button.settings-reset {
@@ -2844,19 +2853,19 @@ html[data-theme='bath-light'] .loading {
 .settings-look {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--space-4);
 }
 
 .settings-light {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .settings-light__row {
   display: flex;
   align-items: stretch;
-  gap: 10px;
+  gap: var(--space-3);
 }
 
 .settings-light__choices {
@@ -2864,13 +2873,13 @@ html[data-theme='bath-light'] .loading {
   min-width: 0;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .nb-button.settings-light__choice {
   min-height: 72px;
   min-width: 48px;
-  padding: 6px 4px;
+  padding: var(--space-2) var(--space-1);
 }
 
 /* Two tiles of the board's colors with the player's mother on them. The filter is the same factor the 3D fill light
@@ -2881,7 +2890,7 @@ html[data-theme='bath-light'] .loading {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 6px;
+  padding: var(--space-2);
   border: var(--border);
   border-radius: var(--radius-md);
   background: linear-gradient(135deg, var(--color-tile) 50%, var(--color-tile-alt) 50%);
@@ -3874,4 +3883,107 @@ html[data-theme='spooky-dark'] .level-card-sheet__sticker--undiscovered span {
 .nb-button.sandbox-sheet__start-over {
   flex-direction: row;
   gap: 8px;
+}
+
+/* ---------- Settings sheet and home screen polish (ui-polish-spacing design 8 and 9) ---------- */
+/* Sections: a soft divider between them instead of cards (cards would cost 32 px of width on a phone), a section heading smaller than the sheet title so the title leads. */
+.settings {
+  gap: var(--space-4);
+}
+
+.settings__section {
+  gap: var(--space-3);
+}
+
+.settings__section + .settings__section {
+  padding-top: var(--space-4);
+  border-top: 1px solid color-mix(in srgb, var(--color-border) 30%, transparent);
+}
+
+.settings__heading {
+  font-size: var(--fs-md);
+}
+
+.settings-subheading {
+  margin: var(--space-2) 0 0;
+}
+
+.settings-radios,
+.settings-light__row {
+  gap: var(--space-3);
+}
+
+/* The Light row: three cards and a small preview tile, so "Normal" has room at 360 px. */
+.settings-light__preview {
+  width: 4rem;
+}
+
+.nb-button.settings-light__choice {
+  padding: var(--space-2);
+}
+
+/* The sound panel is shared with the game header's menu, so only its spacing inside the settings sheet changes. */
+.settings .sound-panel {
+  gap: var(--space-3);
+}
+
+.settings .sound-panel__steps {
+  gap: var(--space-2);
+}
+
+.settings .nb-button.sound-panel__step {
+  min-height: var(--touch);
+  padding: var(--space-2) var(--space-1);
+}
+
+.settings .nb-button.sound-panel__switch {
+  min-height: var(--touch);
+}
+
+.settings-about {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.settings-credits {
+  gap: var(--space-3);
+}
+
+.settings-credits li {
+  gap: var(--space-1);
+}
+
+.settings-note {
+  line-height: 1.45;
+}
+
+/* A long settings sheet scrolls inside itself; its title and Close button stay in view. */
+.bottom-sheet:has(.settings) .bottom-sheet__header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin-top: calc(-1 * var(--space-4));
+  padding-top: var(--space-4);
+  padding-bottom: var(--space-2);
+  background: var(--color-canvas);
+}
+
+/* Home: the Darwin button's text block is left-aligned (its subtitle used to centre), icons never shrink, and a ready slot such as How to play matches Campaign and Sandbox. */
+.home__daily-text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+}
+
+.nb-button.home__button > svg {
+  flex: none;
+}
+
+.nb-button.home__button--soon:not(.home__button--not-ready) {
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--fs-md);
+  line-height: 1.2;
 }

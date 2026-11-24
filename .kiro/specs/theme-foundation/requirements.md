@@ -301,3 +301,7 @@ one), while scrolling inside a sheet still works. The viewport meta tag has no u
 | D129 | **The Darwin language has the constants `SIZE` and `ARENA` and the address-of mode `&`** (owner chose option A), because the arena does not wrap and a program must know where it is. |
 | D130 | **Back on the Darwin screen asks first while a game is in progress** (owner; going home without asking was turned down). Leaving pauses the game and keeps it. |
 | D131 | **On the Darwin screen the game comes first in the page and in the wide column**, the editor and the Manual beside it (darwin-1961 task 8.1, so the keyboard order matches the screen at every width, WCAG 2.4.3). Proposed by the agent; the owner may ask for the editor on the left on wide screens only. |
+| D132 | **The Darwin editor wraps long lines** (owner, ui-polish-spacing); each source line keeps one line number at its first row, kept level by measuring a hidden copy of the text. No sideways scrolling in the editor. |
+| D133 | **The Darwin tagline is hidden below 520 px wide** (owner, ui-polish-spacing); the intro card says the same. |
+| D134 | **Play has no amber glow on the Darwin screen** (owner, ui-polish-spacing); the glow stays on the home screen and in the kids' game. The rule is scoped to `.darwin`. |
+| D135 | **The Darwin screen, the home screen and the settings modal take every gap and padding from the `--space-1` to `--space-8` scale** in `src/index.css` (owner, ui-polish-spacing); a test (`spacingContract.test.ts`) guards it. Shared rules used by the kids' game keep their values. |

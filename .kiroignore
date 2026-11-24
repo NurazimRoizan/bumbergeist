@@ -25,7 +25,8 @@ yarn.lock
 *.fbx
 *.obj
 *.hdr
-*.png
+src/**/*.png
+public/**/*.png
 *.jpg
 *.jpeg
 *.webp

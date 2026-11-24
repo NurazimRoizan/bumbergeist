@@ -47,6 +47,12 @@ const familyPairs = (p: Palette, mode: ThemeMode): UiPair[] => {
     { name: `text on a ${name}-family fill under the sheen`, fg: text, bg: blend('#ffffff', fill, SHEEN), min: AA_TEXT },
   ]);
 };
+/**
+ * Error text on the Darwin screen: --color-danger is only 3.9:1 on white in Bath Time, so the stylesheet draws it as
+ * color-mix(in srgb, var(--color-danger) 60%, var(--color-ink)). Keep the 0.6 equal to that percentage.
+ */
+export const DARWIN_ERROR_MIX = 0.6;
+const darwinErrorText = (p: Palette): string => blend(p.danger, p.ink, DARWIN_ERROR_MIX);
 /** Opacity values from `src/index.css` for disabled controls; keep equal to the stylesheet. */
 export const DISABLED_OPACITY = { card: 0.55, iconButton: 0.55, button: 0.55 } as const;
 
@@ -70,6 +76,11 @@ export const uiContrastPairs = (p: Palette, mode: ThemeMode): readonly UiPair[] 
     text('lock chip (idle) and secondary panels', p.ink, p.surface2),
     text('territory bar track and tertiary panels', p.ink, p.surface3),
     text('secondary text on a surface', p.inkSoft, p.surface),
+    // Darwin 1961 screen (ui-polish-spacing 8.2): the tagline and hints, the editor gutter, and the error text.
+    text('tagline and hints on the page', p.inkSoft, p.canvas),
+    text('hints and editor line numbers on a secondary surface', p.inkSoft, p.surface2),
+    text('error text on a surface', darwinErrorText(p), p.surface),
+    text('error line number on the editor gutter', darwinErrorText(p), p.surface2),
     // Dark: a surface3 panel with ink text. Light: the inverted ink bar with canvas text.
     text('undo toast text', mode === 'dark' ? p.ink : p.canvas, mode === 'dark' ? p.surface3 : p.ink),
     text('current level card and picked species tab (dark mode)', p.ink, p.surface),
