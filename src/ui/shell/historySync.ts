@@ -27,9 +27,12 @@ export interface HistorySyncOptions {
   /**
    * The player pressed Back (or made the back gesture) on the game screen. The screen is still `game` and the
    * history has been put back, so nothing has happened yet: the caller shows the "go home?" modal (decision D45)
-   * and calls `goHome()` on the screen store if the player confirms.
+   * and calls `goHome()` on the screen store if the player confirms. Also called on Darwin 1961 while a game is in
+   * progress (D130); `screen` says which.
    */
-  onBackRequest(): void;
+  onBackRequest(screen: 'game' | 'darwin'): void;
+  /** True while Darwin 1961 has a game in progress, so Back there asks too (D130). Default: never. */
+  darwinInProgress?: () => boolean;
 }
 
 type AppScreen = 'game' | 'adventure' | 'daily' | 'darwin';
@@ -52,14 +55,14 @@ const appEntryScreen = (state: unknown): AppScreen | null => {
  *   home (the Home button or a confirmed Back) goes back one entry, so the stack does not grow with every trip.
  * - Back on the game screen is turned into a request (`onBackRequest`): the game entry is pushed again, so the
  *   player is still on the game screen and a stray gesture loses nothing (D45).
- * - Back on the Adventure map, the Daily screen or Darwin 1961 goes home with no question: nothing can be lost there (D94,
- *   D100; a Darwin game is paused and kept, D130).
+ * - Back on the Adventure map or the Daily screen goes home with no question: nothing can be lost there (D94, D100).
+ * - Back on Darwin 1961 asks like the game screen while a game is in progress, and goes home otherwise (D130).
  * - Back on the home screen is left alone, so it leaves the site as usual.
  * - Forward onto the app entry (after going home) opens that screen again.
  *
  * Returns a function that detaches the listeners.
  */
-export function startHistorySync({ history, window, screenStore, onBackRequest }: HistorySyncOptions): () => void {
+export function startHistorySync({ history, window, screenStore, onBackRequest, darwinInProgress = () => false }: HistorySyncOptions): () => void {
   // True while our one entry sits at the top of the stack.
   let hasEntry = false;
   // True between our own `history.back()` and the `popstate` it causes, so that event is not taken for a gesture.
@@ -100,9 +103,14 @@ export function startHistorySync({ history, window, screenStore, onBackRequest }
       // The player went back out of the game entry. Restore it and ask first.
       history.pushState(entryFor('game'), '');
       hasEntry = true;
-      onBackRequest();
+      onBackRequest('game');
+    } else if (screen === 'darwin' && darwinInProgress()) {
+      // The same for a Darwin game in progress (D130): restore the entry and ask.
+      history.pushState(entryFor('darwin'), '');
+      hasEntry = true;
+      onBackRequest('darwin');
     } else if (screen === 'adventure' || screen === 'daily' || screen === 'darwin') {
-      // Back on the map, the Daily screen or Darwin 1961: home, no question (D94, D100, D130). Our entry is already gone.
+      // Back on the map, the Daily screen or Darwin 1961 with no game: home, no question. Our entry is already gone.
       hasEntry = false;
       goHome();
     } else {

@@ -15,6 +15,7 @@ import { SettingsSheet } from '../settings/SettingsSheet';
 import { GameErrorBoundary } from './GameErrorBoundary';
 import { GoHomeConfirm } from './GoHomeConfirm';
 import { startHistorySync, wantsDarwinOnStart } from './historySync';
+import { darwinGameInProgress, pauseDarwin, resumeDarwin } from '../../store/darwinResetHook';
 import { useAppStartLoading, useGameMount } from './useShellLoading';
 import { boardLoading } from '../loading/boardLoading';
 
@@ -74,6 +75,8 @@ export function AppShell() {
   const asked = useRef(false);
   // True when the question paused a running match, so keeping on playing can start it again.
   const pausedByQuestion = useRef(false);
+  // Which screen asked: the kids' game or Darwin 1961 (D130).
+  const askedFor = useRef<'game' | 'darwin'>('game');
 
   useEffect(() => {
     const apply = (current: Screen): void => {
@@ -106,10 +109,15 @@ export function AppShell() {
         history: window.history,
         window,
         screenStore: useScreenStore,
-        onBackRequest() {
+        darwinInProgress: darwinGameInProgress,
+        onBackRequest(screen) {
           if (!asked.current) {
-            pausedByQuestion.current = useGameStore.getState().playback === 'playing';
-            useGameStore.getState().pause();
+            askedFor.current = screen;
+            if (screen === 'darwin') pausedByQuestion.current = pauseDarwin();
+            else {
+              pausedByQuestion.current = useGameStore.getState().playback === 'playing';
+              useGameStore.getState().pause();
+            }
           }
           asked.current = true;
           setConfirmOpen(true);
@@ -132,7 +140,10 @@ export function AppShell() {
 
   const keepPlaying = useCallback((): void => {
     if (!closeQuestion()) return;
-    if (pausedByQuestion.current) useGameStore.getState().play();
+    if (pausedByQuestion.current) {
+      if (askedFor.current === 'darwin') resumeDarwin();
+      else useGameStore.getState().play();
+    }
     pausedByQuestion.current = false;
   }, [closeQuestion]);
 

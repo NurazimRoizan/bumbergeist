@@ -1,4 +1,4 @@
-// Smoke test of the Darwin 1961 screen in a real browser (darwin-1961 task 3.3): serves the built app, opens it
+﻿// Smoke test of the Darwin 1961 screen in a real browser (darwin-1961 task 3.3): serves the built app, opens it
 // with ?darwin in headless Chrome or Edge, starts a game, plays it, steps it, tries a broken program, and prints what
 // the screen showed plus any console errors. Uses the DevTools protocol over Node's built-in WebSocket.
 //
@@ -118,6 +118,15 @@ try {
   await click('New game');
   await sleep(200);
   report.brokenGame = (await read()).problems;
+  // Back with a game loaded asks first (D130); Keep playing stays on the screen.
+  await evaluate("(() => { [...document.querySelectorAll('.darwin select')].slice(0, 1).forEach((s) => { s.value = 'preset:replicator'; s.dispatchEvent(new Event('change', { bubbles: true })); }); return true; })()");
+  await click('New game');
+  await sleep(200);
+  await evaluate('history.back()');
+  report.backAsks = await waitFor(`[...document.querySelectorAll('h2, h1')].some((x) => x.textContent.includes('Go back home?'))`, 3000);
+  await click('Keep playing');
+  await sleep(300);
+  report.stillOnDarwin = await evaluate(`!!document.querySelector('.darwin')`);
   report.savedKeys = await evaluate(`Object.keys(localStorage).filter((k) => k.startsWith('chompchomp.darwin'))`);
   report.consoleProblems = problems;
   console.log(JSON.stringify(report, null, 2));

@@ -213,7 +213,7 @@ describe('startHistorySync', () => {
     expect(screenStore.getState().screen).toBe('daily');
   });
 
-  it('Darwin 1961 has one entry; Back on it goes home with no question, and Forward opens it again (D130)', () => {
+  it('Darwin 1961 has one entry; Back with no game in progress goes home with no question, and Forward opens it again', () => {
     const { browser, screenStore, onBackRequest } = setup();
     screenStore.getState().goDarwin();
     expect(browser.length).toBe(3);
@@ -225,6 +225,25 @@ describe('startHistorySync', () => {
     browser.userForward();
     browser.settle();
     expect(screenStore.getState().screen).toBe('darwin');
+  });
+
+  it('Back on Darwin 1961 asks while a game is in progress, and keeps the entry (D130)', () => {
+    const browser = createFakeBrowser();
+    const screenStore = createScreenStore();
+    const onBackRequest = vi.fn();
+    let inProgress = true;
+    startHistorySync({ history: browser.history, window: browser.win, screenStore, onBackRequest, darwinInProgress: () => inProgress });
+    screenStore.getState().goDarwin();
+    browser.userBack();
+    browser.settle();
+    expect(onBackRequest).toHaveBeenCalledWith('darwin');
+    expect(screenStore.getState().screen).toBe('darwin');
+    expect(browser.history.state).toEqual({ screen: 'darwin' });
+    inProgress = false;
+    browser.userBack();
+    browser.settle();
+    expect(screenStore.getState().screen).toBe('home');
+    expect(onBackRequest).toHaveBeenCalledTimes(1);
   });
 
   it('opens Darwin 1961 at start only with ?darwin in the address', () => {

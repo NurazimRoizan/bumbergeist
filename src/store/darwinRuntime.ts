@@ -1,5 +1,5 @@
-import { createDarwinStorage } from './darwinStorage';
-import { registerDarwinReset } from './darwinResetHook';
+﻿import { createDarwinStorage } from './darwinStorage';
+import { registerDarwinHooks } from './darwinResetHook';
 import { createDarwinStore } from './darwinStore';
 import { createRunner, type RunnerClock } from './darwinRunner';
 import { createSafeStorage, getBrowserStorage } from './keyValueStorage';
@@ -41,7 +41,16 @@ useScreenStore.subscribe((state, previous) => {
   if (previous.screen === 'darwin' && state.screen !== 'darwin') darwinRunner.pause();
 });
 
-registerDarwinReset(() => {
-  darwinRunner.dispose();
-  useDarwinStore.getState().reset();
+registerDarwinHooks({
+  reset() {
+    darwinRunner.dispose();
+    useDarwinStore.getState().reset();
+  },
+  inProgress: () => darwinRunner.session !== null && darwinRunner.status !== 'finished',
+  pause() {
+    const running = darwinRunner.status === 'running';
+    darwinRunner.pause();
+    return running;
+  },
+  resume: () => darwinRunner.play(),
 });
