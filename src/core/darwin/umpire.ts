@@ -226,6 +226,7 @@ export const claimAt = (game: Game, caller: Individual, origin: number): CallOut
   const child: Individual = { id: game.nextId, species: caller.species, origin, lastProbe: null };
   game.nextId += 1;
   game.individuals.set(child.id, child);
+  game.individualSpecies.push(caller.species);
   insertBlock(game, origin);
   for (let cell = origin; cell < origin + size; cell += 1) {
     owner[cell] = child.id + 1;

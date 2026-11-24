@@ -48,6 +48,15 @@ export const darwinRunner = createRunner({
   },
 });
 
+useDarwinStore.subscribe(
+  (state) => state.pauseOn,
+  (kinds) => darwinRunner.setPauseOn(new Set(kinds)),
+);
+useDarwinStore.subscribe(
+  (state) => state.recordProbes,
+  (on) => darwinRunner.setRecordProbes(on),
+);
+
 useScreenStore.subscribe((state, previous) => {
   if (previous.screen === 'darwin' && state.screen !== 'darwin') darwinRunner.pause();
 });

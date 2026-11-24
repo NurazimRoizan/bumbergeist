@@ -78,6 +78,10 @@ export const checkInvariants = (game: Game): string[] => {
     if (runtime.stats.cells !== cells[index]) problems.push(`species ${index + 1} counts ${runtime.stats.cells} cells, arena has ${cells[index]}`);
     if (runtime.stats.alive !== alive[index]) problems.push(`species ${index + 1} counts ${runtime.stats.alive} alive, found ${alive[index]}`);
   });
+  if (game.individualSpecies.length !== game.nextId) problems.push('individualSpecies does not cover every id');
+  for (const individual of game.individuals.values()) {
+    if (game.individualSpecies[individual.id] !== individual.species) problems.push(`individualSpecies is wrong for ${individual.id}`);
+  }
   if (game.result === null) {
     if (game.current === null) problems.push('no result but nobody has control');
     else if (!game.individuals.has(game.current.id)) problems.push('control belongs to a dead individual');

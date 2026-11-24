@@ -26,6 +26,9 @@ import { MODE, OP, OP_NAMES, type GameConfig, type GameEvent, type GameEventKind
  * runs instructions. Rules about the umpire live in `umpire.ts`; this file decodes and executes words.
  */
 
+/** The event cap of a new game (design 5: 50,000, with a note when the oldest are dropped). */
+export const DEFAULT_EVENT_CAP = 50_000;
+
 /**
  * Builds a game at instruction 0. Throws a `RangeError` listing the problems if the config is not playable.
  * `placements` replaces the seeded start-up placement (tests and scenarios); it must not overlap or leave the arena.
@@ -51,7 +54,7 @@ export const createGame = (config: GameConfig, placements: readonly Placement[] 
     species,
     individuals: new Map(),
     blocks: [],
-    startSpecies: placements.map((placement) => placement.species),
+    individualSpecies: [],
     nextId: 0,
     current: null,
     pc: 0,
@@ -59,6 +62,8 @@ export const createGame = (config: GameConfig, placements: readonly Placement[] 
     sinceCall: 0,
     result: null,
     events: [],
+    eventCap: DEFAULT_EVENT_CAP,
+    droppedEvents: 0,
     recordProbes: false,
     onEvent: null,
   };
@@ -69,6 +74,7 @@ export const createGame = (config: GameConfig, placements: readonly Placement[] 
     const individual: Individual = { id: game.nextId, species: placement.species, origin: placement.origin, lastProbe: null };
     game.nextId += 1;
     game.individuals.set(individual.id, individual);
+    game.individualSpecies.push(placement.species);
     byPlacement.set(placement, individual);
     for (let offset = 0; offset < runtime.def.size; offset += 1) {
       const cell = placement.origin + offset;

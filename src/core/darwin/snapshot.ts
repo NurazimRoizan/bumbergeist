@@ -81,6 +81,8 @@ export const restoreSnapshot = (game: Game, snapshot: Snapshot): void => {
   }
   rebuildBlocks(game);
   game.nextId = snapshot.nextId;
+  // Ids are given out in order, so the ones above the snapshot's are made again, with the same species, on replay.
+  game.individualSpecies.length = snapshot.nextId;
   game.current = snapshot.currentId === null ? null : (game.individuals.get(snapshot.currentId) ?? null);
   game.pc = snapshot.pc;
   game.t = snapshot.t;

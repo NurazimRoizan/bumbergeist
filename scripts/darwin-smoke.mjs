@@ -85,7 +85,7 @@ try {
       status: [...document.querySelectorAll('.darwin__status')].map((x) => x.textContent).join(' | '),
       play: document.querySelector('.darwin__play')?.textContent,
       arena: (document.querySelector('.darwin__arena')?.textContent ?? '').split('\\n').slice(0, 3).join('\\n'),
-      events: [...document.querySelectorAll('.darwin__events li')].map((x) => x.textContent).slice(-4),
+      events: [...document.querySelectorAll('.darwin__log .darwin__event')].map((x) => x.textContent).slice(0, 3),
       problems: [...document.querySelectorAll('.darwin__errors li')].map((x) => x.textContent),
     }))()`);
 
@@ -105,8 +105,30 @@ try {
   await setSpeed('Infinity');
   report.finished = await waitFor(`document.querySelector('.darwin__play')?.disabled === true`, 20000);
   report.end = await read();
-  report.restart = await click('Restart');
+  report.resultSheet = await evaluate(`[...document.querySelectorAll('h2, h1')].some((x) => x.textContent.trim() === 'Game over' && x.offsetParent !== null)`);
+  report.resultLine = await evaluate(`document.querySelector('.darwin__result-line')?.textContent`);
+  report.sources = await evaluate(`document.querySelectorAll('.darwin__result details').length`);
+  report.graphLines = await evaluate(`[...document.querySelectorAll('.darwin__graph polyline')].map((p) => p.getAttribute('points').split(' ').length)`);
+  report.logLines = await evaluate(`document.querySelectorAll('.darwin__log .darwin__event').length`);
+  report.logFirst = await evaluate(`document.querySelector('.darwin__log .darwin__event')?.textContent`);
+  // Choose an older log line: the timeline jumps there and the cell is selected.
+  report.logJump = await evaluate(`(() => { const items = [...document.querySelectorAll('.darwin__log .darwin__event')]; const item = items[Math.min(3, items.length - 1)]; const t = Number(item.textContent.split(':')[0]); item.click(); return t; })()`);
+  await sleep(300);
+  report.afterJump = await evaluate(`document.getElementById('darwin-timeline')?.value`);
+  report.cursorAfterJump = await evaluate(`document.getElementById('arena-cursor')?.textContent`);
+  // The timeline itself.
+  await evaluate(`(() => { const r = document.getElementById('darwin-timeline'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(r, '1000'); r.dispatchEvent(new Event('input', { bubbles: true })); r.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+  await sleep(300);
+  report.afterScrub = await read();
+  // Space plays and pauses (focus on the page, not on a button). Going back in time closed the result sheet.
+  await setSpeed('10');
   await sleep(200);
+  await evaluate(`(() => { document.activeElement?.blur(); document.body.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true })); return true; })()`);
+  await sleep(300);
+  report.spacePlay = (await read()).play;
+  await evaluate(`(() => { document.body.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true })); return true; })()`);
+  await sleep(200);
+  report.spacePause = (await read()).play;  await sleep(200);
   report.steps = [await click('Step'), await click('To next umpire call'), await click('To next control change')];
   await sleep(300);
   report.stepped = await read();

@@ -198,4 +198,18 @@ describe('runner: playing in frames', () => {
     fake.frame(16);
     expect(ticks()).toBeGreaterThan(before + 1);
   });
+
+  it('publishes the timeline end and the event counts, and records probes when asked, also in the next game', () => {
+    const { runner, published } = setup();
+    runner.load(config());
+    runner.setRecordProbes(true);
+    runner.stepToCall();
+    expect(runner.session?.game.events.some((event) => event.kind === 'probe')).toBe(true);
+    expect(published.at(-1)).toMatchObject({ frontier: runner.session?.game.t, droppedEvents: 0 });
+    expect(published.at(-1)?.eventCount).toBe(runner.session?.game.events.length);
+    runner.load(config());
+    expect(runner.session?.game.recordProbes).toBe(true);
+    runner.setRecordProbes(false);
+    expect(runner.session?.game.recordProbes).toBe(false);
+  });
 });

@@ -64,8 +64,8 @@ export interface Game {
   readonly individuals: Map<number, Individual>;
   /** Origins of the live individuals, sorted ascending: lets a probe find its neighbours without walking cells. */
   readonly blocks: number[];
-  /** Species number of each starting individual, by id (ids 0 to n-1 are the start-up ones). */
-  readonly startSpecies: readonly number[];
+  /** Species number of every individual ever created, by id (live or dead). Its length is `nextId`. */
+  readonly individualSpecies: number[];
   nextId: number;
   /** The individual in control, or null when the game is over. */
   current: Individual | null;
@@ -76,7 +76,11 @@ export interface Game {
   sinceCall: number;
   result: GameResult | null;
   events: GameEvent[];
-  /** Whether PROBE events are kept in events (they are many; off by default, design 5). */
+  /** Most events kept; above it the oldest tenth is dropped (design 5). */
+  eventCap: number;
+  /** How many events were dropped by the cap. */
+  droppedEvents: number;
+  /** Whether PROBE events are kept in `events` (they are many; off by default, design 5). */
   recordProbes: boolean;
   /** Called for every event, probes included, whether or not it is kept. The view uses it for effects. */
   onEvent: ((event: GameEvent) => void) | null;
@@ -122,7 +126,14 @@ export const isCorpse = (game: Game, cell: number): boolean =>
   game.arena.owner[cell] === 0 && !isEmptyCell(game.arena, cell);
 
 export const emit = (game: Game, event: GameEvent): void => {
-  if (event.kind !== 'probe' || game.recordProbes) game.events.push(event);
+  if (event.kind !== 'probe' || game.recordProbes) {
+    game.events.push(event);
+    if (game.events.length > game.eventCap) {
+      const drop = Math.max(1, Math.ceil(game.eventCap / 10));
+      game.events.splice(0, drop);
+      game.droppedEvents += drop;
+    }
+  }
   if (game.onEvent !== null) game.onEvent(event);
 };
 

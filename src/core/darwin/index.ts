@@ -4,7 +4,7 @@
  */
 export { assemble, disassemble, isEmptyWord } from './assemble';
 export type { AssembleError, AssembleOptions, AssembleResult } from './assemble';
-export { createGame, step } from './game';
+export { createGame, DEFAULT_EVENT_CAP, step } from './game';
 export type { StepOptions, StepResult } from './game';
 export { ISA, opInfoByCode, opInfoByName } from './isa';
 export type { OpInfo, OperandRole } from './isa';

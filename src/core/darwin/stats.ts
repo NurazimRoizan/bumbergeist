@@ -113,13 +113,5 @@ export const eventText = (game: Game, event: GameEvent): string => {
   }
 };
 
-/**
- * The species of an individual id, live or dead. Ids are given out in order and never reused, so for a dead one
- * this walks the claim events; the starting individuals are known from the start-up record.
- */
-const speciesOfIndividual = (game: Game, id: number): number | null => {
-  const live = game.individuals.get(id);
-  if (live !== undefined) return live.species;
-  for (const event of game.events) if (event.kind === 'claim' && event.child === id) return event.species;
-  return game.startSpecies[id] ?? null;
-};
+/** The species of an individual id, live or dead. */
+const speciesOfIndividual = (game: Game, id: number): number | null => game.individualSpecies[id] ?? null;

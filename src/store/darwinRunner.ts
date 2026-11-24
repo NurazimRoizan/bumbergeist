@@ -58,6 +58,8 @@ export interface Runner {
   setSpeed(speed: number): void;
   /** Pause the running game when one of these events happens (requirement 10.7). */
   setPauseOn(kinds: ReadonlySet<GameEventKind>): void;
+  /** Keep PROBE events in the log from now on, in this game and the next ones. */
+  setRecordProbes(on: boolean): void;
   dispose(): void;
 }
 
@@ -72,6 +74,7 @@ export const createRunner = ({ clock, publish, onTick, onEvent, budgetMs = 8, pu
   let status: PlaybackStatus = 'idle';
   let speed = DEFAULT_SPEED;
   let pauseOn: ReadonlySet<GameEventKind> = new Set();
+  let recordProbes = false;
   let frame: number | null = null;
   let lastFrameTime: number | null = null;
   let carry = 0;
@@ -103,6 +106,9 @@ export const createRunner = ({ clock, publish, onTick, onEvent, budgetMs = 8, pu
       summary: summaryText(game),
       result: game.result === null ? null : resultText(game, game.result),
       recent: recentLines(),
+      frontier: session.frontier,
+      eventCount: game.events.length,
+      droppedEvents: game.droppedEvents,
     };
   };
 
@@ -179,6 +185,7 @@ export const createRunner = ({ clock, publish, onTick, onEvent, budgetMs = 8, pu
       stopFrames();
       session = createSession(config);
       if (onEvent !== undefined) session.game.onEvent = onEvent;
+      session.game.recordProbes = recordProbes;
       status = session.game.result === null ? 'paused' : 'finished';
       onTick?.();
       publishNow();
@@ -246,6 +253,10 @@ export const createRunner = ({ clock, publish, onTick, onEvent, budgetMs = 8, pu
     },
     setPauseOn(kinds) {
       pauseOn = kinds;
+    },
+    setRecordProbes(on) {
+      recordProbes = on;
+      if (session !== null) session.game.recordProbes = on;
     },
     dispose() {
       stopFrames();

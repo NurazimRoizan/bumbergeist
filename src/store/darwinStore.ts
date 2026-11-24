@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { GameEventKind } from '../core/darwin';
 import { subscribeWithSelector } from 'zustand/middleware';
 import { DEFAULT_SETUP, MAX_PROGRAM_NAME, MAX_PROGRAMS, MAX_SEED, type DarwinSetup, type DarwinStorage, type SavedProgram, type SpeciesChoice } from './darwinStorage';
 
@@ -25,6 +26,11 @@ export interface DarwinView {
   readonly result: string | null;
   /** The latest events as plain lines, newest last. */
   readonly recent: readonly string[];
+  /** The highest instruction count reached so far (the timeline's end). */
+  readonly frontier: number;
+  /** Events recorded, and events dropped by the cap. */
+  readonly eventCount: number;
+  readonly droppedEvents: number;
   /** Goes up every time the view is written, so a drawing can tell it is stale. */
   readonly version: number;
 }
@@ -41,6 +47,9 @@ export const EMPTY_VIEW: DarwinView = {
   summary: '',
   result: null,
   recent: [],
+  frontier: 0,
+  eventCount: 0,
+  droppedEvents: 0,
   version: 0,
 };
 
@@ -53,6 +62,10 @@ export interface DarwinState {
   readonly view: DarwinView;
   /** The selected cell of the arena (inspector and keyboard cursor), or null. */
   readonly cursor: number | null;
+  /** Pause a running game when one of these happens (requirement 10.7). Not saved. */
+  readonly pauseOn: readonly GameEventKind[];
+  /** Keep PROBE events in the log (many; capped, design 5). Not saved. */
+  readonly recordProbes: boolean;
 
   setSetup(patch: Partial<Omit<DarwinSetup, 'choices'>>): void;
   setChoice(slot: 0 | 1, choice: SpeciesChoice): void;
@@ -65,6 +78,8 @@ export interface DarwinState {
   setSetupProblems(problems: readonly string[]): void;
   setView(patch: Partial<Omit<DarwinView, 'version'>>): void;
   setCursor(cell: number | null): void;
+  setPauseOn(kinds: readonly GameEventKind[]): void;
+  setRecordProbes(on: boolean): void;
   /** Back to the first-launch state (Reset saved data). */
   reset(): void;
 }
@@ -107,6 +122,8 @@ export const createDarwinStore = ({ storage, random, now }: DarwinStoreDeps) => 
         setupProblems: [],
         view: EMPTY_VIEW,
         cursor: null,
+        pauseOn: [],
+        recordProbes: false,
 
         setSetup(patch) {
           writeSetup({ ...get().setup, ...patch });
@@ -169,6 +186,12 @@ export const createDarwinStore = ({ storage, random, now }: DarwinStoreDeps) => 
         setCursor(cell) {
           if (get().cursor !== cell) set({ cursor: cell });
         },
+        setPauseOn(kinds) {
+          set({ pauseOn: [...new Set(kinds)] });
+        },
+        setRecordProbes(on) {
+          set({ recordProbes: on });
+        },
         reset() {
           set({
             programs: [],
@@ -177,6 +200,8 @@ export const createDarwinStore = ({ storage, random, now }: DarwinStoreDeps) => 
             setupProblems: [],
             view: EMPTY_VIEW,
             cursor: null,
+            pauseOn: [],
+            recordProbes: false,
           });
         },
       };

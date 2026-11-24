@@ -226,6 +226,27 @@ describe('fuzz: random programs', () => {
     expect(game.result).toMatchObject({ reason: 'last-species', winner: 1 });
   });
 });
+describe('event cap', () => {
+  it('keeps at most eventCap events, drops the oldest tenth at a time, and counts what it dropped', () => {
+    const bait = `.protect 0-4\nPROBE =0, 3\nNOP\nNOP\nDAT\nDAT\nDAT\nNOP\nNOP`;
+    const hunter = `.protect 0-3\nstart: ADD #3, ptr\n PROBE @ptr, res\n SEQ #0, res\n KILL @ptr\n JMP start\nptr: DAT #0, 87\nres: DAT\n DAT\n DAT`;
+    const game = createGame(
+      { species: [assembleOrThrow(hunter), assembleOrThrow(bait)], arenaSize: 1000, protectedLimit: 20, timeLimit: 50_000, loopLimit: 2000, seed: 9 },
+      [
+        { species: 1, origin: 0 },
+        { species: 2, origin: 100 },
+      ],
+    );
+    game.eventCap = 10;
+    game.recordProbes = true;
+    step(game, 50_000);
+    expect(game.events.length).toBeLessThanOrEqual(10);
+    expect(game.droppedEvents).toBeGreaterThan(0);
+    expect(game.events.at(-1)?.kind).toBe('end');
+    expect(checkInvariants(game)).toEqual([]);
+  });
+});
+
 describe('speed', () => {
   /** Probes a mostly free arena on every third instruction: the slowest thing the umpire does. */
   const BUSY = `

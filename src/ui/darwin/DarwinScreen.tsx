@@ -3,12 +3,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { ARENA_SIZES, assemble, PRESETS, sizeCap } from '../../core/darwin';
 import type { AssembleResult, PresetId } from '../../core/darwin';
 import { buildConfig, choiceSource } from '../../store/darwinConfig';
-import { SPEEDS } from '../../store/darwinRunner';
 import { darwinRunner, useDarwinStore } from '../../store/darwinRuntime';
 import type { SpeciesChoice } from '../../store/darwinStorage';
 import { useScreenStore } from '../../store/screenStore';
 import { ArenaCanvas } from './arena/ArenaCanvas';
 import { LiveSummary } from './LiveSummary';
+import { Controls, EventLog, PauseOnMenu, PopulationGraph, ResultSheet, Timeline } from './Playback';
 import './darwin.css';
 
 /**
@@ -18,8 +18,6 @@ import './darwin.css';
  */
 
 const MY_PROGRAM = 'My program';
-
-const speedLabel = (speed: number): string => (speed === Infinity ? 'As fast as possible' : `${speed.toLocaleString('en-US')} a second`);
 
 const choiceKey = (choice: SpeciesChoice): string => `${choice.kind}:${choice.id}`;
 const parseChoiceKey = (key: string): SpeciesChoice | null => {
@@ -162,9 +160,6 @@ export default function DarwinScreen() {
             <button type="button" className="nb-button" onClick={() => useDarwinStore.getState().randomSeed()}>
               Random seed
             </button>
-            <button type="button" className="nb-button nb-button--go" onClick={newGame}>
-              New game
-            </button>
           </div>
           {problems.length > 0 && (
             <ul className="darwin__errors" role="alert">
@@ -173,45 +168,17 @@ export default function DarwinScreen() {
               ))}
             </ul>
           )}
-          <div className="darwin__row">
-            <button type="button" className="nb-button darwin__play" disabled={session === null || view.status === 'finished'} onClick={() => darwinRunner.toggle()}>
-              {view.status === 'running' ? 'Pause' : 'Play'}
-            </button>
-            <button type="button" className="nb-button" disabled={session === null} onClick={() => darwinRunner.stepOne()}>
-              Step
-            </button>
-            <button type="button" className="nb-button" disabled={session === null} onClick={() => darwinRunner.stepToCall()}>
-              To next umpire call
-            </button>
-            <button type="button" className="nb-button" disabled={session === null} onClick={() => darwinRunner.stepToControl()}>
-              To next control change
-            </button>
-            <button type="button" className="nb-button" disabled={session === null} onClick={() => darwinRunner.restart()}>
-              Restart
-            </button>
-            <label>
-              Speed{' '}
-              <select value={String(view.speed)} onChange={(event) => darwinRunner.setSpeed(Number(event.target.value))}>
-                {SPEEDS.map((speed) => (
-                  <option key={speed} value={String(speed)}>
-                    {speedLabel(speed)}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
+          <Controls onNewGame={newGame} />
+          <Timeline />
+          <PauseOnMenu />
           <p className="darwin__status">
             {session === null ? 'Press New game to start.' : `Instruction ${view.t.toLocaleString('en-US')} of ${view.timeLimit.toLocaleString('en-US')}. ${view.summary}`}
           </p>
           <ArenaCanvas cells={cells} />
           <LiveSummary />
-          {view.recent.length > 0 && (
-            <ol className="darwin__events">
-              {view.recent.map((line, index) => (
-                <li key={`${index}:${line}`}>{line}</li>
-              ))}
-            </ol>
-          )}
+          <PopulationGraph />
+          <EventLog />
+          <ResultSheet onNewGame={newGame} />
         </section>
       </main>
     </div>
