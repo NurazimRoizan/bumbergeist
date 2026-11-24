@@ -1,4 +1,4 @@
-/* Darwin 1961, bare-bones screen (task 3.3). Same tokens as the rest of the app; the real layout is task 8. */
+﻿/* Darwin 1961, bare-bones screen (task 3.3). Same tokens as the rest of the app; the real layout is task 8. */
 .darwin {
   min-height: 100dvh;
   width: 100%;
@@ -32,7 +32,7 @@
 
 .darwin__main {
   display: grid;
-  grid-template-columns: minmax(280px, 420px) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 420px);
   gap: 16px;
   max-width: 1400px;
   margin: 0 auto;
@@ -622,4 +622,117 @@
   flex-direction: column;
   gap: 4px;
   min-width: 220px;
+}
+
+/* ---- Final layout (task 8.1) ---- */
+
+.darwin__toggles {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.darwin select:focus-visible,
+.darwin input:focus-visible,
+.darwin textarea:focus-visible,
+.darwin summary:focus-visible,
+.darwin a:focus-visible,
+.darwin dialog :focus-visible {
+  outline: 4px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.darwin__table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.darwin__panel > * {
+  min-width: 0;
+}
+
+/* Wide screens: the game in the wide column, the editor and the Manual beside it. */
+@media (min-width: 1001px) {
+  .darwin__main {
+    grid-template-columns: minmax(0, 1fr) minmax(340px, 460px);
+    align-items: start;
+  }
+}
+
+/* Below about 1,000 px: one column, the game first (it comes first in the page too). */
+@media (max-width: 1000px) {
+  .darwin__main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .editor__box {
+    height: 360px;
+  }
+
+  .manual {
+    max-height: none;
+  }
+}
+
+/* Phones: tighter edges, the tagline on its own line, rows that stack. */
+@media (max-width: 560px) {
+  .darwin__header {
+    padding: 8px 10px 6px;
+  }
+
+  .darwin__tagline {
+    order: 10;
+    flex-basis: 100%;
+  }
+
+  .darwin__main {
+    gap: 10px;
+    padding: 0 8px 16px;
+  }
+
+  .darwin__panel {
+    padding: 10px;
+  }
+
+  .darwin__timeline {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+
+  .darwin__row > label {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .darwin__row select,
+  .darwin__row input {
+    max-width: 100%;
+  }
+
+  .editor__box {
+    height: 300px;
+  }
+
+  .editor__gutter {
+    min-width: 3.4em;
+  }
+
+  .darwin__intro {
+    margin: 0 8px 10px;
+  }
+
+  .arena__frame {
+    padding: 4px;
+  }
+}
+
+.darwin summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-weight: 700;
 }

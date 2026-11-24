@@ -1,8 +1,12 @@
 ﻿import { Books, House, SlidersHorizontal } from '@phosphor-icons/react';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { getAudio } from '../../audio';
+import { createDarwinCues } from '../../audio/darwinCues';
 import type { KeyboardEvent } from 'react';
 import { buildConfig } from '../../store/darwinConfig';
-import { darwinRunner, useDarwinStore } from '../../store/darwinRuntime';
+import { darwinRunner, onDarwinEvent, useDarwinStore } from '../../store/darwinRuntime';
+import { SoundToggle } from '../SoundToggle';
+import { ThemeToggle } from '../theme/ThemeToggle';
 import { useScreenStore } from '../../store/screenStore';
 import { ArenaCanvas } from './arena/ArenaCanvas';
 import { useOpenInEditor } from './DiscardChanges';
@@ -16,8 +20,9 @@ import { Controls, EventLog, PauseOnMenu, PopulationGraph, ResultSheet, Timeline
 import './darwin.css';
 
 /**
- * The Darwin 1961 screen. Left: the editor and the Manual, as tabs. Right: the game (setup, controls, timeline,
- * arena, graph, log), with the Library and the Setup as sheets. Reached with `?darwin` until its home button lands
+ * The Darwin 1961 screen. The game (setup, controls, timeline, arena, graph, log) comes first, in the wide column; the
+ * editor and the Manual follow, as tabs, in the narrow one. The page order is the order on screen at every width,
+ * so the keyboard and a screen reader meet things in the order they are seen, with the Library and the Setup as sheets. Reached with `?darwin` until its home button lands
  * (task 9.1). The final layout is task 8.
  */
 
@@ -44,6 +49,16 @@ export default function DarwinScreen() {
   const [tab, setTab] = useState<Tab>('program');
   const [sheet, setSheet] = useState<'library' | 'setup' | null>(null);
   const { request: openInEditor, sheet: discardSheet } = useOpenInEditor(() => setTab('program'));
+
+  // Sounds for kills, claims, removals and the end (requirement 11.5). Only for new events: going back in time
+  // replays events the player has already heard, and those stay quiet.
+  useEffect(() => {
+    const cue = createDarwinCues({ play: (name) => getAudio().play(name), now: () => performance.now() });
+    return onDarwinEvent((event) => {
+      const session = darwinRunner.session;
+      if (session !== null && event.t > session.frontier) cue(event);
+    });
+  }, []);
 
   const newGame = useCallback((): void => {
     const store = useDarwinStore.getState();
@@ -89,9 +104,38 @@ export default function DarwinScreen() {
         <button type="button" className="nb-button" onClick={() => setSheet('setup')}>
           <SlidersHorizontal size={22} weight="bold" aria-hidden="true" /> Setup
         </button>
+        <div className="darwin__toggles">
+          <SoundToggle />
+          <ThemeToggle />
+        </div>
       </header>
       <IntroCard onManual={() => setTab('manual')} />
       <main className="darwin__main">
+        <section className="darwin__panel" aria-labelledby="darwin-game">
+          <h2 id="darwin-game">Game</h2>
+          <div className="darwin__row">
+            <p className="darwin__status">Next game: {matchLine}</p>
+            <button type="button" className="nb-button" onClick={() => setSheet('setup')}>
+              Change setup
+            </button>
+          </div>
+          {problems.length > 0 && (
+            <ul className="darwin__errors" role="alert">
+              {problems.map((problem) => (
+                <li key={problem}>{problem}</li>
+              ))}
+            </ul>
+          )}
+          <Controls onNewGame={newGame} />
+          <Timeline />
+          <PauseOnMenu />
+          <GameStatusLine />
+          <ArenaCanvas cells={cells} />
+          <LiveSummary />
+          <PopulationGraph />
+          <EventLog />
+          <ResultSheet onNewGame={newGame} />
+        </section>
         <section className="darwin__panel" aria-label="Program and manual">
           <div className="darwin__tabs" role="tablist" aria-label="Left panel">
             {TABS.map((entry) => (
@@ -119,31 +163,6 @@ export default function DarwinScreen() {
           </div>
         </section>
 
-        <section className="darwin__panel" aria-labelledby="darwin-game">
-          <h2 id="darwin-game">Game</h2>
-          <div className="darwin__row">
-            <p className="darwin__status">Next game: {matchLine}</p>
-            <button type="button" className="nb-button" onClick={() => setSheet('setup')}>
-              Change setup
-            </button>
-          </div>
-          {problems.length > 0 && (
-            <ul className="darwin__errors" role="alert">
-              {problems.map((problem) => (
-                <li key={problem}>{problem}</li>
-              ))}
-            </ul>
-          )}
-          <Controls onNewGame={newGame} />
-          <Timeline />
-          <PauseOnMenu />
-          <GameStatusLine />
-          <ArenaCanvas cells={cells} />
-          <LiveSummary />
-          <PopulationGraph />
-          <EventLog />
-          <ResultSheet onNewGame={newGame} />
-        </section>
       </main>
       <LibrarySheet open={sheet === 'library'} onClose={() => setSheet(null)} onEdit={openInEditor} />
       <SetupSheet open={sheet === 'setup'} onClose={() => setSheet(null)} onStart={newGame} />

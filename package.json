@@ -11,6 +11,7 @@
     "level-lab": "node scripts/level-lab.mjs",
     "daily-gen": "node scripts/daily-gen.mjs",
     "darwin-smoke": "node scripts/darwin-smoke.mjs",
+    "darwin-layout": "node scripts/darwin-layout.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

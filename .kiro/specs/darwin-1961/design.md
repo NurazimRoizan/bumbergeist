@@ -222,7 +222,7 @@ Applied to `requirements.md` in the same commit as this design:
 
 ## 10. UI structure (`src/ui/darwin/`)
 
-- `DarwinScreen.tsx`: two panes. Left: Editor (tabs: Program, Manual). Right: arena, controls, timeline, and tabs for Log, Graph, Result. Below 1,000 px wide the panes stack; the setup and library use `BottomSheet`.
+- `DarwinScreen.tsx`: two panes. (As built, task 8.1: the game pane comes first in the page, in the wide left column, and the editor with its Manual tab is the narrow right column, so the keyboard order matches the screen at every width. The log and the graph sit under the arena, the result is a sheet.) Originally planned: Left: Editor (tabs: Program, Manual). Right: arena, controls, timeline, and tabs for Log, Graph, Result. Below 1,000 px wide the panes stack; the setup and library use `BottomSheet`.
 - `EditorPane.tsx`: textarea with a line-number gutter kept in sync by scroll, error markers in the gutter, a status line, the strip preview, the "Tab inserts a tab" toggle, and the unsaved-changes guard. No editor library in the first version; if highlighting is wanted later, CodeMirror 6 is the option and would be a separate decision (cost: about 150 KB).
 - `ManualSheet.tsx`: content in `manual.ts` as data (sections of paragraphs and code samples), so the examples are **assembled by a test** and cannot rot.
 - `LibrarySheet.tsx`, `SetupSheet.tsx`, `Controls.tsx`, `Timeline.tsx`, `EventLog.tsx`, `PopulationGraph.tsx` (SVG, with a table alternative), `ResultSheet.tsx`, `Inspector.tsx`, `IntroCard.tsx`.
