@@ -83,7 +83,18 @@ export function Manual({ onOpenEditor }: { onOpenEditor: () => void }) {
         <ul className="manual__toc">
           {MANUAL.map((section) => (
             <li key={section.id}>
-              <a href={`#manual-${section.id}`}>{section.title}</a>
+              {/* A button, not a #link: a hash change fires popstate, which the history sync takes for Back. */}
+              <button
+                type="button"
+                className="manual__toc-link"
+                onClick={() => {
+                  const target = document.getElementById(`manual-${section.id}`);
+                  target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  target?.querySelector<HTMLElement>('h3')?.focus();
+                }}
+              >
+                {section.title}
+              </button>
             </li>
           ))}
         </ul>
@@ -91,7 +102,7 @@ export function Manual({ onOpenEditor }: { onOpenEditor: () => void }) {
       {dirty && <p className="darwin__hint">The editor has unsaved changes, so "Put this in the editor" is off until you save them or throw them away.</p>}
       {MANUAL.map((section) => (
         <section key={section.id} id={`manual-${section.id}`} className="manual__section">
-          <h3>{section.title}</h3>
+          <h3 tabIndex={-1}>{section.title}</h3>
           {section.blocks.map((block, index) => (
             <Block key={`${section.id}:${index}`} block={block} onTry={tryIt} />
           ))}
