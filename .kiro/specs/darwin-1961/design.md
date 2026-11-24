@@ -189,6 +189,8 @@ The paper gives no code for the three, so these are **our reconstructions** that
 
 **Adaptive Hunter (about 44 cells, after Morris).** A scan like the Replicator's, plus the **poke increment** in a cell. After a probe finds the top of a free space (the bottom of an unknown individual), it probes `top + increment`. If that lands on an enemy it kills it and keeps the increment; if control is lost (flag still set at entry) it picks a new increment from a small table. A claimed copy inherits the current increment because the copy loop copies that cell. Its protection pattern is its own choice; tuned so it beats the Replicator in a clear majority of seeds.
 
+**As built (task 2):** the Replicator is 39 words and the Hunter 59 (the paper's 30 and 44 count instructions, ours also count data cells, and ours check both arena edges). Every preset starts with `PROBE 0, me` to learn its species number, and moves its scan pointer before probing, so a restart after losing control always probes somewhere new. With the protected-cell limit at 0, control only ever passes on a death, so the species that starts first wins every game (see `docs/darwin-balance.md`).
+
 All presets are shown in the Library with the one-line story and a note that they are reconstructions. Tests use them as the acceptance check for the engine (requirement 9.2); thresholds are set from measured results, recorded in `docs/darwin-balance.md` (the same practice as `docs/balance-report-v2.md`).
 
 ## 8. The arena view (`src/ui/darwin/arena/`)

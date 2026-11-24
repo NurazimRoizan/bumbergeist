@@ -49,3 +49,5 @@ export type {
   ViolationKind,
   Word,
 } from './types';
+export { assemblePreset, PRESETS, presetById, protectLine } from './presets';
+export type { Preset, PresetId } from './presets';
