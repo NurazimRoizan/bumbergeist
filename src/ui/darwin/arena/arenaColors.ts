@@ -37,6 +37,9 @@ export interface ArenaColors {
   /** The glow round the individual in control. */
   readonly control: string;
   readonly cursor: string;
+  /** Effects: kill and removal bursts, claim sparkles. */
+  readonly effectHit: string;
+  readonly effectMake: string;
   readonly species: readonly SpeciesStyle[];
 }
 
@@ -46,7 +49,7 @@ const PATTERNS: readonly PatternKind[] = ['dots', 'stripes', 'checks', 'zigzag']
  * `dark` is the darkest color of the theme: the board grout in Spooky Toybox, the ink in Bath Time (its grout is a
  * mid blue, too light for marks on a duck-yellow strip).
  */
-const build = (p: Palette, dark: string, glyphs: readonly [GlyphKind, GlyphKind], extraFills: readonly [string, string], labelInk: string): ArenaColors => ({
+const build = (p: Palette, dark: string, bright: string, glyphs: readonly [GlyphKind, GlyphKind], extraFills: readonly [string, string], labelInk: string): ArenaColors => ({
   background: p.grout,
   tile: p.tile,
   corpse: p.tileAlt,
@@ -55,7 +58,10 @@ const build = (p: Palette, dark: string, glyphs: readonly [GlyphKind, GlyphKind]
   pcOuter: dark,
   pcInner: p.peek,
   control: p.peek,
-  cursor: p.focus,
+  // The keyboard cursor: the brightest color, so it differs from the yellow running-cell ring.
+  cursor: bright,
+  effectHit: p.danger,
+  effectMake: p.peek,
   species: [
     { fill: p.playerBody, mark: dark, glyphFill: p.player, glyphAccent: p.playerAccent, pattern: PATTERNS[0], glyph: glyphs[0] },
     { fill: p.enemy, mark: dark, glyphFill: p.enemyBody, glyphAccent: p.enemyAccent, pattern: PATTERNS[1], glyph: glyphs[1] },
@@ -65,9 +71,9 @@ const build = (p: Palette, dark: string, glyphs: readonly [GlyphKind, GlyphKind]
 });
 
 export const ARENA_COLORS: Readonly<Record<ThemeId, ArenaColors>> = {
-  'spooky-dark': build(SPOOKY_DARK, SPOOKY_DARK.grout, ['ghost', 'pumpkin'], [SPOOKY_DARK.catMake, SPOOKY_DARK.catMove], SPOOKY_DARK.inkSoft),
+  'spooky-dark': build(SPOOKY_DARK, SPOOKY_DARK.grout, SPOOKY_DARK.ink, ['ghost', 'pumpkin'], [SPOOKY_DARK.catMake, SPOOKY_DARK.catMove], SPOOKY_DARK.inkSoft),
   // Bath Time: the page is light, but the arena box is the pool blue board, so its labels are white.
-  'bath-light': build(BATH_LIGHT, BATH_LIGHT.ink, ['duck', 'crab'], [BATH_LIGHT.catMake, BATH_LIGHT.catMove], BATH_LIGHT.surface),
+  'bath-light': build(BATH_LIGHT, BATH_LIGHT.ink, BATH_LIGHT.surface, ['duck', 'crab'], [BATH_LIGHT.catMake, BATH_LIGHT.catMove], BATH_LIGHT.surface),
 };
 
 export const arenaColors = (themeId: ThemeId): ArenaColors => ARENA_COLORS[themeId];

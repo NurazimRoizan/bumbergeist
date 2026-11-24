@@ -2,6 +2,7 @@
 import { registerDarwinHooks } from './darwinResetHook';
 import { createDarwinStore } from './darwinStore';
 import { createRunner, type RunnerClock } from './darwinRunner';
+import type { GameEvent } from '../core/darwin';
 import { createSafeStorage, getBrowserStorage } from './keyValueStorage';
 import { useScreenStore } from './screenStore';
 
@@ -29,11 +30,21 @@ export const onDarwinTick = (listener: () => void): (() => void) => {
   return () => void tickListeners.delete(listener);
 };
 
+/** Listeners for every engine event as it happens (the arena's effects, sound). Never sets state by itself. */
+const eventListeners = new Set<(event: GameEvent) => void>();
+export const onDarwinEvent = (listener: (event: GameEvent) => void): (() => void) => {
+  eventListeners.add(listener);
+  return () => void eventListeners.delete(listener);
+};
+
 export const darwinRunner = createRunner({
   clock: browserClock,
   publish: (patch) => useDarwinStore.getState().setView(patch),
   onTick: () => {
     for (const listener of tickListeners) listener();
+  },
+  onEvent: (event) => {
+    for (const listener of eventListeners) listener(event);
   },
 });
 

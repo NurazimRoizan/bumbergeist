@@ -79,7 +79,7 @@ try {
   const click = (text) =>
     evaluate(`(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === ${JSON.stringify(text)}); if (!b || b.disabled) return false; b.click(); return true; })()`);
   const setSpeed = (value) =>
-    evaluate(`(() => { const s = [...document.querySelectorAll('.darwin select')].at(-1); s.value = ${JSON.stringify(value)}; s.dispatchEvent(new Event('change', { bubbles: true })); return s.value; })()`);
+    evaluate(`(() => { const s = [...document.querySelectorAll('.darwin select')].find((x) => [...x.options].some((o) => o.value === 'Infinity')); s.value = ${JSON.stringify(value)}; s.dispatchEvent(new Event('change', { bubbles: true })); return s.value; })()`);
   const read = () =>
     evaluate(`(() => ({
       status: [...document.querySelectorAll('.darwin__status')].map((x) => x.textContent).join(' | '),
@@ -91,7 +91,7 @@ try {
 
   await send('Runtime.enable');
   await send('Page.enable');
-  await send('Page.navigate', { url: `http://localhost:${APP_PORT}/?darwin` });
+  await send('Page.navigate', { url: `http://localhost:${APP_PORT}/?darwin&darwin-debug` });
   const report = {};
   report.opened = await waitFor(`!!document.querySelector('.darwin')`);
   report.slots = await evaluate(`[...document.querySelectorAll('.darwin select')].slice(0, 2).map((s) => s.value)`);
@@ -127,7 +127,31 @@ try {
   await click('Keep playing');
   await sleep(300);
   report.stillOnDarwin = await evaluate(`!!document.querySelector('.darwin')`);
-  report.savedKeys = await evaluate(`Object.keys(localStorage).filter((k) => k.startsWith('chompchomp.darwin'))`);
+  // The canvas: it draws, the keyboard cursor works, and the draw time at 2,000 cells.
+  report.canvas = await evaluate(`(() => { const c = document.querySelector('.arena__canvas'); if (!c) return null; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let lit = 0; for (let i = 0; i < d.length; i += 4 * 97) if (d[i + 3] > 0) lit += 1; return { width: c.width, height: c.height, litSamples: lit }; })()`);
+  await evaluate(`(() => { const f = document.querySelector('.arena__frame'); f.focus(); for (const key of ['ArrowRight', 'ArrowRight', 'ArrowDown']) f.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })); return true; })()`);
+  await sleep(200);
+  report.cursorText = await evaluate(`document.getElementById('arena-cursor')?.textContent`);
+  report.inspector = await evaluate(`document.querySelector('.arena__inspector')?.textContent`);
+  await evaluate(`(() => { const s = [...document.querySelectorAll('.darwin select')].find((x) => [...x.options].some((o) => o.value === '2000')); s.value = '2000'; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+  await click('New game');
+  await sleep(300);
+  await evaluate(`(() => { const st = window.darwinArenaStats; st.frames = 0; st.totalMs = 0; st.maxMs = 0; return true; })()`);
+  await setSpeed('10000');
+  await click('Play');
+  await sleep(3000);
+  report.draw2000 = await evaluate(`(() => { const st = window.darwinArenaStats; return { frames: st.frames, meanMs: +(st.totalMs / Math.max(1, st.frames)).toFixed(2), maxMs: +st.maxMs.toFixed(2) }; })()`);
+  await click('Pause');
+  // The original size, 10,000 cells.
+  await evaluate(`(() => { const s = [...document.querySelectorAll('.darwin select')].find((x) => [...x.options].some((o) => o.value === '10000')); s.value = '10000'; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+  await click('New game');
+  await sleep(300);
+  await evaluate(`(() => { const st = window.darwinArenaStats; st.frames = 0; st.totalMs = 0; st.maxMs = 0; return true; })()`);
+  await click('Play');
+  await sleep(3000);
+  report.draw10000 = await evaluate(`(() => { const st = window.darwinArenaStats; return { frames: st.frames, meanMs: +(st.totalMs / Math.max(1, st.frames)).toFixed(2), maxMs: +st.maxMs.toFixed(2) }; })()`);
+  await click('Pause');
+  report.liveRegion = await evaluate(`document.querySelector('.darwin__live')?.textContent`);  report.savedKeys = await evaluate(`Object.keys(localStorage).filter((k) => k.startsWith('chompchomp.darwin'))`);
   report.consoleProblems = problems;
   console.log(JSON.stringify(report, null, 2));
   ws.close();

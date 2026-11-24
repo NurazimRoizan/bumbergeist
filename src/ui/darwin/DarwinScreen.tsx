@@ -1,13 +1,14 @@
 ﻿import { House } from '@phosphor-icons/react';
 import { useEffect, useMemo, useState } from 'react';
-import { assemble, PRESETS, sizeCap } from '../../core/darwin';
+import { ARENA_SIZES, assemble, PRESETS, sizeCap } from '../../core/darwin';
 import type { AssembleResult, PresetId } from '../../core/darwin';
 import { buildConfig, choiceSource } from '../../store/darwinConfig';
 import { SPEEDS } from '../../store/darwinRunner';
 import { darwinRunner, useDarwinStore } from '../../store/darwinRuntime';
 import type { SpeciesChoice } from '../../store/darwinStorage';
 import { useScreenStore } from '../../store/screenStore';
-import { arenaText } from './arenaText';
+import { ArenaCanvas } from './arena/ArenaCanvas';
+import { LiveSummary } from './LiveSummary';
 import './darwin.css';
 
 /**
@@ -72,9 +73,7 @@ export default function DarwinScreen() {
   };
 
   const session = darwinRunner.session;
-  // Read straight from the game: the store's view version (written at most 15 times a second) re-renders this.
-  const text = session === null ? '' : arenaText(session.game, setup.arenaSize >= 2000 ? 100 : 50);
-  void view.version;
+  const cells = session === null ? setup.arenaSize : session.game.arena.size;
 
   const options = [
     ...PRESETS.map((preset) => ({ key: `preset:${preset.id}`, label: preset.name })),
@@ -88,7 +87,7 @@ export default function DarwinScreen() {
           <House size={28} weight="bold" aria-hidden="true" />
         </button>
         <h1 className="darwin__title">Darwin 1961</h1>
-        <p className="darwin__tagline">The original rules, nearly as the Bell Labs engineers played it. (Early test screen.)</p>
+        <p className="darwin__tagline">The original rules, nearly as the Bell Labs engineers played it. (Test screen.)</p>
       </header>
       <main className="darwin__main">
         <section className="darwin__panel" aria-labelledby="darwin-program">
@@ -138,6 +137,16 @@ export default function DarwinScreen() {
                 </select>
               </label>
             ))}
+            <label>
+              Arena{' '}
+              <select value={String(setup.arenaSize)} onChange={(event) => useDarwinStore.getState().setSetup({ arenaSize: Number(event.target.value) })}>
+                {ARENA_SIZES.map((size) => (
+                  <option key={size} value={String(size)}>
+                    {size === 10_000 ? '10,000 (the original size)' : `${size.toLocaleString('en-US')} cells`}
+                  </option>
+                ))}
+              </select>
+            </label>
             <label>
               Seed{' '}
               <input
@@ -194,12 +203,8 @@ export default function DarwinScreen() {
           <p className="darwin__status">
             {session === null ? 'Press New game to start.' : `Instruction ${view.t.toLocaleString('en-US')} of ${view.timeLimit.toLocaleString('en-US')}. ${view.summary}`}
           </p>
-          <pre className="darwin__arena" aria-label="The arena, one character per cell">
-            {text}
-          </pre>
-          <p className="darwin__legend">
-            . free, : dead code, a and b the two species (capital: protected), * the cell running now.
-          </p>
+          <ArenaCanvas cells={cells} />
+          <LiveSummary />
           {view.recent.length > 0 && (
             <ol className="darwin__events">
               {view.recent.map((line, index) => (

@@ -62,6 +62,15 @@ describe('layout', () => {
     expect(cellAt(layout, first.x, -5)).toBeNull();
   });
 
+  it('uses most of the width even though rows are a multiple of 10 (920 px gives 30 columns, not 20)', () => {
+    for (const width of [920, 700, 1400, 360]) {
+      const layout = computeLayout({ cells: 1000, width });
+      expect(layout.width, `width ${width}`).toBeGreaterThanOrEqual(width * 0.85);
+      expect(layout.width).toBeLessThanOrEqual(width);
+    }
+    expect(computeLayout({ cells: 1000, width: 920 }).cols).toBe(30);
+  });
+
   it('labels every row with the address of its first cell', () => {
     const layout = computeLayout({ cells: 1000, width: 1000 });
     const labels = rowLabels(layout);
@@ -129,6 +138,11 @@ describe('arena colors (WCAG non-text contrast, requirement 7.9)', () => {
       expect(contrastRatio(colors.label, colors.background)).toBeGreaterThanOrEqual(AA_TEXT);
       expect(contrastRatio(colors.corpseMark, colors.corpse)).toBeGreaterThanOrEqual(AA_LARGE_TEXT_AND_UI);
       expect(contrastRatio(colors.control, colors.tile)).toBeGreaterThanOrEqual(AA_LARGE_TEXT_AND_UI);
+      // Effects are outlined in the dark ring color, and their fill shows on a tile.
+      expect(contrastRatio(colors.effectHit, colors.tile), 'burst vs tile').toBeGreaterThanOrEqual(AA_LARGE_TEXT_AND_UI);
+      expect(contrastRatio(colors.effectMake, colors.tile), 'sparkle vs tile').toBeGreaterThanOrEqual(AA_LARGE_TEXT_AND_UI);
+      expect(contrastRatio(colors.effectHit, colors.pcOuter), 'burst outline').toBeGreaterThanOrEqual(AA_LARGE_TEXT_AND_UI);
+      expect(contrastRatio(colors.cursor, colors.tile), 'cursor vs tile').toBeGreaterThanOrEqual(AA_LARGE_TEXT_AND_UI);
     });
   }
 

@@ -1,4 +1,4 @@
-import type { ArenaColors, PatternKind, SpeciesStyle } from './arenaColors';
+﻿import type { ArenaColors, PatternKind, SpeciesStyle } from './arenaColors';
 import { drawGlyph } from './glyphs';
 import { cellRect, rowLabels, type ArenaLayout, type Rect } from './layout';
 import { buildStrips, type Segment } from './strips';
@@ -15,6 +15,9 @@ export interface DrawOptions {
   /** Below this tile size the pattern marks are left out (design 8). */
   readonly patternMinTile?: number;
 }
+
+/** How long the live arena's draws took, for the performance note in the spec (read in the browser with `?darwin-debug`). */
+export const arenaDrawStats = { frames: 0, totalMs: 0, maxMs: 0 };
 
 /** Below 8 px the patterns are not drawn; species are told apart by hue and the legend (design 8). */
 export const PATTERN_MIN_TILE = 8;
@@ -101,8 +104,20 @@ export const drawArena = (ctx: CanvasRenderingContext2D, layout: ArenaLayout, vi
   ctx.textBaseline = 'middle';
   for (const label of rowLabels(layout)) ctx.fillText(String(label.cell), layout.gutter - 6, label.y);
 
-  // Free tiles and corpses.
-  for (let cell = 0; cell < view.size; cell += 1) {
+  // Free tiles and corpses. Tiny tiles (the 10,000-cell size) are plain squares, batched by color: far cheaper.
+  if (tile < PATTERN_MIN_TILE) {
+    for (const [color, wanted] of [[colors.tile, 0], [colors.corpse, 1]] as const) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      for (let cell = 0; cell < view.size; cell += 1) {
+        if (view.corpses[cell] !== wanted) continue;
+        const rect = cellRect(layout, cell);
+        ctx.rect(rect.x, rect.y, rect.w, rect.h);
+      }
+      ctx.fill();
+    }
+  }
+  for (let cell = 0; cell < view.size && tile >= PATTERN_MIN_TILE; cell += 1) {
     const rect = cellRect(layout, cell);
     ctx.fillStyle = view.corpses[cell] === 1 ? colors.corpse : colors.tile;
     roundedRect(ctx, rect, radius);

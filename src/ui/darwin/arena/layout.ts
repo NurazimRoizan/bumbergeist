@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Where every cell of the arena goes on screen (darwin-1961 requirement 7.1, design 8). Pure: numbers in, numbers out.
  *
  * The arena is 1D; it is drawn left to right, top to bottom, in rows of a multiple of 10 cells, with the address of
@@ -63,10 +63,19 @@ const shape = (cells: number, width: number, tile: number) => {
 
 export const computeLayout = ({ cells, width, maxHeight, minTile = defaultMinTile(cells), maxTile = 28 }: LayoutInput): ArenaLayout => {
   const safeCells = Math.max(1, Math.floor(cells));
+  // The biggest tile that (1) fills most of the width once rows are rounded to a multiple of 10, (2) fits the height
+  // when asked, (3) gives at least 10 cells a row. Falls back to the smallest tile that comes closest.
+  const fills = (found: ReturnType<typeof shape>, t: number): boolean => {
+    const used = found.gutter + found.cols * t + Math.max(0, found.cols - 1) * found.gap;
+    // A short arena that fits in one row does not need to fill the width.
+    return used >= width * 0.85 || found.cols >= Math.ceil(safeCells / 10) * 10;
+  };
   let tile = maxTile;
   let found = shape(safeCells, width, tile);
-  // Shrink until it fits the height (if asked) and the row holds at least 10 cells, but never below minTile.
-  while (tile > minTile && ((maxHeight !== undefined && found.height > maxHeight) || found.cols < Math.min(10, safeCells))) {
+  while (
+    tile > minTile &&
+    ((maxHeight !== undefined && found.height > maxHeight) || found.cols < Math.min(10, safeCells) || !fills(found, tile))
+  ) {
     tile -= 1;
     found = shape(safeCells, width, tile);
   }
