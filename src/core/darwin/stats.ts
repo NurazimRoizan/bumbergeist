@@ -1,5 +1,5 @@
-import type { Game } from './state';
-import type { GameResult, Violation } from './types';
+﻿import type { Game } from './state';
+import type { GameEvent, GameResult, Violation } from './types';
 import { violationText } from './umpire';
 
 /** Numbers about a game for the result screen, the population graph and the text alternative (design 5). */
@@ -84,4 +84,42 @@ export const summaryText = (game: Game): string => {
     parts.push(`${holder} individual at cell ${game.current.origin} has control.`);
   }
   return parts.join(' ');
+};
+
+/** A short plain line for one event, for the event log (requirement 10.5). */
+export const eventText = (game: Game, event: GameEvent): string => {
+  const name = (species: number): string => game.species[species - 1]?.def.name ?? `Species ${species}`;
+  switch (event.kind) {
+    case 'probe':
+      return `${event.t}: ${name(event.species)} looked at cell ${event.loc}${event.hisno === 0 ? ' (free)' : ` (${name(event.hisno)})`}.`;
+    case 'kill':
+      return event.victim === event.individual
+        ? `${event.t}: ${name(event.species)} at cell ${event.loc} removed itself.`
+        : `${event.t}: ${name(event.species)} killed ${name(event.victimSpecies)} at cell ${event.loc}.`;
+    case 'claim':
+      return `${event.t}: ${name(event.species)} claimed cell ${event.origin} for a copy.`;
+    case 'control': {
+      const to = game.species.find((runtime) => runtime.number === speciesOfIndividual(game, event.to));
+      const holder = to === undefined ? 'An individual' : to.def.name;
+      if (event.reason === 'start') return `${event.t}: ${holder} starts with control.`;
+      if (event.reason === 'protected-probe') return `${event.t}: a probe hit a protected cell at ${event.loc}, so ${holder} took control.`;
+      if (event.reason === 'death') return `${event.t}: the individual in control died; ${holder} took control.`;
+      return `${event.t}: after the removal, ${holder} took control.`;
+    }
+    case 'exterminated':
+      return `${event.t}: ${name(event.species)} was removed: it ${violationText(event.violation)}.`;
+    case 'end':
+      return `${event.t}: ${resultText(game, event.result)}`;
+  }
+};
+
+/**
+ * The species of an individual id, live or dead. Ids are given out in order and never reused, so for a dead one
+ * this walks the claim events; the starting individuals are known from the start-up record.
+ */
+const speciesOfIndividual = (game: Game, id: number): number | null => {
+  const live = game.individuals.get(id);
+  if (live !== undefined) return live.species;
+  for (const event of game.events) if (event.kind === 'claim' && event.child === id) return event.species;
+  return game.startSpecies[id] ?? null;
 };

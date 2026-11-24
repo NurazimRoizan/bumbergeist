@@ -75,7 +75,7 @@ Constraints from the project rules apply: strict TypeScript, no `any`; `src/core
 1. THE home screen SHALL show a button for the mode with the name "Darwin 1961" and the tagline "Darwin 1961 - the original rules, nearly as the Bell Labs engineers played it" (wording exactly as quoted in the Introduction, with the first part shown as a title and the rest as a subtitle). It SHALL sit below Today's puzzle and not change the Play button or the kids' flow.
 2. THE screen store SHALL gain a `darwin` screen (the app then has five screens), with `goDarwin()`; going there SHALL pause a running kids' match, like the other screens (home-and-settings D45).
 3. THE first time the player opens the mode, a short intro card SHALL say what the game is (three sentences), that it is for grown-ups and brave kids, and link to the Manual.
-4. THE browser Back button SHALL return from the Darwin screen to home, and SHALL ask before leaving a game in progress, like the game screen.
+4. THE browser Back button SHALL return from the Darwin screen to home. (Proposed change D130, waiting for the owner: it goes home with no question, like the Daily screen, because the game is paused and kept, so nothing is lost. The original text asked before leaving a game in progress.)
 5. "Reset saved data" SHALL clear every Darwin key (`chompchomp.darwin.*`) and reset the in-memory Darwin store.
 
 ### Requirement 2: The assembly language and the assembler
@@ -257,3 +257,4 @@ All answered by the owner. Recorded here for the design.
 - **D127**: One program per species; subspecies come only from a program writing a different body into its child.
 - **D128**: A "Run 20 seeds" batch check is added as a stretch requirement (13).
 - **D129**: Language additions after the owner agreed (option A): the built-in constants `SIZE` and `ARENA`, and the address-of mode `&`. Reason: the arena does not wrap, a scanner must turn round at the end, and a program otherwise cannot know the arena size or its own address without the fragile `PROBE =0` trick.
+- **D130** (proposed, waiting for the owner): Back on the Darwin screen goes home with no question; the game is paused and kept in memory, and the screen shows it again on return.

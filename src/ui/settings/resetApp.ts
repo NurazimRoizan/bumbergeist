@@ -1,4 +1,4 @@
-import { DEFAULT_SOUND_SETTINGS } from '../../audio/soundSettings';
+﻿import { DEFAULT_SOUND_SETTINGS } from '../../audio/soundSettings';
 import type { VolumeStep } from '../../audio/soundSettings';
 import { resetSavedData } from '../../store/resetSavedData';
 import type { EnumerableStorage } from '../../store/resetSavedData';
@@ -16,6 +16,8 @@ export interface ResetDeps {
   campaign: { reset(): void; startNext(): boolean };
   /** The daily puzzle store: no streak or today's attempt in memory (`dailyStore.reset`); its saved key is cleared below. */
   daily: { reset(): void };
+  /** Darwin 1961: the game is dropped and the programs, setup and intro flag go back to first launch; keys cleared below. */
+  darwin: { reset(): void };
   settings: { resetSettings(): void };
   theme: { setTheme(id: ThemeId): void };
   sound: { setMuted(muted: boolean): void; setVolume(step: VolumeStep): void; setAmbience(on: boolean): void };
@@ -31,10 +33,11 @@ export interface ResetDeps {
  *
  * @returns how many saved keys were removed.
  */
-export function resetApp({ tutorial, campaign, daily, settings, theme, sound, screen, storage }: ResetDeps): number {
+export function resetApp({ tutorial, campaign, daily, darwin, settings, theme, sound, screen, storage }: ResetDeps): number {
   // First: a running lesson would otherwise take the change of board below for the player leaving it.
   tutorial.reset();
   daily.reset();
+  darwin.reset();
   // Then the campaign: no progress, so the next level to beat is level 1 (D115).
   campaign.reset();
   campaign.startNext();

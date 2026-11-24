@@ -1,4 +1,4 @@
-import type { Screen } from '../../store/screenStore';
+﻿import type { Screen } from '../../store/screenStore';
 
 /** The slice of `window.history` this module uses. */
 export interface HistoryLike {
@@ -16,7 +16,7 @@ export interface PopStateWindowLike {
 
 /** The slice of the screen store this module uses. */
 export interface ScreenStoreLike {
-  getState(): { readonly screen: Screen; goHome(): void; goGame(): void; goAdventure(): void; goDaily(): void };
+  getState(): { readonly screen: Screen; goHome(): void; goGame(): void; goAdventure(): void; goDaily(): void; goDarwin(): void };
   subscribe(listener: () => void): () => void;
 }
 
@@ -32,7 +32,7 @@ export interface HistorySyncOptions {
   onBackRequest(): void;
 }
 
-type AppScreen = 'game' | 'adventure' | 'daily';
+type AppScreen = 'game' | 'adventure' | 'daily' | 'darwin';
 type AppEntry = { readonly screen: AppScreen };
 
 const entryFor = (screen: AppScreen): AppEntry => ({ screen });
@@ -40,7 +40,7 @@ const entryFor = (screen: AppScreen): AppEntry => ({ screen });
 const appEntryScreen = (state: unknown): AppScreen | null => {
   if (typeof state !== 'object' || state === null) return null;
   const screen = (state as { screen?: unknown }).screen;
-  return screen === 'game' || screen === 'adventure' || screen === 'daily' ? screen : null;
+  return screen === 'game' || screen === 'adventure' || screen === 'daily' || screen === 'darwin' ? screen : null;
 };
 
 /**
@@ -52,7 +52,8 @@ const appEntryScreen = (state: unknown): AppScreen | null => {
  *   home (the Home button or a confirmed Back) goes back one entry, so the stack does not grow with every trip.
  * - Back on the game screen is turned into a request (`onBackRequest`): the game entry is pushed again, so the
  *   player is still on the game screen and a stray gesture loses nothing (D45).
- * - Back on the Adventure map or the Daily screen goes home with no question: nothing can be lost there (D94, D100).
+ * - Back on the Adventure map, the Daily screen or Darwin 1961 goes home with no question: nothing can be lost there (D94,
+ *   D100; a Darwin game is paused and kept, D130).
  * - Back on the home screen is left alone, so it leaves the site as usual.
  * - Forward onto the app entry (after going home) opens that screen again.
  *
@@ -94,14 +95,14 @@ export function startHistorySync({ history, window, screenStore, onBackRequest }
       syncFromScreen();
       return;
     }
-    const { screen, goGame, goAdventure, goDaily, goHome } = screenStore.getState();
+    const { screen, goGame, goAdventure, goDaily, goDarwin, goHome } = screenStore.getState();
     if (screen === 'game') {
       // The player went back out of the game entry. Restore it and ask first.
       history.pushState(entryFor('game'), '');
       hasEntry = true;
       onBackRequest();
-    } else if (screen === 'adventure' || screen === 'daily') {
-      // Back on the map or the Daily screen: home, no question (D94, D100). Our entry is already gone.
+    } else if (screen === 'adventure' || screen === 'daily' || screen === 'darwin') {
+      // Back on the map, the Daily screen or Darwin 1961: home, no question (D94, D100, D130). Our entry is already gone.
       hasEntry = false;
       goHome();
     } else {
@@ -111,6 +112,7 @@ export function startHistorySync({ history, window, screenStore, onBackRequest }
       hasEntry = true;
       if (forward === 'game') goGame();
       else if (forward === 'daily') goDaily();
+      else if (forward === 'darwin') goDarwin();
       else goAdventure();
     }
   };
@@ -124,3 +126,5 @@ export function startHistorySync({ history, window, screenStore, onBackRequest }
     window.removeEventListener('popstate', onPopState);
   };
 }
+/** The development entry to Darwin 1961 until its home button lands (darwin-1961 task 9.1): `?darwin` in the address. */
+export const wantsDarwinOnStart = (search: string): boolean => new URLSearchParams(search).has('darwin');

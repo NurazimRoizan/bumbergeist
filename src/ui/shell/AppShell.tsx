@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+﻿import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { suspendIdle, resumeIdle } from '../../scene/critters/idle';
 import { CoachOverlay } from '../../tutorial/CoachOverlay';
 import { setGameScreenHidden } from '../../scene/pageActivity';
@@ -14,7 +14,7 @@ import { LoadingScreen } from '../loading/LoadingScreen';
 import { SettingsSheet } from '../settings/SettingsSheet';
 import { GameErrorBoundary } from './GameErrorBoundary';
 import { GoHomeConfirm } from './GoHomeConfirm';
-import { startHistorySync } from './historySync';
+import { startHistorySync, wantsDarwinOnStart } from './historySync';
 import { useAppStartLoading, useGameMount } from './useShellLoading';
 import { boardLoading } from '../loading/boardLoading';
 
@@ -26,12 +26,17 @@ import { boardLoading } from '../loading/boardLoading';
 const loadGameScreen = () => import('../AppLayout').then((module) => ({ default: module.AppLayout }));
 const AppLayout = lazy(loadGameScreen);
 
+/** Darwin 1961 is its own chunk too, so the kids' game never downloads its engine (darwin-1961 design 10). */
+const DarwinScreen = lazy(() => import('../darwin/DarwinScreen'));
+
+
 /** The main control of each screen, which takes the focus when the screen opens (requirement 1.7). */
 const MAIN_FOCUS_SELECTOR: Readonly<Record<Screen, string>> = {
   home: '.home__play',
   game: '.dock .nb-button--go',
   adventure: '.adventure .level-node--current',
   daily: '.daily .daily__play',
+  darwin: '.darwin .darwin__play',
 };
 
 /**
@@ -113,6 +118,11 @@ export function AppShell() {
     [],
   );
 
+  // `?darwin` opens Darwin 1961 once the app has started (after the history sync, which keeps reloads on home).
+  useEffect(() => {
+    if (wantsDarwinOnStart(window.location.search)) useScreenStore.getState().goDarwin();
+  }, []);
+
   const closeQuestion = useCallback((): boolean => {
     if (!asked.current) return false;
     asked.current = false;
@@ -154,6 +164,11 @@ export function AppShell() {
       {screen === 'home' && <HomeScreen />}
       {screen === 'adventure' && <AdventureScreen />}
       {screen === 'daily' && <DailyScreen />}
+      {screen === 'darwin' && (
+        <Suspense fallback={null}>
+          <DarwinScreen />
+        </Suspense>
+      )}
       {gameMounted && (
         <div className="screen-host" hidden={screen !== 'game'} inert={screen !== 'game'}>
           <GameErrorBoundary onError={() => boardLoading.fail()}>

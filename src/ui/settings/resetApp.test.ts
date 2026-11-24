@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+﻿import { describe, expect, it } from 'vitest';
 import { resetApp } from './resetApp';
 import type { ResetDeps } from './resetApp';
 
@@ -15,6 +15,7 @@ function setup(storageKeys: string[]) {
       },
     },
     daily: { reset: () => void calls.push('daily') },
+    darwin: { reset: () => void calls.push('darwin') },
     settings: { resetSettings: () => void calls.push('settings') },
     theme: { setTheme: (id) => void calls.push(`theme ${id}`) },
     sound: {
@@ -41,7 +42,7 @@ describe('resetApp', () => {
   it('puts the stores back to the first-launch values and goes home', () => {
     const { calls, deps } = setup([]);
     resetApp(deps);
-    expect(calls).toEqual(['tutorial', 'daily', 'campaign', 'level 1', 'settings', 'theme spooky-dark', 'muted false', 'volume 1', 'music true', 'home']);
+    expect(calls).toEqual(['tutorial', 'daily', 'darwin', 'campaign', 'level 1', 'settings', 'theme spooky-dark', 'muted false', 'volume 1', 'music true', 'home']);
   });
 
   it('clears the saved keys last, so nothing is written back after the clear', () => {

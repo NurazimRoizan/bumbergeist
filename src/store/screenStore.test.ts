@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+﻿import { describe, expect, it, vi } from 'vitest';
 import { createScreenStore, useScreenStore } from './screenStore';
 import { useGameStore } from './useGameStore';
 
@@ -17,6 +17,16 @@ describe('createScreenStore', () => {
     expect(store.getState().screen).toBe('game');
     store.getState().goHome();
     expect(store.getState().screen).toBe('home');
+  });
+
+  it('goDarwin opens Darwin 1961, and does not notify when already there', () => {
+    const store = createScreenStore();
+    const listener = vi.fn();
+    store.subscribe(listener);
+    store.getState().goDarwin();
+    store.getState().goDarwin();
+    expect(store.getState().screen).toBe('darwin');
+    expect(listener).toHaveBeenCalledTimes(1);
   });
 
   it('goDaily opens the Daily screen, and does not notify when already there', () => {

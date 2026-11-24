@@ -64,6 +64,8 @@ export interface Game {
   readonly individuals: Map<number, Individual>;
   /** Origins of the live individuals, sorted ascending: lets a probe find its neighbours without walking cells. */
   readonly blocks: number[];
+  /** Species number of each starting individual, by id (ids 0 to n-1 are the start-up ones). */
+  readonly startSpecies: readonly number[];
   nextId: number;
   /** The individual in control, or null when the game is over. */
   current: Individual | null;

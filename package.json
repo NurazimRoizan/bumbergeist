@@ -10,6 +10,7 @@
     "test": "vitest --run",
     "level-lab": "node scripts/level-lab.mjs",
     "daily-gen": "node scripts/daily-gen.mjs",
+    "darwin-smoke": "node scripts/darwin-smoke.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

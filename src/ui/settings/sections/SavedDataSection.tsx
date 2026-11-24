@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+﻿import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { KeyboardEvent, PointerEvent } from 'react';
 import { useSoundStore } from '../../../audio/soundStore';
 import { getBrowserEnumerableStorage } from '../../../store/resetSavedData';
@@ -12,6 +12,7 @@ import { resetApp } from '../resetApp';
 import { tutorialController } from '../../../tutorial/tutorialRuntime';
 import { useCampaignStore } from '../../../campaign/campaignRuntime';
 import { useDailyStore } from '../../../daily/dailyRuntime';
+import { resetDarwinInMemory } from '../../../store/darwinResetHook';
 import { mapScroll } from '../../adventure/nodeLabel';
 
 const TEXT: Readonly<Record<HoldState, string>> = {
@@ -27,6 +28,7 @@ const resetEverything = (): void => {
     tutorial: tutorialController,
     campaign: useCampaignStore.getState(),
     daily: useDailyStore.getState(),
+    darwin: { reset: resetDarwinInMemory },
     settings: useSettingsStore.getState(),
     theme: useThemeStore.getState(),
     sound: useSoundStore.getState(),

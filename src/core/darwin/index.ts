@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Public API of the Darwin 1961 engine (spec `darwin-1961`).
  * Framework-agnostic: no React, Three.js, Zustand or timers in src/core/darwin.
  */
@@ -17,7 +17,7 @@ export { restoreSnapshot, takeSnapshot } from './snapshot';
 export type { Snapshot } from './snapshot';
 export { isCorpse, isEmptyCell, wordAt } from './state';
 export type { Arena, Game, Individual, ProbeRecord, SpeciesRuntime, SpeciesStats } from './state';
-export { cellsBySpecies, createPopulationLog, populationStride, resultText, samplePopulation, summarize, summaryText } from './stats';
+export { cellsBySpecies, createPopulationLog, eventText, populationStride, resultText, samplePopulation, summarize, summaryText } from './stats';
 export type { PopulationLog, PopulationPoint, SpeciesSummary } from './stats';
 export { violationText } from './umpire';
 export {

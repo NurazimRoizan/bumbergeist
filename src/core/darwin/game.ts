@@ -51,6 +51,7 @@ export const createGame = (config: GameConfig, placements: readonly Placement[] 
     species,
     individuals: new Map(),
     blocks: [],
+    startSpecies: placements.map((placement) => placement.species),
     nextId: 0,
     current: null,
     pc: 0,

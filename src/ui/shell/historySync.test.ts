@@ -1,6 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
+﻿import { describe, expect, it, vi } from 'vitest';
 import { createScreenStore } from '../../store/screenStore';
-import { startHistorySync } from './historySync';
+import { startHistorySync, wantsDarwinOnStart } from './historySync';
 
 /**
  * A fake browser history. Like the real one, `back()` and `forward()` change the current entry at once but
@@ -211,6 +211,27 @@ describe('startHistorySync', () => {
     browser.userForward();
     browser.settle();
     expect(screenStore.getState().screen).toBe('daily');
+  });
+
+  it('Darwin 1961 has one entry; Back on it goes home with no question, and Forward opens it again (D130)', () => {
+    const { browser, screenStore, onBackRequest } = setup();
+    screenStore.getState().goDarwin();
+    expect(browser.length).toBe(3);
+    expect(browser.history.state).toEqual({ screen: 'darwin' });
+    browser.userBack();
+    browser.settle();
+    expect(screenStore.getState().screen).toBe('home');
+    expect(onBackRequest).not.toHaveBeenCalled();
+    browser.userForward();
+    browser.settle();
+    expect(screenStore.getState().screen).toBe('darwin');
+  });
+
+  it('opens Darwin 1961 at start only with ?darwin in the address', () => {
+    expect(wantsDarwinOnStart('?darwin')).toBe(true);
+    expect(wantsDarwinOnStart('?a=1&darwin=')).toBe(true);
+    expect(wantsDarwinOnStart('')).toBe(false);
+    expect(wantsDarwinOnStart('?darwinx')).toBe(false);
   });
 
   it('daily, game, daily: one entry that follows the screen, and Back on the game still asks', () => {
