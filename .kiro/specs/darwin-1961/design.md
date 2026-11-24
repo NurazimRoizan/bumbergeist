@@ -106,7 +106,7 @@ State kept by the umpire (inside `DarwinGame`):
 
 1. `loc` must be in the arena (else violation).
 2. If the cell has an occupant `o` that is **a different individual from the caller** (any species, D-H) and the cell is protected (`protectedMask[loc - origin[o]]`), control passes to `o` (3.5). The instruction does not complete, and nothing is written.
-3. Otherwise compute `hisno` (the occupant's species number, or 0) and the free-space limits: for an occupied cell, start from the occupant's block `[origin, origin + S)`; for a free cell, start from `[loc, loc + 1)`; then extend left and right across free cells (`owner == 0`) until a cell is occupied or the arena edge is reached. `bot` is the first cell, `top` is the last cell + 1, as in the paper.
+3. Otherwise compute `hisno` (the occupant's species number, or 0) and the free-space limits: for an occupied cell, start from the occupant's block `[origin, origin + S)`; for a free cell, start from `[loc, loc + 1)`; then extend left and right across free cells until a block or the arena edge is reached. The code finds the neighbours by binary search in a sorted list of block origins (`Game.blocks`), not by walking cells: that is what keeps a probe cheap in a 10,000-cell arena (measured 3.8 s to 0.7 s for 2,000,000 instructions). `bot` is the first cell, `top` is the last cell + 1, as in the paper.
 4. Write the results into three own cells starting at `ea(B)`: `cell[r].b = hisno`; `cell[r+1].b = bot - (r+1)`; `cell[r+2].b = top - (r+2)`, where `r = ea(B)` and the limits are stored **relative to the cell they sit in**. A result cell can then be used directly as an indirect pointer: `CLAIM @r1` claims at `bot`, and `PROBE @r2` probes at `top`. (The paper's calls returned absolute numbers in registers; relative-to-cell is our version for a position-independent language.)
 5. Set `lastProbe[i] = { loc, bot, top }` and reset `sinceCall`.
 
@@ -132,7 +132,7 @@ It is cleared when an individual gains control (so a restarted individual cannot
 
 ### 3.6 Violations
 
-`Violation = { kind, individual, species, pc, op, address?, detail }` with `kind` one of: `address-out-of-arena`, `write-outside-own-cells`, `executed-data`, `pc-outside-block`, `kill-without-probe`, `claim-without-probe`, `claim-not-free`, `claim-out-of-probed-space`, `wild-loop`, `bad-result-cells`. Each has a one-line plain-language message in `violationText(v)` used by the log, the result screen and the Manual.
+`Violation = { kind, individual, species, pc, op, address?, detail }` with `kind` one of: `address-out-of-arena`, `write-outside-own-cells`, `executed-data`, `pc-outside-block`, `kill-without-probe`, `claim-without-probe`, `claim-not-free`, `claim-out-of-probed-space`, `wild-loop`, `bad-operand` (a number where a cell is needed, only possible after self-modification), `bad-result-cells`. Each has a one-line plain-language message in `violationText(v)` used by the log, the result screen and the Manual.
 
 ### 3.7 End of the game
 
@@ -150,6 +150,10 @@ It is cleared when an individual gains control (so a restarted individual cannot
 - `runTo(game, t)` restores the nearest earlier snapshot and steps forward. Backward scrubbing costs at most one snapshot interval of instructions (about 10k, under a millisecond to a few milliseconds).
 - Events are recorded **once**, in the first pass; scrubbing never re-records. The log holds `kill`, `claim`, `control`, `exterminated` and `end`. `probe` events are not logged by default (a busy game makes hundreds of thousands) but the view effect for a probe is still shown; an "include probes" switch records them, capped at 50,000 events with a note when the oldest are dropped.
 - Population: `cellsBySpecies` is sampled every `max(1, limit / 1000)` instructions and on every kill, claim and extermination (the latter coalesced to one point per sample step), giving at most about 1,200 points.
+
+### 5b. The session (`session.ts`)
+
+`createSession(config, placements?)` wraps a game with its snapshots, population log and master event list. `advance(n, { stopOn })` runs forward in chunks that end at every population and snapshot boundary, so the results do not depend on how the caller cuts the run into batches. `seek(t)` restores the nearest earlier snapshot and runs forward; below the highest instruction count reached (`frontier`) the events go to a scratch list, so they are never recorded twice. `Game.onEvent` still sees every event, which is how the view shows effects when replaying.
 
 ## 6. The run loop (`darwinRunner.ts`)
 

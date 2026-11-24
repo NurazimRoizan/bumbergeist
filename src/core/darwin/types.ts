@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Types of the Darwin 1961 engine (spec `darwin-1961`, design section 2 and 3).
  * Pure TypeScript: no React, Three.js or DOM. Nothing here imports from the rest of `src/core`.
  */
@@ -121,6 +121,7 @@ export type ViolationKind =
   | 'claim-not-free'
   | 'claim-out-of-probed-space'
   | 'wild-loop'
+  | 'bad-operand'
   | 'bad-result-cells';
 
 /** Why a species was exterminated (design 3.6). */
