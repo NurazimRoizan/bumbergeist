@@ -132,15 +132,40 @@ try {
   report.steps = [await click('Step'), await click('To next umpire call'), await click('To next control change')];
   await sleep(300);
   report.stepped = await read();
-  await evaluate(`(() => { const t = document.querySelector('.darwin__code'); const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set; set.call(t, 'NOP\\nMVO 1, 2'); t.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+  await evaluate(`(() => { const t = document.querySelector('.editor__text'); const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set; set.call(t, 'NOP\\nMVO 1, 2'); t.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
   await sleep(400);
   report.brokenEditor = (await read()).problems;
-  await click('Save as species 1');
+  report.saveDisabledWhenBroken = await evaluate(`[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Save and play as species 1')?.disabled`);
+  report.gutterMarks = await evaluate(`[...document.querySelectorAll('.editor__line--error')].map((x) => x.textContent)`);
+  await click('Save');
+  await sleep(100);
+  await evaluate(`(() => { const s = [...document.querySelectorAll('.darwin select')].slice(0, 2).find((x) => [...x.options].some((o) => o.textContent === 'My program (yours)')); s.value = [...s.options].find((o) => o.textContent === 'My program (yours)').value; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
   await sleep(100);
   await click('New game');
   await sleep(200);
   report.brokenGame = (await read()).problems;
-  // Back with a game loaded asks first (D130); Keep playing stays on the screen.
+  // Unsaved changes: switching program asks first; Keep editing keeps the text.
+  await evaluate(`(() => { const t = document.querySelector('.editor__text'); const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set; set.call(t, 'NOP\\nNOP'); t.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+  await sleep(200);
+  await evaluate(`(() => { const s = document.querySelector('.editor select'); s.value = 'new'; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+  await sleep(200);
+  report.discardAsks = await evaluate(`[...document.querySelectorAll('h2')].some((x) => x.textContent.includes('Throw away your changes?') && x.offsetParent !== null)`);
+  await click('Keep editing');
+  await sleep(200);
+  report.textKept = await evaluate(`document.querySelector('.editor__text').value`);
+  // The Manual tab, and its examples are blocked while there are unsaved changes.
+  await click('Manual');
+  await sleep(200);
+  report.manualSections = await evaluate(`document.querySelectorAll('.manual__section').length`);
+  report.manualBlockedNote = await evaluate(`!!document.querySelector('.manual .darwin__hint')`);
+  await click('Program');
+  await click('Save');
+  await sleep(100);
+  await click('Manual');
+  await sleep(100);
+  report.tryIt = await click('Put this in the editor');
+  await sleep(200);
+  report.afterTryIt = await evaluate(`({ tab: document.querySelector('[role=tab][aria-selected=true]')?.textContent, text: document.querySelector('.editor__text').value.split('\\n')[0] })`);  // Back with a game loaded asks first (D130); Keep playing stays on the screen.
   await evaluate("(() => { [...document.querySelectorAll('.darwin select')].slice(0, 1).forEach((s) => { s.value = 'preset:replicator'; s.dispatchEvent(new Event('change', { bubbles: true })); }); return true; })()");
   await click('New game');
   await sleep(200);

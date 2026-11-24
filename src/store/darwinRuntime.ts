@@ -2,6 +2,7 @@
 import { registerDarwinHooks } from './darwinResetHook';
 import { createDarwinStore } from './darwinStore';
 import { createRunner, type RunnerClock } from './darwinRunner';
+import { DEFAULT_PROTECTED_LIMIT, presetById } from '../core/darwin';
 import type { GameEvent } from '../core/darwin';
 import { createSafeStorage, getBrowserStorage } from './keyValueStorage';
 import { useScreenStore } from './screenStore';
@@ -21,6 +22,7 @@ export const useDarwinStore = createDarwinStore({
   storage: createDarwinStorage(createSafeStorage(getBrowserStorage())),
   random: Math.random,
   now: Date.now,
+  template: presetById('replicator').source(DEFAULT_PROTECTED_LIMIT),
 });
 
 /** Listeners for "the game changed, redraw" (the arena view). Called outside React, never sets state by itself. */

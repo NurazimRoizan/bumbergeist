@@ -66,6 +66,8 @@ export interface DarwinState {
   readonly pauseOn: readonly GameEventKind[];
   /** Keep PROBE events in the log (many; capped, design 5). Not saved. */
   readonly recordProbes: boolean;
+  /** The program in the editor. Kept in memory for the session, so leaving the screen keeps unsaved work (requirement 8.6). */
+  readonly editor: EditorState;
 
   setSetup(patch: Partial<Omit<DarwinSetup, 'choices'>>): void;
   setChoice(slot: 0 | 1, choice: SpeciesChoice): void;
@@ -80,11 +82,31 @@ export interface DarwinState {
   setCursor(cell: number | null): void;
   setPauseOn(kinds: readonly GameEventKind[]): void;
   setRecordProbes(on: boolean): void;
+  setEditorText(text: string): void;
+  setEditorName(name: string): void;
+  /** Opens a saved program, or a new one from the template when `id` is null. Unsaved changes are lost: ask first. */
+  openInEditor(id: string | null, template?: string): void;
+  /** Saves the editor: updates its program, or adds a new one. Returns the program id, or null when full. */
+  saveEditor(asNew?: boolean): string | null;
   /** Back to the first-launch state (Reset saved data). */
   reset(): void;
 }
 
+export interface EditorState {
+  /** The saved program being edited, or null for one not saved yet. */
+  readonly programId: string | null;
+  readonly name: string;
+  readonly text: string;
+  /** What was last saved (or opened), to tell when there are unsaved changes. */
+  readonly savedName: string;
+  readonly savedText: string;
+}
+
+export const NEW_PROGRAM_NAME = 'My program';
+
 export interface DarwinStoreDeps {
+  /** The text of a new program (the Replicator template). */
+  readonly template?: string;
   readonly storage: DarwinStorage;
   /** A number in [0, 1); injectable for tests. */
   readonly random: () => number;
@@ -96,7 +118,8 @@ const cleanName = (name: string): string => {
   return trimmed === '' ? 'Untitled' : trimmed;
 };
 
-export const createDarwinStore = ({ storage, random, now }: DarwinStoreDeps) => {
+export const createDarwinStore = ({ storage, random, now, template = '' }: DarwinStoreDeps) => {
+  const newEditor = (text: string): EditorState => ({ programId: null, name: NEW_PROGRAM_NAME, text, savedName: '', savedText: '' });
   const newSeed = (): number => 1 + Math.floor(random() * MAX_SEED);
   const initialSetup = (): DarwinSetup => storage.loadSetup() ?? { ...DEFAULT_SETUP, seed: newSeed() };
   let idCounter = 0;
@@ -124,6 +147,7 @@ export const createDarwinStore = ({ storage, random, now }: DarwinStoreDeps) => 
         cursor: null,
         pauseOn: [],
         recordProbes: false,
+        editor: newEditor(template),
 
         setSetup(patch) {
           writeSetup({ ...get().setup, ...patch });
@@ -163,6 +187,8 @@ export const createDarwinStore = ({ storage, random, now }: DarwinStoreDeps) => 
         },
         deleteProgram(id) {
           writePrograms(get().programs.filter((program) => program.id !== id));
+          // The editor keeps the text, now as a program that is not saved.
+          if (get().editor.programId === id) set((state) => ({ editor: { ...state.editor, programId: null, savedName: '', savedText: '' } }));
           // A slot that played the deleted program falls back to the default for that slot.
           const { choices } = get().setup;
           if (choices.some((choice) => choice.kind === 'program' && choice.id === id)) {
@@ -192,6 +218,35 @@ export const createDarwinStore = ({ storage, random, now }: DarwinStoreDeps) => 
         setRecordProbes(on) {
           set({ recordProbes: on });
         },
+        setEditorText(text) {
+          set((state) => ({ editor: { ...state.editor, text } }));
+        },
+        setEditorName(name) {
+          set((state) => ({ editor: { ...state.editor, name: name.slice(0, MAX_PROGRAM_NAME) } }));
+        },
+        openInEditor(id, text = template) {
+          const program = id === null ? undefined : get().programs.find((entry) => entry.id === id);
+          if (program === undefined) {
+            set({ editor: newEditor(text) });
+            return;
+          }
+          set({ editor: { programId: program.id, name: program.name, text: program.text, savedName: program.name, savedText: program.text } });
+        },
+        saveEditor(asNew = false) {
+          const { editor, programs } = get();
+          const existing = asNew || editor.programId === null ? undefined : programs.find((program) => program.id === editor.programId);
+          let id: string | null;
+          if (existing === undefined) {
+            id = get().addProgram(asNew && editor.programId !== null ? `${editor.name} copy` : editor.name, editor.text);
+          } else {
+            get().updateProgram(existing.id, { name: editor.name, text: editor.text });
+            id = existing.id;
+          }
+          if (id === null) return null;
+          const saved = get().programs.find((program) => program.id === id);
+          if (saved !== undefined) set({ editor: { programId: id, name: saved.name, text: saved.text, savedName: saved.name, savedText: saved.text } });
+          return id;
+        },
         reset() {
           set({
             programs: [],
@@ -202,6 +257,7 @@ export const createDarwinStore = ({ storage, random, now }: DarwinStoreDeps) => 
             cursor: null,
             pauseOn: [],
             recordProbes: false,
+            editor: newEditor(template),
           });
         },
       };

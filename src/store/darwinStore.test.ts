@@ -9,7 +9,7 @@ const setup = (seed = 0.5) => {
   const raw = { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => void data.set(key, value) };
   const storage = createDarwinStorage(createSafeStorage(raw));
   let clock = 1000;
-  const store = createDarwinStore({ storage, random: () => seed, now: () => (clock += 1) });
+  const store = createDarwinStore({ storage, random: () => seed, now: () => (clock += 1), template: 'TEMPLATE' });
   return { data, storage, store };
 };
 
@@ -66,6 +66,50 @@ describe('darwin store', () => {
     store.getState().addProgram('Mine', 'NOP');
     store.getState().reset();
     expect(store.getState()).toMatchObject({ programs: [], seenIntro: false, cursor: null, view: { version: 0 } });
+  });
+});
+
+describe('darwin store: the editor', () => {
+  it('starts with the template as an unsaved program called My program', () => {
+    const { store } = setup();
+    expect(store.getState().editor).toEqual({ programId: null, name: 'My program', text: 'TEMPLATE', savedName: '', savedText: '' });
+  });
+
+  it('saves a new program, then updates it, and keeps the editor in step with what was saved', () => {
+    const { store, storage } = setup();
+    store.getState().setEditorText('NOP');
+    const id = store.getState().saveEditor();
+    expect(id).not.toBeNull();
+    expect(store.getState().editor).toMatchObject({ programId: id, text: 'NOP', savedText: 'NOP', savedName: 'My program' });
+    store.getState().setEditorText('NOP\nNOP');
+    store.getState().setEditorName('Two');
+    expect(store.getState().saveEditor()).toBe(id);
+    expect(storage.loadPrograms()).toEqual([expect.objectContaining({ id, name: 'Two', text: 'NOP\nNOP' })]);
+  });
+
+  it('saves as a new program with "copy" in the name, and opens saved programs or the template', () => {
+    const { store } = setup();
+    store.getState().setEditorText('NOP');
+    const first = store.getState().saveEditor();
+    const second = store.getState().saveEditor(true);
+    expect(second).not.toBe(first);
+    expect(store.getState().programs.map((program) => program.name)).toEqual(['My program', 'My program copy']);
+    store.getState().openInEditor(first);
+    expect(store.getState().editor.programId).toBe(first);
+    store.getState().openInEditor(null);
+    expect(store.getState().editor.text).toBe('TEMPLATE');
+    store.getState().openInEditor(null, 'JMP 0');
+    expect(store.getState().editor).toMatchObject({ programId: null, text: 'JMP 0' });
+    store.getState().openInEditor('gone');
+    expect(store.getState().editor.programId).toBeNull();
+  });
+
+  it('keeps the text when the program being edited is deleted, as a program not saved', () => {
+    const { store } = setup();
+    store.getState().setEditorText('NOP');
+    const id = store.getState().saveEditor() ?? '';
+    store.getState().deleteProgram(id);
+    expect(store.getState().editor).toMatchObject({ programId: null, text: 'NOP', savedText: '' });
   });
 });
 

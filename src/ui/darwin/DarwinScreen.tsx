@@ -1,23 +1,24 @@
 ﻿import { House } from '@phosphor-icons/react';
-import { useEffect, useMemo, useState } from 'react';
-import { ARENA_SIZES, assemble, PRESETS, sizeCap } from '../../core/darwin';
-import type { AssembleResult, PresetId } from '../../core/darwin';
-import { buildConfig, choiceSource } from '../../store/darwinConfig';
+import { useState } from 'react';
+import type { KeyboardEvent } from 'react';
+import { ARENA_SIZES, PRESETS } from '../../core/darwin';
+import type { PresetId } from '../../core/darwin';
+import { buildConfig } from '../../store/darwinConfig';
 import { darwinRunner, useDarwinStore } from '../../store/darwinRuntime';
 import type { SpeciesChoice } from '../../store/darwinStorage';
 import { useScreenStore } from '../../store/screenStore';
 import { ArenaCanvas } from './arena/ArenaCanvas';
+import { EditorPane } from './EditorPane';
 import { LiveSummary } from './LiveSummary';
+import { Manual, Term } from './ManualView';
 import { Controls, EventLog, PauseOnMenu, PopulationGraph, ResultSheet, Timeline } from './Playback';
 import './darwin.css';
 
 /**
- * Darwin 1961, bare-bones version (darwin-1961 task 3.3): a program box, the opponent, the seed, playback controls
- * and the arena printed as text. It exists to try the engine in the browser before the real arena view (task 4)
- * and the full layout (task 8). Reached with `?darwin` in the address only; the home screen is unchanged.
+ * The Darwin 1961 screen. Left: the editor and the Manual, as tabs. Right: the game (setup, controls, timeline,
+ * arena, graph, log). Reached with `?darwin` until its home button lands (task 9.1). The library, the full setup
+ * sheet and the final layout are tasks 7 and 8.
  */
-
-const MY_PROGRAM = 'My program';
 
 const choiceKey = (choice: SpeciesChoice): string => `${choice.kind}:${choice.id}`;
 const parseChoiceKey = (key: string): SpeciesChoice | null => {
@@ -27,10 +28,11 @@ const parseChoiceKey = (key: string): SpeciesChoice | null => {
   return null;
 };
 
-const statusLine = (result: AssembleResult, limit: number, cap: number): string =>
-  result.ok
-    ? `Size ${result.species.size} of ${cap}, entry ${result.species.entry}, ${result.species.protectedOffsets.length} of ${limit} protected.`
-    : `${result.errors.length} ${result.errors.length === 1 ? 'problem' : 'problems'}.`;
+type Tab = 'program' | 'manual';
+const TABS: readonly { readonly id: Tab; readonly label: string }[] = [
+  { id: 'program', label: 'Program' },
+  { id: 'manual', label: 'Manual' },
+];
 
 export default function DarwinScreen() {
   const goHome = useScreenStore((s) => s.goHome);
@@ -38,26 +40,7 @@ export default function DarwinScreen() {
   const setup = useDarwinStore((s) => s.setup);
   const problems = useDarwinStore((s) => s.setupProblems);
   const view = useDarwinStore((s) => s.view);
-
-  const mine = programs.find((program) => program.name === MY_PROGRAM);
-  const [draft, setDraft] = useState<string>(() => mine?.text ?? choiceSource({ kind: 'preset', id: 'replicator' }, [], setup.protectedLimit)?.text ?? '');
-  const [checked, setChecked] = useState(draft);
-  useEffect(() => {
-    const handle = window.setTimeout(() => setChecked(draft), 150);
-    return () => window.clearTimeout(handle);
-  }, [draft]);
-  const cap = sizeCap(setup.arenaSize);
-  const assembled = useMemo(
-    () => assemble(checked, { arenaSize: setup.arenaSize, protectedLimit: setup.protectedLimit, sizeCap: cap }),
-    [checked, setup.arenaSize, setup.protectedLimit, cap],
-  );
-
-  const useAsSpecies1 = (): void => {
-    const store = useDarwinStore.getState();
-    const existing = store.programs.find((program) => program.name === MY_PROGRAM);
-    const id = existing === undefined ? store.addProgram(MY_PROGRAM, draft) : (store.updateProgram(existing.id, { text: draft }), existing.id);
-    if (id !== null) store.setChoice(0, { kind: 'program', id });
-  };
+  const [tab, setTab] = useState<Tab>('program');
 
   const newGame = (): void => {
     const store = useDarwinStore.getState();
@@ -70,9 +53,16 @@ export default function DarwinScreen() {
     darwinRunner.load(built.config);
   };
 
+  const onTabKey = (event: KeyboardEvent<HTMLButtonElement>): void => {
+    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+    event.preventDefault();
+    const next = tab === 'program' ? 'manual' : 'program';
+    setTab(next);
+    document.getElementById(`darwin-tab-${next}`)?.focus();
+  };
+
   const session = darwinRunner.session;
   const cells = session === null ? setup.arenaSize : session.game.arena.size;
-
   const options = [
     ...PRESETS.map((preset) => ({ key: `preset:${preset.id}`, label: preset.name })),
     ...programs.map((program) => ({ key: `program:${program.id}`, label: `${program.name} (yours)` })),
@@ -85,33 +75,34 @@ export default function DarwinScreen() {
           <House size={28} weight="bold" aria-hidden="true" />
         </button>
         <h1 className="darwin__title">Darwin 1961</h1>
-        <p className="darwin__tagline">The original rules, nearly as the Bell Labs engineers played it. (Test screen.)</p>
+        <p className="darwin__tagline">The original rules, nearly as the Bell Labs engineers played it.</p>
       </header>
       <main className="darwin__main">
-        <section className="darwin__panel" aria-labelledby="darwin-program">
-          <h2 id="darwin-program">Your program</h2>
-          <textarea
-            className="darwin__code"
-            value={draft}
-            spellCheck={false}
-            aria-label="Program text"
-            onChange={(event) => setDraft(event.target.value)}
-          />
-          <p className="darwin__status" role="status">
-            {statusLine(assembled, setup.protectedLimit, cap)}
-          </p>
-          {!assembled.ok && (
-            <ul className="darwin__errors">
-              {assembled.errors.slice(0, 8).map((error) => (
-                <li key={`${error.line}:${error.column}:${error.message}`}>
-                  Line {error.line}: {error.message} {error.hint ?? ''}
-                </li>
-              ))}
-            </ul>
-          )}
-          <button type="button" className="nb-button" onClick={useAsSpecies1}>
-            Save as species 1
-          </button>
+        <section className="darwin__panel" aria-label="Program and manual">
+          <div className="darwin__tabs" role="tablist" aria-label="Left panel">
+            {TABS.map((entry) => (
+              <button
+                key={entry.id}
+                id={`darwin-tab-${entry.id}`}
+                type="button"
+                role="tab"
+                className="darwin__tab"
+                aria-selected={tab === entry.id}
+                aria-controls={`darwin-panel-${entry.id}`}
+                tabIndex={tab === entry.id ? 0 : -1}
+                onClick={() => setTab(entry.id)}
+                onKeyDown={onTabKey}
+              >
+                {entry.label}
+              </button>
+            ))}
+          </div>
+          <div id="darwin-panel-program" role="tabpanel" aria-labelledby="darwin-tab-program" hidden={tab !== 'program'}>
+            <EditorPane />
+          </div>
+          <div id="darwin-panel-manual" role="tabpanel" aria-labelledby="darwin-tab-manual" hidden={tab !== 'manual'}>
+            <Manual onOpenEditor={() => setTab('program')} />
+          </div>
         </section>
 
         <section className="darwin__panel" aria-labelledby="darwin-game">
@@ -119,7 +110,7 @@ export default function DarwinScreen() {
           <div className="darwin__row">
             {([0, 1] as const).map((slot) => (
               <label key={slot}>
-                Species {slot + 1}{' '}
+                <Term id="species">Species</Term> {slot + 1}{' '}
                 <select
                   value={choiceKey(setup.choices[slot])}
                   onChange={(event) => {
@@ -136,7 +127,7 @@ export default function DarwinScreen() {
               </label>
             ))}
             <label>
-              Arena{' '}
+              <Term id="arena">Arena</Term>{' '}
               <select value={String(setup.arenaSize)} onChange={(event) => useDarwinStore.getState().setSetup({ arenaSize: Number(event.target.value) })}>
                 {ARENA_SIZES.map((size) => (
                   <option key={size} value={String(size)}>
