@@ -260,6 +260,8 @@ const runOne = (game: Game): void => {
     game.pc = pc;
     exterminate(game, caller.species, makeViolation(game, caller, opName, thrown));
   }
+  // The instruction that reaches the time limit ends the game at once, so `step(game, timeLimit)` finishes it.
+  if (game.result === null && game.t >= game.config.timeLimit) timeOut(game);
 };
 
 export interface StepOptions {

@@ -261,6 +261,12 @@ describe('time and the end of the game', () => {
     expect(eventsOf(game, 'end')).toHaveLength(1);
   });
 
+  it('ends on the instruction that reaches the limit, so one step of exactly the limit finishes the game', () => {
+    const game = solo('JMP 0', { timeLimit: 50 });
+    expect(step(game, 50).executed).toBe(50);
+    expect(game.result).toEqual({ reason: 'time-out', winner: 2, t: 50 });
+  });
+
   it('equal cells at time-out is a draw', () => {
     const game = makeGame({
       programs: [`JMP 0\n${filler(29)}`, filler(30)],
