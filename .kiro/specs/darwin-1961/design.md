@@ -1,4 +1,4 @@
-# Design: Darwin 1961
+﻿# Design: Darwin 1961
 
 Read `requirements.md` first (same folder). Decisions D117 to D123 are there; the project decision log is in `theme-foundation/requirements.md`. Sources for the rules: `docs/references/darwin-1971-extracted.txt` and `darwin-1971-notes.md`.
 
@@ -105,14 +105,14 @@ State kept by the umpire (inside `DarwinGame`):
 ### 3.1 `PROBE loc`
 
 1. `loc` must be in the arena (else violation).
-2. If the cell has an occupant `o` of a **different species** and the cell is protected (`protectedMask[loc - origin[o]]`), control passes to `o` (3.5). The instruction does not complete, and nothing is written.
+2. If the cell has an occupant `o` that is **a different individual from the caller** (any species, D-H) and the cell is protected (`protectedMask[loc - origin[o]]`), control passes to `o` (3.5). The instruction does not complete, and nothing is written.
 3. Otherwise compute `hisno` (the occupant's species number, or 0) and the free-space limits: for an occupied cell, start from the occupant's block `[origin, origin + S)`; for a free cell, start from `[loc, loc + 1)`; then extend left and right across free cells (`owner == 0`) until a cell is occupied or the arena edge is reached. `bot` is the first cell, `top` is the last cell + 1, as in the paper.
 4. Write the results into three own cells starting at `ea(B)`: `cell[r].b = hisno`; `cell[r+1].b = bot - (r+1)`; `cell[r+2].b = top - (r+2)`, where `r = ea(B)` and the limits are stored **relative to the cell they sit in**. A result cell can then be used directly as an indirect pointer: `CLAIM @r1` claims at `bot`, and `PROBE @r2` probes at `top`. (The paper's calls returned absolute numbers in registers; relative-to-cell is our version for a position-independent language.)
 5. Set `lastProbe[i] = { loc, bot, top }` and reset `sinceCall`.
 
 ### 3.2 `KILL loc`
 
-Legal only if `lastProbe` exists and `bot <= loc < top` (deviation D-G, requirement 4.4). Removes the individual at `loc` if there is one (no occupant: nothing happens, no violation), clears its cells in `owner`, zeroes its words, marks it dead, and logs a `kill` event. If it was the individual in control (a suicide), control passes by D-C (3.5). Resets `sinceCall`.
+Legal only if `lastProbe` exists and `bot <= loc < top` (deviation D-G, requirement 4.4). Removes the individual at `loc` if there is one (no occupant: nothing happens, no violation), clears its cells in `owner`, **keeps its words** (the corpse, D-J), marks it dead, and logs a `kill` event. If it was the individual in control (a suicide), control passes by D-C (3.5). Resets `sinceCall`.
 
 ### 3.3 `CLAIM origin`
 
@@ -189,14 +189,19 @@ All presets are shown in the Library with the one-line story and a note that the
 
 All pure functions except `draw.ts`, which only draws.
 
-- `layout.ts`: `computeLayout({ cells, width, height, minTile = 12, maxTile = 28 })` returns `{ cols, rows, tile, gap, rowGutter, width, height, cellRect(i) }`. Columns are chosen so tiles are between 12 and 28 px (about 40 columns at 1,000 px wide for 1,000 cells); the left gutter holds the row address labels (`0`, `40`, `80`, ...), drawn in small text; a thin gap between rows. A test checks every cell index maps to a unique rect inside the canvas.
+- `layout.ts`: `computeLayout({ cells, width, height, minTile, maxTile = 28 })` (`minTile` is 12 up to 2,000 cells and 4 for the 10,000-cell original size; below 14 px the glyphs become dots and below 8 px the patterns are not drawn, and the Details panel and inspector carry the information; at that size strips are told apart by hue and by the species legend only, which the Manual says) returns `{ cols, rows, tile, gap, rowGutter, width, height, cellRect(i) }`. Columns are chosen so tiles are between 12 and 28 px (about 40 columns at 1,000 px wide for 1,000 cells); the left gutter holds the row address labels (`0`, `40`, `80`, ...), drawn in small text; a thin gap between rows. A test checks every cell index maps to a unique rect inside the canvas.
 - `strips.ts`: `buildStrips(view, layout)` turns the live individuals into per-row segments `{ row, fromCol, toCol, species, capLeft, capRight, continuesLeft, continuesRight, hasControl }`. A block that crosses a row break becomes two segments; `continues*` draws a small chevron on both halves so it reads as one block.
-- `draw.ts`: `drawArena(ctx, layout, view, theme, effects, nowMs)`. Draw order: tiles, strips (fill, then pattern), protected-cell marks, entry glyphs, the instruction-pointer highlight, effects, the cursor. Colors come from `COLORS` (read at draw time, as the token file says); player/enemy hues for species 1 and 2, with 3 and 4 reserved by `speciesPalette(slot)`.
+- `draw.ts`: `drawArena(ctx, layout, view, theme, effects, nowMs)`. A free cell whose word is not empty (a corpse, D-J) is drawn as a faded tombstone tile with a tiny mark; `view.isCorpse(cell)` supplies it. Draw order: tiles, strips (fill, then pattern), protected-cell marks, entry glyphs, the instruction-pointer highlight, effects, the cursor. Colors come from `COLORS` (read at draw time, as the token file says); player/enemy hues for species 1 and 2, with 3 and 4 reserved by `speciesPalette(slot)`.
 - `patterns.ts`: a distinct mark per species slot drawn over the strip: slot 0 dots, slot 1 diagonal stripes, slot 2 checks, slot 3 zigzag. Combined with hue, this meets "not color alone" (WCAG 1.4.1). Contrast of strip vs tile and of marks vs strip is tested against both palettes (3:1 non-text, requirement 7.9).
 - `glyphs.ts`: flat `Path2D` heads, one per species and theme (ghost, pumpkin, duck, crab), drawn on each individual's entry cell. Below a 14 px tile they are replaced by a filled dot. They are redrawn simple shapes, not the 3D models, and are the only art in this mode; the owner may replace them later (`docs/assets-required.md` gets a short section).
 - `effects.ts`: a queue of `{ kind, cell, from?, startMs, durationMs }` pushed from events. Time-based progress is computed in `draw`; no animation library is needed, and no store is touched. With reduced motion, effects become a static mark held 400 ms. At high speed effects are dropped by a cap of 40 alive, newest first.
 - `ArenaCanvas.tsx`: owns the canvas, a `ResizeObserver`, device-pixel-ratio scaling, pointer and keyboard handling (cursor, arrows, Home/End), and the dirty-flag draw loop. The cell inspector is a normal React popover fed by the cursor cell (a selector on the store's `cursor`).
 - Accessibility: the canvas has `role="img"` with a short label; the polite live region and Details panel read from `summaryText(view)` (a pure function in `stats.ts`, rate limited to once per 4 seconds of wall time while running, immediately on pause or end).
+
+## 8b. Options added after review (D124 to D128)
+
+- **10,000-cell original size:** all engine arrays are sized by A; the free-space scan stays a linear walk, which is measured in task 1.8 at 10,000 cells too. The default time limit shown in the setup for this size is 10,000,000.
+- **Batch run (requirement 13, stretch):** unBatch(config, seeds, { onProgress, signal }) runs games back to back in slices of about 8 ms, yielding to the browser between slices, and returns per-seed results from stats.ts.
 
 ## 9. Requirement changes found while designing
 
@@ -220,7 +225,7 @@ Applied to `requirements.md` in the same commit as this design:
 ## 11. Testing
 
 - `isa`, `assemble`: table-driven, one case per op, mode and error; round trip with `disassemble`.
-- `game`: one small hand-built scenario per rule in requirements 3 to 6 (each asserting the exact `Violation`), including: probe of a free cell, probe of an occupied cell, protected probe passing control, same-species protected probe not passing control, kill without probe, claim into a killed space, a copy loop producing a working child, control passing on death, end by last species, by time-out, and a draw.
+- `game`: one small hand-built scenario per rule in requirements 3 to 6 (each asserting the exact `Violation`), including: probe of a free cell, probe of an occupied cell, protected probe passing control, a protected probe of a same-species sibling passing control (D-H), probing your own cell keeping control, a killed individual's words staying readable (D-J), kill without probe, claim into a killed space, a copy loop producing a working child, control passing on death, end by last species, by time-out, and a draw.
 - `determinism` (20 seeds twice), `replay` (scrub to t equals running to t, for 50 random t), `fuzz` (200 random programs and seeds: no throw, no overlap in `owner`, always ends), `perf` (default game under 2 s in node; the measured number is written into the design).
 - `presets`: the three outcome checks of requirement 9.2, plus "each assembles and has no violations against itself".
 - `arena/*`: layout (unique rects), strips (a block across a row break), patterns and palette contrast for both themes, `summaryText`.
@@ -232,6 +237,7 @@ Applied to `requirements.md` in the same commit as this design:
 |---|---|
 | The presets are hard to write in a new language and may not show the paper's behavior | Tuned in the tasks with the real engine; thresholds come from measurements; if the ISA blocks a behavior the ISA changes before the presets are final (the engine tasks come first, presets after) |
 | Games are slow or the page janks at top speed | Time-budgeted batches, dirty-flag drawing, the Web Worker fallback behind the same `step` API; perf test |
+| Siblings hand control to each other forever (literal reading of D-H) | Each pass is an umpire call, so the loop limit does not fire; the time limit ends it. The presets are written to avoid it (they skip cells that the last probe shows are their own species), and the balance report records how often it happens |
 | Players find assembly too hard | The Manual builds a replicator step by step; the Library has copyable examples; clear plain-language errors; the Replicator template is the default program |
 | A game that never ends interestingly (no one can kill anyone) | The time limit always ends it; a time-out winner by territory; the presets are chosen to show decisive games |
 | Accessibility of a canvas | Text alternative, keyboard cursor, inspector, patterns not just hue, tested contrast |

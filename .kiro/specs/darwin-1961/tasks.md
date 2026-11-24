@@ -1,4 +1,4 @@
-# Implementation Plan: Darwin 1961
+﻿# Implementation Plan: Darwin 1961
 
 Order: the engine first and finished (pure, tested, no UI), then the presets, then a bare-bones screen to play a real game in the browser, then the arena view, then the editor, manual and library, then the entry points. After each task the app builds and the kids' game is unchanged; a player cannot reach this mode until task 9. Do not edit `src/core/` outside `src/core/darwin/`. Do not change the 3D scene or the camera.
 
@@ -13,7 +13,7 @@ Gates after every task: `npm run build`, `npm run lint` (0 problems), `npm test`
     - _Requirements: 2.1 to 2.7; Design: 2.4_
   - [ ] 1.3 Create `game.ts` with the arena (typed arrays), individuals, `step(n, { stopOn })` and the instruction semantics for `DAT`, `NOP`, `MOV`, `ADD`, `SUB`, `JMP`, `JZ`, `JNZ`, `DJN`, `SEQ`, `SNE`, `SLT` (addressing modes, 32-bit wrap, own-write rule, fetch inside own block, executed data) with one test per op and mode and per violation of those kinds
     - _Requirements: 2.2, 2.3, 5.1, 5.2, 5.3; Design: 2.2, 2.3, 3.6_
-  - [ ] 1.4 Create `umpire.ts` and wire `PROBE`, `KILL`, `CLAIM` into `game.ts`: free-space limits, result cells relative to the cell they sit in, `lastProbe` (set, cleared on control change, per individual), the legality rules of 4.4, protected probe passing control to the entry point, same-species protected probe not passing control, kill with no occupant, claim into a space freed by a kill, claim size and free checks; every violation recorded with its exact kind and `violationText`
+  - [ ] 1.4 Create `umpire.ts` and wire `PROBE`, `KILL`, `CLAIM` into `game.ts`: free-space limits, result cells relative to the cell they sit in, `lastProbe` (set, cleared on control change, per individual), the legality rules of 4.4, protected probe passing control to the entry point, a protected probe of a same-species sibling passing control (D-H), probing your own cell keeping control, kill with no occupant and the corpse keeping its words (D-J), claim into a space freed by a kill, claim size and free checks; every violation recorded with its exact kind and `violationText`
     - _Requirements: 4.1 to 4.8, 5.1, 5.4, 5.6; Design: 3_
   - [ ] 1.5 Control and end: control on death (D-C), extermination, the loop limit (D-F), the time limit, end reasons and the winner by territory with a draw (D-E); `stats.ts` with cells per species, counters (individuals created, kills made and suffered) and the result summary; tests for each end reason
     - _Requirements: 5.5, 6.1 to 6.3; Design: 3.5, 3.7_
@@ -21,7 +21,7 @@ Gates after every task: `npm run build`, `npm run lint` (0 problems), `npm test`
     - _Requirements: 3.1 to 3.5; Design: 4_
   - [ ] 1.7 Create `snapshot.ts` (`snapshot`, `restore`, `runTo`) and the population sampling in `stats.ts` with tests: restore then run equals running straight through, for 50 random times; the sample count stays within about 1,200 points
     - _Requirements: 10.4, 10.6; Design: 5_
-  - [ ] 1.8 Add the cross-cutting engine tests: determinism (20 seeds twice, full event lists equal), fuzz (200 random programs and seeds: never throws, `owner` never shows overlap, always ends), performance (a default 1,000-cell, 2,000,000-instruction game; write the measured time into design section 5, and if it is over 2 s say so and ask the owner before changing the budget). `src/core` outside `darwin/` unchanged
+  - [ ] 1.8 Add the cross-cutting engine tests: determinism (20 seeds twice, full event lists equal), fuzz (200 random programs and seeds: never throws, `owner` never shows overlap, always ends), performance (also one run at 10,000 cells; a default 1,000-cell, 2,000,000-instruction game; write the measured time into design section 5, and if it is over 2 s say so and ask the owner before changing the budget). `src/core` outside `darwin/` unchanged
     - _Requirements: 12.1 to 12.4; Design: 11_
 
 - [ ] 2. Presets and balance (needs task 1)
@@ -29,7 +29,7 @@ Gates after every task: `npm run build`, `npm run lint` (0 problems), `npm test`
     - _Requirements: 9.1, 9.3; Design: 7_
   - [ ] 2.2 Write `presets/virus.ts` (15 cells; protects `min(15, limit)` cells) and `presets/hunter.ts` (about 44 cells, loss flag and poke increment) and `presets/index.ts` with the one-line stories
     - _Requirements: 9.1, 9.3; Design: 7_
-  - [ ] 2.3 Create the balance report (`presets.report.test.ts`, skipped by default, like the level lab reports) and `docs/darwin-balance.md`: each pair over at least 50 seeds at protected limits 20, 10, 5 and 0. Check the three claims of requirement 9.2 (the Virus is never killed at limit 20; the Replicator's population grows; the Hunter beats the Replicator in most seeds), set the thresholds from the measured numbers, and turn them into real tests. Show the owner the table before finishing
+  - [ ] 2.3 Create the balance report (`presets.report.test.ts`, skipped by default, like the level lab reports) and `docs/darwin-balance.md`: each pair over at least 50 seeds at protected limits 20, 10, 5 and 0. Include how often siblings pass control back and forth. Check the three claims of requirement 9.2 (the Virus is never killed at limit 20; the Replicator's population grows; the Hunter beats the Replicator in most seeds), set the thresholds from the measured numbers, and turn them into real tests. Show the owner the table before finishing
     - _Requirements: 9.2, 9.4, 12.1_
 
 - [ ] 3. Store, runner and a bare-bones screen (a text arena, to try a real game in the browser)
@@ -45,7 +45,7 @@ Gates after every task: `npm run build`, `npm run lint` (0 problems), `npm test`
     - _Requirements: 7.1, 7.2; Design: 8_
   - [ ] 4.2 Create `arena/patterns.ts`, `arena/glyphs.ts` and `speciesPalette` with a contrast test over both palettes (strip against tile, marks against strip, protected mark; 3:1 for non-text) and a test that the four patterns differ. Show the owner the glyphs (ghost, pumpkin, duck, crab) and the strips in both themes for approval before going on, and do not change the existing palettes
     - _Requirements: 7.2, 7.4, 7.9_
-  - [ ] 4.3 Create `arena/draw.ts` and `arena/effects.ts` (probe ring, kill bonk, claim sparkle, control arc, extermination, instruction-pointer and control highlight, the protected mark, reduced motion, an effect cap) and `ArenaCanvas.tsx` (resize, device pixel ratio, dirty-flag drawing, no store updates inside drawing). Measure the frame time at 2,000 cells and write it down
+  - [ ] 4.3 Create `arena/draw.ts` and `arena/effects.ts` (tombstone tiles for corpses, the 10,000-cell small-tile mode, probe ring, kill bonk, claim sparkle, control arc, extermination, instruction-pointer and control highlight, the protected mark, reduced motion, an effect cap) and `ArenaCanvas.tsx` (resize, device pixel ratio, dirty-flag drawing, no store updates inside drawing). Measure the frame time at 2,000 cells and write it down
     - _Requirements: 7.3, 7.5, 7.6; Design: 8_
   - [ ] 4.4 Add the cell inspector and the keyboard cursor (arrow keys, Home/End, Go to address), the live region and the Details panel (`summaryText`, rate limited), and `role="img"` labelling, with tests for the keyboard model and the summary text
     - _Requirements: 7.7, 7.8_
@@ -87,3 +87,7 @@ Gates after every task: `npm run build`, `npm run lint` (0 problems), `npm test`
     - _Requirements: 7.8, 7.9, 11.3, 11.4_
   - [ ] 9.4 Final gates: build, lint 0, all tests, `src/core` outside `darwin/` unchanged, bundle size of the lazy Darwin chunk and the unchanged kids' first-load size recorded; add the owner's decisions D117 to D123 to the log in `theme-foundation/requirements.md`
     - _Requirements: 12.6_
+
+- [ ] 10. Stretch (only after task 9 and the owner says go)
+  - [ ] 10.1 `runBatch` in `src/core/darwin/` with tests (same results as single runs for the same seeds, cancel works, progress reported), the "Run 20 seeds" button, progress bar, summary and per-seed list
+    - _Requirements: 13.1 to 13.3; Design: 8b_
