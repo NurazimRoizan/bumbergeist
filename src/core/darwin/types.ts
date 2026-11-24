@@ -43,18 +43,20 @@ export const OP = {
   CLAIM: 14,
 } as const satisfies Record<OpName, number>;
 
-/** Operand modes (design 2.2). The source syntax is `#n`, `n`, `@n` and `=n`. */
+/** Operand modes (design 2.2). The source syntax is `#n`, `n`, `@n`, `=n` and `&n`. */
 export const MODE = {
   IMMEDIATE: 0,
   RELATIVE: 1,
   INDIRECT: 2,
   ABSOLUTE: 3,
+  /** Where a number is read, the absolute address of the cell at pc + n instead of its contents. */
+  ADDRESS: 4,
 } as const;
 
 export type Mode = (typeof MODE)[keyof typeof MODE];
 
 /** The source prefix of each mode, indexed by mode number. */
-export const MODE_PREFIX: readonly string[] = ['#', '', '@', '='];
+export const MODE_PREFIX: readonly string[] = ['#', '', '@', '=', '&'];
 
 /** One cell of the arena. Numbers live in `b` by convention. */
 export interface Word {

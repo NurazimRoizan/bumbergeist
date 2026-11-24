@@ -241,18 +241,54 @@ describe('assemble: errors', () => {
   });
 });
 
+describe('assemble: SIZE, ARENA and the address-of mode', () => {
+  it('fills in SIZE as the number of words, wherever a number is allowed, with plus or minus', () => {
+    const species = ok('MOV #SIZE, 3\nADD #SIZE-1, 3\nSUB #size+2, 3\nDAT #0, SIZE');
+    expect(species.words[0].a).toBe(4);
+    expect(species.words[1].a).toBe(3);
+    expect(species.words[2].a).toBe(6);
+    expect(species.words[3].b).toBe(4);
+  });
+
+  it('fills in ARENA from the option (default 1,000), also after =', () => {
+    expect(ok('PROBE =ARENA-1, 2\nNOP\nDAT\nDAT\nDAT').words[0]).toEqual(word(OP.PROBE, MODE.ABSOLUTE, 999, MODE.RELATIVE, 2));
+    expect(ok('PROBE =ARENA-1, 2\nNOP\nDAT\nDAT\nDAT', { arenaSize: 400 }).words[0].a).toBe(399);
+    expect(ok('MOV #ARENA, 1\nDAT', { arenaSize: 10000 }).words[0].a).toBe(10000);
+  });
+
+  it('refuses SIZE and ARENA as label names', () => {
+    expect(bad('size: NOP')[0].message).toMatch(/built-in constant/);
+    expect(bad('Arena: NOP')[0].message).toMatch(/built-in constant/);
+  });
+
+  it('reads &n as the address of a cell, in value places only', () => {
+    const species = ok('here: ADD &0, 3\nSEQ &2, #7\nMOV &here, 2\nDAT #0, 0');
+    expect(species.words[0]).toEqual(word(OP.ADD, MODE.ADDRESS, 0, MODE.RELATIVE, 3));
+    expect(species.words[1]).toEqual(word(OP.SEQ, MODE.ADDRESS, 2, MODE.IMMEDIATE, 7));
+    expect(species.words[2]).toEqual(word(OP.MOV, MODE.ADDRESS, -2, MODE.RELATIVE, 2));
+    expect(assemble('DAT &1, &2').ok).toBe(true);
+  });
+
+  it('refuses & where a cell is needed, and with SIZE or ARENA', () => {
+    for (const line of ['JMP &1', 'MOV 1, &2', 'ADD #1, &3', 'PROBE &1, 2', 'PROBE 1, &2', 'KILL &1', 'CLAIM &1', 'DJN &1, 2']) {
+      expect(bad(line)[0].message, line).toMatch(/needs a cell here, and '&' gives a number/);
+    }
+    expect(bad('ADD &SIZE, 1')[0].message).toMatch(/SIZE and ARENA are numbers/);
+  });
+});
 describe('disassemble', () => {
   it('prints the canonical text of each shape', () => {
     expect(disassemble(word(OP.MOV, MODE.INDIRECT, 3, MODE.RELATIVE, 5))).toBe('MOV @3, 5');
     expect(disassemble(word(OP.ADD, MODE.IMMEDIATE, 1, MODE.ABSOLUTE, 9))).toBe('ADD #1, =9');
     expect(disassemble(word(OP.KILL, MODE.RELATIVE, -2, MODE.IMMEDIATE, 0))).toBe('KILL -2');
     expect(disassemble(word(OP.NOP, MODE.IMMEDIATE, 0, MODE.IMMEDIATE, 0))).toBe('NOP');
+    expect(disassemble(word(OP.ADD, MODE.ADDRESS, 4, MODE.RELATIVE, 5))).toBe('ADD &4, 5');
     expect(disassemble(EMPTY_WORD)).toBe('DAT #0, #0');
     expect(disassemble(word(99, MODE.IMMEDIATE, 1, MODE.RELATIVE, 2))).toBe('??? #1, 2');
   });
 
   it('round-trips every instruction in every operand mode', () => {
-    const modes = [MODE.IMMEDIATE, MODE.RELATIVE, MODE.INDIRECT, MODE.ABSOLUTE];
+    const modes = [MODE.IMMEDIATE, MODE.RELATIVE, MODE.INDIRECT, MODE.ABSOLUTE, MODE.ADDRESS];
     let checked = 0;
     for (const info of ISA) {
       const aModes = info.a === null ? [MODE.IMMEDIATE] : modes;
@@ -273,7 +309,7 @@ describe('disassemble', () => {
         }
       }
     }
-    expect(checked).toBeGreaterThan(60);
+    expect(checked).toBeGreaterThan(100);
   });
 
   it('recognises the empty word', () => {

@@ -291,3 +291,55 @@ describe('time and the end of the game', () => {
   });
 
 });
+
+describe('address-of mode and the built-in constants at run time', () => {
+  const at = (origin: number, program: string) =>
+    makeGame({
+      programs: [program, filler(30)],
+      placements: [
+        { species: 1, origin },
+        { species: 2, origin: 300 },
+      ],
+    });
+
+  it('&n is the absolute address of the cell, wherever the program was placed', () => {
+    for (const origin of [0, 50, 120]) {
+      const game = at(origin, 'MOV &0, 3\nMOV &2, 2\nNOP\nDAT');
+      run(game, 1);
+      expect(wordAt(game, origin + 3).b).toBe(origin);
+      run(game, 1);
+      expect(wordAt(game, origin + 3).b).toBe(origin + 3);
+      expect(wordAt(game, origin + 3).op).toBe(OP.DAT);
+    }
+  });
+
+  it('works in ADD, SUB, SEQ and SLT, so a program can compare an address with ARENA', () => {
+    const game = at(50, 'MOV #0, 5\nADD &0, 4\nSLT &0, #ARENA\nJMP 1\nDAT #0, 0\nDAT');
+    run(game, 2);
+    expect(wordAt(game, 55).b).toBe(51); // the address of the ADD itself
+    run(game, 1);
+    expect(game.pc).toBe(50 + 4); // address 52 < 400, so SLT skipped the JMP
+  });
+
+  it('gives an address outside the arena as a fault', () => {
+    const game = at(0, 'MOV &500, 2\nNOP\nNOP');
+    run(game, 1);
+    expect(game.species[0].stats.exterminated?.kind).toBe('address-out-of-arena');
+  });
+
+  it('is refused where a cell is needed, if a program rewrites itself into that', () => {
+    const game = at(0, 'JMP 1\nNOP');
+    game.arena.aMode[0] = MODE.ADDRESS;
+    run(game, 1);
+    expect(game.species[0].stats.exterminated?.kind).toBe('bad-operand');
+  });
+
+  it('lets a program probe the last cell of the arena with ARENA, and read where its free space ends', () => {
+    const game = at(0, 'PROBE =ARENA-1, 1\nDAT\nDAT\nDAT');
+    run(game, 1);
+    // Species 2 holds [300, 330); the last cell is free and the free run is [330, 400).
+    expect(game.current?.lastProbe).toEqual({ loc: 399, bot: 330, top: 400 });
+    // top as an absolute number: the stored limit plus the address of the cell it sits in.
+    expect(wordAt(game, 3).b + 3).toBe(400);
+  });
+});

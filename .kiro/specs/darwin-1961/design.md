@@ -43,8 +43,9 @@ A cell holds one word: `{ op, aMode, a, bMode, b }`. `op` is a small integer, mo
 | `n` | relative (default) | `pc + n` | `cell[ea].b` |
 | `@n` | indirect | `t = pc + n`, then `ea = t + cell[t].b` | `cell[ea].b` |
 | `=n` | absolute | `n` | `cell[ea].b` |
+| `&n` | address-of (D129) | none, it cannot name a cell | `pc + n`, the absolute address of the cell (must be inside the arena) |
 
-Every `ea` must lie in `0..A-1`, otherwise the individual's species is exterminated (`address-out-of-arena`; no wrapping). Indirect addressing is relative to the pointer's own cell, so a copied pointer to something inside the body still points inside the body of the copy. That is what makes code relocatable for free: **copying a word copies its relative operands**, and only pointers to things outside the body (a scan position, say) need care. This is the 1961 "relocation" problem in our terms, and Vyssotsky's five-instruction move-and-relocate loop becomes the four-instruction copy loop of section 7.
+The address-of mode is allowed only where a number is read (the `value` role, and in `DAT`); `MOV &n, target` writes `DAT #0, #address` like `MOV #n`. Every `ea` must lie in `0..A-1`, otherwise the individual's species is exterminated (`address-out-of-arena`; no wrapping). Indirect addressing is relative to the pointer's own cell, so a copied pointer to something inside the body still points inside the body of the copy. That is what makes code relocatable for free: **copying a word copies its relative operands**, and only pointers to things outside the body (a scan position, say) need care. This is the 1961 "relocation" problem in our terms, and Vyssotsky's five-instruction move-and-relocate loop becomes the four-instruction copy loop of section 7.
 
 ### 2.3 Instructions
 
@@ -86,6 +87,7 @@ ptr:    DAT  #0, 40             ; data word: a, b
 
 - One instruction or data word per line; **size S = number of such lines**. A label points to the offset of the next word.
 - A label can be used as an operand. An operand that is a label becomes a relative offset (`label - thisOffset`) for relative, indirect and jump operands, so labels never break relocation. `=label` is an error (an absolute address of a label is meaningless in a relocatable program).
+- Built-in constants (D129): `SIZE` is the number of words (so `MOV #SIZE, count` stays right when the program is edited), and `ARENA` is the arena size given to `assemble` in `options.arenaSize` (default 1,000; the editor passes the size chosen in the setup and assembles again when it changes). Both accept `+n` or `-n`, work in every mode (`=ARENA-1`), and are refused as label names and after `&`.
 - Numbers: decimal or `0x` hex, negative allowed, in range -2,147,483,648..2,147,483,647.
 - `assemble(text): { ok: true, species } | { ok: false, errors }` where `species = { name, size, entry, protectedOffsets, words, source }`. Errors are `{ line, column, length, message, hint? }`. "Did you mean" uses edit distance 1 or 2 against the instruction table.
 - Errors checked in the assembler: unknown instruction or directive, wrong operand count or an immediate operand where an address is needed, a duplicate or missing label, S = 0, S above the cap, entry or protected offset not below S, too many protected offsets, a number out of range, a trailing garbage token.

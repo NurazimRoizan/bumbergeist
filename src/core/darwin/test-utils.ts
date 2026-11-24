@@ -6,8 +6,8 @@ import type { GameConfig, GameEvent, Species } from './types';
 
 /** Test helpers for the Darwin engine. Not part of the public API. */
 
-export const assembleOrThrow = (text: string, protectedLimit = 20): Species => {
-  const result = assemble(text, { sizeCap: 2000, protectedLimit });
+export const assembleOrThrow = (text: string, protectedLimit = 20, arenaSize = 1000): Species => {
+  const result = assemble(text, { sizeCap: 2000, protectedLimit, arenaSize });
   if (!result.ok) throw new Error(`test program does not assemble: ${JSON.stringify(result.errors)}\n${text}`);
   return result.species;
 };
@@ -28,7 +28,7 @@ export interface Scenario {
 export const makeGame = (scenario: Scenario): Game => {
   const protectedLimit = scenario.protectedLimit ?? 20;
   const config: GameConfig = {
-    species: scenario.programs.map((text) => assembleOrThrow(text, protectedLimit)),
+    species: scenario.programs.map((text) => assembleOrThrow(text, protectedLimit, scenario.arenaSize ?? 400)),
     arenaSize: scenario.arenaSize ?? 400,
     protectedLimit,
     timeLimit: scenario.timeLimit ?? 100_000,

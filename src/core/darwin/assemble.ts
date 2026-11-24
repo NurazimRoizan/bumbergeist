@@ -34,6 +34,8 @@ export interface AssembleOptions {
   readonly sizeCap?: number;
   /** Most protected offsets allowed. Default 20. */
   readonly protectedLimit?: number;
+  /** The arena size that the constant `ARENA` stands for. Default 1,000. */
+  readonly arenaSize?: number;
 }
 
 const INT_MIN = -2147483648;
@@ -95,6 +97,8 @@ interface Pending {
   readonly mode: Mode;
   /** Either a number, or a label with an adjustment. */
   readonly number: number | null;
+  /** A predefined constant (`SIZE` or `ARENA`), used with `adjust`. */
+  readonly constant: 'size' | 'arena' | null;
   readonly label: string | null;
   readonly adjust: number;
   readonly wordIndex: number;
@@ -109,7 +113,10 @@ interface Draft {
   b: number;
 }
 
+const CONSTANTS: readonly string[] = ['size', 'arena'];
+
 const MODE_BY_PREFIX: Readonly<Record<string, Mode>> = {
+  '&': MODE.ADDRESS,
   '#': MODE.IMMEDIATE,
   '@': MODE.INDIRECT,
   '=': MODE.ABSOLUTE,
@@ -118,6 +125,7 @@ const MODE_BY_PREFIX: Readonly<Record<string, Mode>> = {
 export const assemble = (text: string, options: AssembleOptions = {}): AssembleResult => {
   const cap = Math.max(1, Math.min(options.sizeCap ?? sizeCap(DEFAULT_ARENA_SIZE), 2000));
   const protectedLimit = Math.max(0, options.protectedLimit ?? DEFAULT_PROTECTED_LIMIT);
+  const arenaSize = options.arenaSize ?? DEFAULT_ARENA_SIZE;
   const errors: AssembleError[] = [];
   const error = (line: number, column: number, length: number, message: string, hint?: string): void => {
     if (errors.length < MAX_ERRORS) errors.push(hint === undefined ? { line, column, length, message } : { line, column, length, message, hint });
@@ -195,6 +203,8 @@ export const assemble = (text: string, options: AssembleOptions = {}): AssembleR
       const key = label.toLowerCase();
       if (opInfoByName(label) !== undefined) {
         error(lineNo, pos + 1, label.length, `'${label}' is an instruction name, so it cannot be a label.`);
+      } else if (CONSTANTS.includes(key)) {
+        error(lineNo, pos + 1, label.length, `'${label}' is a built-in constant, so it cannot be a label.`);
       } else if (labels.has(key)) {
         error(lineNo, pos + 1, label.length, `The label '${label}' is already defined on line ${labels.get(key)?.line}.`);
       } else {
@@ -262,7 +272,12 @@ export const assemble = (text: string, options: AssembleOptions = {}): AssembleR
           return;
         }
       }
+      if (mode === MODE.ADDRESS && role !== 'value' && role !== 'data') {
+        error(lineNo, piece.column, piece.text.length, ` needs a cell here, and '&' gives a number.`, `Use '&' only where a number is read, for example ADD &cell, ptr.`);
+        return;
+      }
       let numberValue: number | null = null;
+      let constant: 'size' | 'arena' | null = null;
       let label: string | null = null;
       let adjust = 0;
       if (NUMBER_RE.test(body)) {
@@ -274,14 +289,23 @@ export const assemble = (text: string, options: AssembleOptions = {}): AssembleR
       } else {
         const labelMatch = LABEL_EXPR_RE.exec(body);
         if (!labelMatch) {
-          error(lineNo, piece.column, piece.text.length, `I can't read the operand '${piece.text}'.`, 'An operand is a number, a label, or a label plus or minus a number, with an optional # @ or = in front.');
+          error(lineNo, piece.column, piece.text.length, `I can't read the operand '${piece.text}'.`, 'An operand is a number, a label, SIZE or ARENA, or one of those plus or minus a number, with an optional # @ = or & in front.');
           return;
         }
-        if (mode === MODE.ABSOLUTE) {
-          error(lineNo, piece.column, piece.text.length, "A label cannot be used with '=': the program moves around, so its address is not fixed.", 'Use the label without = (it becomes a distance from this instruction).');
-          return;
+        const name = labelMatch[1].toLowerCase();
+        if (CONSTANTS.includes(name)) {
+          if (mode === MODE.ADDRESS) {
+            error(lineNo, piece.column, piece.text.length, "'&' needs a cell, and SIZE and ARENA are numbers.");
+            return;
+          }
+          constant = name as 'size' | 'arena';
+        } else {
+          if (mode === MODE.ABSOLUTE) {
+            error(lineNo, piece.column, piece.text.length, "A label cannot be used with '=': the program moves around, so its address is not fixed.", 'Use the label without = (it becomes a distance from this instruction).');
+            return;
+          }
+          label = name;
         }
-        label = labelMatch[1].toLowerCase();
         if (labelMatch[2] !== undefined) {
           const delta = parseNumber(labelMatch[3]);
           if (delta === null) {
@@ -299,6 +323,7 @@ export const assemble = (text: string, options: AssembleOptions = {}): AssembleR
         length: piece.text.length,
         mode,
         number: numberValue,
+        constant,
         label,
         adjust,
         wordIndex,
@@ -313,7 +338,13 @@ export const assemble = (text: string, options: AssembleOptions = {}): AssembleR
   for (const pending of pendings) {
     const draft = drafts[pending.wordIndex];
     let value: number;
-    if (pending.label === null) {
+    if (pending.constant !== null) {
+      value = (pending.constant === 'size' ? drafts.length : arenaSize) + pending.adjust;
+      if (value < INT_MIN || value > INT_MAX) {
+        error(pending.line, pending.column, pending.length, 'The number is too big.');
+        continue;
+      }
+    } else if (pending.label === null) {
       value = pending.number ?? 0;
     } else {
       const target = labels.get(pending.label);

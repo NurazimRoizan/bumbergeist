@@ -113,9 +113,15 @@ const effectiveAddress = (game: Game, pc: number, mode: number, n: number): numb
   }
 };
 
-/** The number an operand stands for: itself if immediate, else the `b` field of its cell. */
-const valueOf = (game: Game, pc: number, mode: number, n: number): number =>
-  mode === MODE.IMMEDIATE ? n : game.arena.b[effectiveAddress(game, pc, mode, n)];
+/**
+ * The number an operand stands for: itself if immediate, the absolute address of the cell if it is `&n`,
+ * else the `b` field of its cell.
+ */
+const valueOf = (game: Game, pc: number, mode: number, n: number): number => {
+  if (mode === MODE.IMMEDIATE) return n;
+  if (mode === MODE.ADDRESS) return inArena(game, pc + n);
+  return game.arena.b[effectiveAddress(game, pc, mode, n)];
+};
 
 const requireOwn = (game: Game, caller: Individual, cell: number): void => {
   if (game.arena.ownerSpecies[cell] !== caller.species) {
@@ -137,14 +143,15 @@ const execute = (game: Game, caller: Individual, pc: number): void => {
       game.pc = next;
       return;
     case OP.MOV: {
-      if (aMode === MODE.IMMEDIATE) {
+      if (aMode === MODE.IMMEDIATE || aMode === MODE.ADDRESS) {
+        const number = valueOf(game, pc, aMode, a);
         const target = effectiveAddress(game, pc, bMode, b);
         requireOwn(game, caller, target);
         arena.op[target] = OP.DAT;
         arena.aMode[target] = MODE.IMMEDIATE;
         arena.a[target] = 0;
         arena.bMode[target] = MODE.IMMEDIATE;
-        arena.b[target] = a;
+        arena.b[target] = number;
       } else {
         const source = effectiveAddress(game, pc, aMode, a);
         const target = effectiveAddress(game, pc, bMode, b);
