@@ -1,6 +1,6 @@
 ﻿import { describe, expect, it, vi } from 'vitest';
 import { createScreenStore } from '../../store/screenStore';
-import { startHistorySync, wantsDarwinOnStart } from './historySync';
+import { startHistorySync } from './historySync';
 
 /**
  * A fake browser history. Like the real one, `back()` and `forward()` change the current entry at once but
@@ -244,13 +244,6 @@ describe('startHistorySync', () => {
     browser.settle();
     expect(screenStore.getState().screen).toBe('home');
     expect(onBackRequest).toHaveBeenCalledTimes(1);
-  });
-
-  it('opens Darwin 1961 at start only with ?darwin in the address', () => {
-    expect(wantsDarwinOnStart('?darwin')).toBe(true);
-    expect(wantsDarwinOnStart('?a=1&darwin=')).toBe(true);
-    expect(wantsDarwinOnStart('')).toBe(false);
-    expect(wantsDarwinOnStart('?darwinx')).toBe(false);
   });
 
   it('daily, game, daily: one entry that follows the screen, and Back on the game still asks', () => {

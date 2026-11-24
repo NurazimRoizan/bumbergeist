@@ -14,7 +14,7 @@ import { LoadingScreen } from '../loading/LoadingScreen';
 import { SettingsSheet } from '../settings/SettingsSheet';
 import { GameErrorBoundary } from './GameErrorBoundary';
 import { GoHomeConfirm } from './GoHomeConfirm';
-import { startHistorySync, wantsDarwinOnStart } from './historySync';
+import { startHistorySync } from './historySync';
 import { darwinGameInProgress, pauseDarwin, resumeDarwin } from '../../store/darwinResetHook';
 import { useAppStartLoading, useGameMount } from './useShellLoading';
 import { boardLoading } from '../loading/boardLoading';
@@ -125,11 +125,6 @@ export function AppShell() {
       }),
     [],
   );
-
-  // `?darwin` opens Darwin 1961 once the app has started (after the history sync, which keeps reloads on home).
-  useEffect(() => {
-    if (wantsDarwinOnStart(window.location.search)) useScreenStore.getState().goDarwin();
-  }, []);
 
   const closeQuestion = useCallback((): boolean => {
     if (!asked.current) return false;

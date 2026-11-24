@@ -258,3 +258,4 @@ All answered by the owner. Recorded here for the design.
 - **D128**: A "Run 20 seeds" batch check is added as a stretch requirement (13).
 - **D129**: Language additions after the owner agreed (option A): the built-in constants `SIZE` and `ARENA`, and the address-of mode `&`. Reason: the arena does not wrap, a scanner must turn round at the end, and a program otherwise cannot know the arena size or its own address without the fragile `PROBE =0` trick.
 - **D130**: Back on the Darwin screen asks first while a game is in progress (the owner's answer; the proposal to go home with no question was turned down). Leaving pauses the game and keeps it in memory.
+- **D131** (proposed, the owner may change it): the game comes first in the page and in the wide column, the editor and the Manual beside it, so the keyboard order matches the screen at every width (task 8.1).

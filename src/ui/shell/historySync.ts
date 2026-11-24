@@ -134,5 +134,3 @@ export function startHistorySync({ history, window, screenStore, onBackRequest, 
     window.removeEventListener('popstate', onPopState);
   };
 }
-/** The development entry to Darwin 1961 until its home button lands (darwin-1961 task 9.1): `?darwin` in the address. */
-export const wantsDarwinOnStart = (search: string): boolean => new URLSearchParams(search).has('darwin');

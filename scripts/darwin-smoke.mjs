@@ -1,5 +1,5 @@
 ﻿// Smoke test of the Darwin 1961 screen in a real browser (darwin-1961 task 3.3): serves the built app, opens it
-// with ?darwin in headless Chrome or Edge, starts a game, plays it, steps it, tries a broken program, and prints what
+// from its home button in headless Chrome or Edge, starts a game, plays it, steps it, tries a broken program, and prints what
 // the screen showed plus any console errors. Uses the DevTools protocol over Node's built-in WebSocket.
 //
 //   npm run build && node scripts/darwin-smoke.mjs
@@ -91,8 +91,12 @@ try {
 
   await send('Runtime.enable');
   await send('Page.enable');
-  await send('Page.navigate', { url: `http://localhost:${APP_PORT}/?darwin&darwin-debug` });
+  await send('Page.navigate', { url: `http://localhost:${APP_PORT}/?darwin-debug` });
   const report = {};
+  // Open the mode from its home button (task 9.1).
+  report.homeButton = await waitFor(`!!document.querySelector('.home__darwin')`);
+  report.homeButtonText = await evaluate(`[...document.querySelectorAll('.home__darwin .home__daily-text span')].map((x) => x.textContent)`);
+  await evaluate(`document.querySelector('.home__darwin').click()`);
   report.opened = await waitFor(`!!document.querySelector('.darwin')`);
   report.intro = await evaluate(`!!document.querySelector('.darwin__intro')`);
   await click('Got it');

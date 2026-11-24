@@ -26,6 +26,13 @@ export const HOME_SLOTS: readonly HomeSlot[] = [
   { id: 'daily', label: "Today's puzzle", ready: true, visible: true, onSelect: openDaily },
 ];
 
+/**
+ * The Darwin 1961 button under Today's puzzle (darwin-1961 requirement 1.1, D117): the owner's tagline "Darwin 1961 -
+ * the original rules, nearly as the Bell Labs engineers played it", with the name as the title and the rest below it.
+ */
+export const DARWIN_TITLE = 'Darwin 1961';
+export const DARWIN_SUBTITLE = 'The original rules, nearly as the Bell Labs engineers played it';
+
 /** The slots to draw. */
 export const visibleHomeSlots = (slots: readonly HomeSlot[] = HOME_SLOTS): readonly HomeSlot[] =>
   slots.filter((slot) => slot.visible);

@@ -19,7 +19,12 @@ const report = await withPage({}, async ({ evaluate, waitFor, click, setViewport
       await setViewport(width, height, mobile);
       await navigate('/');
       await evaluate(`(() => { localStorage.setItem('chompchomp.theme', ${JSON.stringify(theme)}); localStorage.setItem('chompchomp.darwin.seenIntro', '1'); return true; })()`);
-      await navigate('/?darwin');
+      await navigate('/');
+      await waitFor(`!!document.querySelector('.home__darwin')`);
+      await sleep(800);
+      const home = await evaluate(`(() => { const b = document.querySelector('.home__darwin').getBoundingClientRect(); const d = document.documentElement; return { button: Math.round(b.width) + 'x' + Math.round(b.height), buttonBottom: Math.round(b.bottom), viewport: innerHeight, scrolls: d.scrollHeight > d.clientHeight + 1, overflowX: d.scrollWidth - d.clientWidth }; })()`);
+      await screenshot(`docs/darwin-home-${width}-${theme}.png`);
+      await evaluate(`document.querySelector('.home__darwin').click()`);
       await waitFor(`!!document.querySelector('.darwin')`);
       await click('New game');
       await sleep(300);
@@ -50,7 +55,7 @@ const report = await withPage({}, async ({ evaluate, waitFor, click, setViewport
         };
       })()`);
       await screenshot(`docs/darwin-layout-${width}-${theme}.png`);
-      rows.push({ theme, width, ...measured });
+      rows.push({ theme, width, home, ...measured });
     }
   }
   // The theme toggle works on this screen.

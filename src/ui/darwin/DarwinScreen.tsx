@@ -22,8 +22,7 @@ import './darwin.css';
 /**
  * The Darwin 1961 screen. The game (setup, controls, timeline, arena, graph, log) comes first, in the wide column; the
  * editor and the Manual follow, as tabs, in the narrow one. The page order is the order on screen at every width,
- * so the keyboard and a screen reader meet things in the order they are seen, with the Library and the Setup as sheets. Reached with `?darwin` until its home button lands
- * (task 9.1). The final layout is task 8.
+ * so the keyboard and a screen reader meet things in the order they are seen, with the Library and the Setup as sheets. Opened from the home screen's Darwin 1961 button.
  */
 
 type Tab = 'program' | 'manual';

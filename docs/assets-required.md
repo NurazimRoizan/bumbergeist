@@ -206,3 +206,16 @@ Everything is drawn in code today (`src/ui/daily/`, the CSS block "Daily screen"
 | `daily/mark-won.svg`, `daily/mark-missed.svg`, `daily/mark-today.svg` | The seven week marks (28 px circles) | Won: green circle with a Phosphor check; missed: a cross; before the first win: a dashed circle; today: a thicker ring. Each mark also has a text label for screen readers |
 | `daily/slot-locked.svg` | A belt slot past the puzzle's belt limit, on the card (28 x 36 px) and on the game belt | A dashed, dimmed slot with a Phosphor lock |
 | `daily/home-button.svg` (optional) | A picture for the home button "Today's puzzle" | Text only, with a status line under it ("Not played yet", "Won today! ★★★", "3 day streak") |
+
+## Darwin 1961 (darwin-1961 spec): the four species heads, optional - P3
+
+The Darwin 1961 mode (`.kiro/specs/darwin-1961`) draws the arena in 2D on a canvas. Each individual's first cell carries a small flat head of its species, drawn from simple shapes in code: `src/ui/darwin/arena/glyphs.ts` (approved by the owner). No file is needed. If you want your own art instead, deliver one icon per head, square, readable at 14 px (below that the game draws a plain dot):
+
+| File name | Head | Theme | Drawn on |
+|---|---|---|---|
+| `darwin/ghost.svg` | Ghost, species 1 | Spooky Toybox | the light blue strip `#9ED8F5` |
+| `darwin/pumpkin.svg` | Jack-o'-lantern, species 2 | Spooky Toybox | the orange strip `#FF8A1F` |
+| `darwin/duck.svg` | Rubber duck, species 1 | Bath Time | the yellow strip `#FFC107` |
+| `darwin/crab.svg` | Crab, species 2 | Bath Time | the coral strip `#FF6B57` |
+
+Outlines in the theme's darkest color (`#120E28` dark, `#1F2A44` light) keep a 3:1 contrast with the strip. Species 3 and 4 (not shown yet) use a dot. The preview with the current heads: `docs/darwin-arena-preview.png` (`node scripts/darwin-preview.mjs`).

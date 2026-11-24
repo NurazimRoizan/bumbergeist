@@ -1,6 +1,6 @@
-import { animate, stagger } from 'animejs';
+﻿import { animate, stagger } from 'animejs';
 import type { JSAnimation } from 'animejs';
-import { CalendarCheck, GearSix, MapTrifold, Play, Toolbox } from '@phosphor-icons/react';
+import { CalendarCheck, Dna, GearSix, MapTrifold, Play, Toolbox } from '@phosphor-icons/react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { getAudio } from '../../audio';
 import { useDailyStore } from '../../daily/dailyRuntime';
@@ -13,7 +13,7 @@ import { ArenaAtmosphere, ArenaBackdrop } from '../backdrop/ArenaBackdrop';
 import { ThemeToggle } from '../theme/ThemeToggle';
 import { playFromHome } from '../../tutorial/entry';
 import { LessonsSheet } from '../../tutorial/LessonsSheet';
-import { notReadyMessage, visibleHomeSlots } from './homeSlots';
+import { DARWIN_SUBTITLE, DARWIN_TITLE, notReadyMessage, visibleHomeSlots } from './homeSlots';
 import { Mascot } from './Mascot';
 
 /** How long the "not ready yet" message stays. */
@@ -103,6 +103,12 @@ export function HomeScreen() {
     useScreenStore.getState().goAdventure();
   };
 
+  // Darwin 1961, the original rules (darwin-1961 requirement 1.1). Its code is a separate download, fetched when the screen opens.
+  const darwin = (): void => {
+    getAudio().play('uiTap');
+    useScreenStore.getState().goDarwin();
+  };
+
   const showNotice = (text: string): void => {
     window.clearTimeout(noticeTimer.current);
     setNotice(text);
@@ -146,6 +152,13 @@ export function HomeScreen() {
               </span>
             </button>
           )}
+          <button type="button" className="nb-button home__button home__daily home__darwin" onClick={darwin}>
+            <Dna size={26} weight="bold" aria-hidden="true" />
+            <span className="home__daily-text">
+              <span>{DARWIN_TITLE}</span>
+              <span className="home__slot-status">{DARWIN_SUBTITLE}</span>
+            </span>
+          </button>
           <div className="home__secondary">
             <button type="button" className="nb-button home__button" onClick={campaign}>
               <MapTrifold size={26} weight="bold" aria-hidden="true" />

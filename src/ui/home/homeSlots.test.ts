@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { HOME_SLOTS, notReadyMessage, visibleHomeSlots } from './homeSlots';
+﻿import { describe, expect, it } from 'vitest';
+import { DARWIN_SUBTITLE, DARWIN_TITLE, HOME_SLOTS, notReadyMessage, visibleHomeSlots } from './homeSlots';
 
 describe('home slots', () => {
   it('lists How to play and the daily puzzle, both visible; How to play is real, the daily puzzle is real since the daily-puzzle spec (D52, D96)', () => {
@@ -16,5 +16,11 @@ describe('home slots', () => {
 
   it('the message names the button', () => {
     expect(notReadyMessage({ label: 'Adventure' })).toBe('Adventure is not ready yet. Coming soon!');
+  });
+});
+
+describe('the Darwin 1961 button', () => {
+  it("reads as the owner's tagline: the name as the title, the rest under it (D117)", () => {
+    expect(`${DARWIN_TITLE} - ${DARWIN_SUBTITLE.charAt(0).toLowerCase()}${DARWIN_SUBTITLE.slice(1)}`).toBe('Darwin 1961 - the original rules, nearly as the Bell Labs engineers played it');
   });
 });
