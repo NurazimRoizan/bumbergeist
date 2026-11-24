@@ -241,6 +241,10 @@ try {
   await click('Check and add');
   await sleep(150);
   report.pasteAdded = await evaluate(`[...document.querySelectorAll('section[aria-labelledby=library-mine] .library__item strong')].map((x) => x.textContent)`);
+  await evaluate(`(() => { window.__exports = []; const original = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) { window.__exports.push({ name: this.download, text: decodeURIComponent(this.href.split(',')[1]) }); return; } return original.call(this); }; return true; })()`);
+  await itemButton('Pasted one', 'Export .txt');
+  await sleep(100);
+  report.exported = await evaluate(`window.__exports[0] && { name: window.__exports[0].name, firstLine: window.__exports[0].text.split('\\n')[0] }`);
   await evaluate(`document.querySelector('dialog[open]')?.close()`);
   await sleep(150);
   // Setup: a species too big for the arena is refused in plain words, and Start stays off.

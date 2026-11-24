@@ -38,14 +38,13 @@ export function LibrarySheet({ open, onClose, onEdit }: { open: boolean; onClose
   };
 
   const exportProgram = (program: SavedProgram): void => {
-    const url = URL.createObjectURL(new Blob([program.text], { type: 'text/plain;charset=utf-8' }));
+    // A data link: a program is at most 20,000 characters, so it needs no object URL.
     const link = document.createElement('a');
-    link.href = url;
+    link.href = `data:text/plain;charset=utf-8,${encodeURIComponent(program.text)}`;
     link.download = fileNameFor(program.name);
     document.body.appendChild(link);
     link.click();
     link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     setMessage(`Saved "${link.download}" to your downloads.`);
   };
 
