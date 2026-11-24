@@ -2,7 +2,7 @@
 import { createSession, snapshotInterval } from './session';
 import { createRng } from './rng';
 import { takeSnapshot } from './snapshot';
-import { cellsBySpecies, populationStride, resultText, summarize, summaryText } from './stats';
+import { cellsBySpecies, eventText, populationStride, resultText, summarize, summaryText } from './stats';
 import { assembleOrThrow, filler } from './test-utils';
 import type { GameConfig } from './types';
 
@@ -181,5 +181,25 @@ describe('summaries', () => {
     const timeOut = createSession(configOf([BUSY, filler(30)], { timeLimit: 1000 }), HOME);
     timeOut.advance(5000);
     expect(resultText(timeOut.game)).toMatch(/Time ran out after 1000 instructions\. Untitled won by holding the most cells\./);
+  });
+});
+
+describe('eventText', () => {
+  it('writes one plain line per event kind, naming the species, also for individuals that are dead', () => {
+    const session = createSession(configOf([SCANNER, `.name Bait\n.protect 0\n${filler(30)}`], { timeLimit: 30_000 }), HOME);
+    session.game.recordProbes = true;
+    session.advance(30_000);
+    const lines = session.game.events.map((event) => eventText(session.game, event));
+    expect(lines[0]).toBe('0: Scanner starts with control.');
+    expect(lines.some((line) => /^\d+: Scanner looked at cell \d+ \(free\)\.$/.test(line))).toBe(true);
+    expect(lines.some((line) => /^\d+: Scanner killed Bait at cell \d+\.$/.test(line))).toBe(true);
+    expect(lines.at(-1)).toMatch(/^\d+: Scanner won: it is the only species left/);
+
+    const broken = createSession(configOf(['.name Oops\nNOP\nDAT', filler(30)]), HOME);
+    broken.advance(10);
+    const removed = broken.game.events.find((event) => event.kind === 'exterminated');
+    expect(removed && eventText(broken.game, removed)).toMatch(/^2: Oops was removed: it ran an empty or data cell at cell 1\.$/);
+    const control = broken.game.events.find((event) => event.kind === 'control' && event.reason === 'extermination');
+    expect(control && eventText(broken.game, control)).toBe('2: after the removal, Untitled took control.');
   });
 });
