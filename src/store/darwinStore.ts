@@ -1,4 +1,4 @@
-import { create } from 'zustand';
+﻿import { create } from 'zustand';
 import type { GameEventKind } from '../core/darwin';
 import { subscribeWithSelector } from 'zustand/middleware';
 import { DEFAULT_SETUP, MAX_PROGRAM_NAME, MAX_PROGRAMS, MAX_SEED, type DarwinSetup, type DarwinStorage, type SavedProgram, type SpeciesChoice } from './darwinStorage';
@@ -72,6 +72,8 @@ export interface DarwinState {
   setSetup(patch: Partial<Omit<DarwinSetup, 'choices'>>): void;
   setChoice(slot: 0 | 1, choice: SpeciesChoice): void;
   randomSeed(): void;
+  /** The first game again (requirement 10.1), with a new random seed. */
+  resetSetup(): void;
   addProgram(name: string, text: string): string | null;
   updateProgram(id: string, patch: { name?: string; text?: string }): void;
   duplicateProgram(id: string): string | null;
@@ -159,6 +161,9 @@ export const createDarwinStore = ({ storage, random, now, template = '' }: Darwi
         },
         randomSeed() {
           writeSetup({ ...get().setup, seed: newSeed() });
+        },
+        resetSetup() {
+          writeSetup({ ...DEFAULT_SETUP, seed: newSeed() });
         },
         addProgram(name, text) {
           if (get().programs.length >= MAX_PROGRAMS) return null;

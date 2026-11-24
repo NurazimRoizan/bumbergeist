@@ -1,11 +1,11 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+﻿import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { assemble, sizeCap } from '../../core/darwin';
 import type { AssembleResult } from '../../core/darwin';
 import { useDarwinStore } from '../../store/darwinRuntime';
 import { useThemeStore } from '../../store/themeStore';
-import { BottomSheet } from '../BottomSheet';
 import { arenaColors } from './arena/arenaColors';
+import { useOpenInEditor } from './DiscardChanges';
 import { errorsByLine, insertTab, isDirty, lineCount, lineRange, statusText } from './editorModel';
 
 /**
@@ -22,7 +22,7 @@ export function EditorPane() {
   const setup = useDarwinStore((s) => s.setup);
   const [checked, setChecked] = useState(editor.text);
   const [tabTypes, setTabTypes] = useState(false);
-  const [pending, setPending] = useState<string | null | undefined>(undefined);
+  const { request: open, sheet: discardSheet } = useOpenInEditor();
   const leaveOnTab = useRef(false);
   const textRef = useRef<HTMLTextAreaElement>(null);
   const gutterRef = useRef<HTMLDivElement>(null);
@@ -48,11 +48,6 @@ export function EditorPane() {
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);
-
-  const open = (id: string | null): void => {
-    if (dirty) setPending(id);
-    else useDarwinStore.getState().openInEditor(id);
-  };
 
   const selectLine = (line: number): void => {
     const box = textRef.current;
@@ -167,24 +162,7 @@ export function EditorPane() {
           Save and play as species 1
         </button>
       </div>
-      <BottomSheet open={pending !== undefined} onClose={() => setPending(undefined)} title="Throw away your changes?">
-        <p className="confirm-sheet__text">&quot;{editor.name}&quot; has changes that are not saved.</p>
-        <div className="confirm-sheet__buttons">
-          <button type="button" className="nb-button nb-button--go" onClick={() => setPending(undefined)}>
-            Keep editing
-          </button>
-          <button
-            type="button"
-            className="nb-button"
-            onClick={() => {
-              if (pending !== undefined) useDarwinStore.getState().openInEditor(pending);
-              setPending(undefined);
-            }}
-          >
-            Throw them away
-          </button>
-        </div>
-      </BottomSheet>
+      {discardSheet}
     </div>
   );
 }

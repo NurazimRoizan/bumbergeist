@@ -94,7 +94,11 @@ try {
   await send('Page.navigate', { url: `http://localhost:${APP_PORT}/?darwin&darwin-debug` });
   const report = {};
   report.opened = await waitFor(`!!document.querySelector('.darwin')`);
-  report.slots = await evaluate(`[...document.querySelectorAll('.darwin select')].slice(0, 2).map((s) => s.value)`);
+  report.intro = await evaluate(`!!document.querySelector('.darwin__intro')`);
+  await click('Got it');
+  await sleep(150);
+  report.introGone = await evaluate(`!document.querySelector('.darwin__intro') && localStorage.getItem('chompchomp.darwin.seenIntro') === '1'`);
+  report.slots = await evaluate(`[...document.querySelectorAll('.setup select')].slice(0, 2).map((s) => s.value)`);
   report.newGame = await click('New game');
   await sleep(300);
   report.afterNew = await read();
@@ -139,7 +143,7 @@ try {
   report.gutterMarks = await evaluate(`[...document.querySelectorAll('.editor__line--error')].map((x) => x.textContent)`);
   await click('Save');
   await sleep(100);
-  await evaluate(`(() => { const s = [...document.querySelectorAll('.darwin select')].slice(0, 2).find((x) => [...x.options].some((o) => o.textContent === 'My program (yours)')); s.value = [...s.options].find((o) => o.textContent === 'My program (yours)').value; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+  await evaluate(`(() => { const s = [...document.querySelectorAll('.setup select')].slice(0, 2).find((x) => [...x.options].some((o) => o.textContent === 'My program (yours)')); s.value = [...s.options].find((o) => o.textContent === 'My program (yours)').value; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
   await sleep(100);
   await click('New game');
   await sleep(200);
@@ -166,7 +170,7 @@ try {
   report.tryIt = await click('Put this in the editor');
   await sleep(200);
   report.afterTryIt = await evaluate(`({ tab: document.querySelector('[role=tab][aria-selected=true]')?.textContent, text: document.querySelector('.editor__text').value.split('\\n')[0] })`);  // Back with a game loaded asks first (D130); Keep playing stays on the screen.
-  await evaluate("(() => { [...document.querySelectorAll('.darwin select')].slice(0, 1).forEach((s) => { s.value = 'preset:replicator'; s.dispatchEvent(new Event('change', { bubbles: true })); }); return true; })()");
+  await evaluate("(() => { [...document.querySelectorAll('.setup select')].slice(0, 1).forEach((s) => { s.value = 'preset:replicator'; s.dispatchEvent(new Event('change', { bubbles: true })); }); return true; })()");
   await click('New game');
   await sleep(200);
   await evaluate('history.back()');
@@ -180,17 +184,18 @@ try {
   await sleep(200);
   report.cursorText = await evaluate(`document.getElementById('arena-cursor')?.textContent`);
   report.inspector = await evaluate(`document.querySelector('.arena__inspector')?.textContent`);
-  await evaluate(`(() => { const s = [...document.querySelectorAll('.darwin select')].find((x) => [...x.options].some((o) => o.value === '2000')); s.value = '2000'; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+  await evaluate(`(() => { const s = [...document.querySelectorAll('.setup select')].find((x) => [...x.options].some((o) => o.value === '2000')); s.value = '2000'; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
   await click('New game');
   await sleep(300);
   await evaluate(`(() => { const st = window.darwinArenaStats; st.frames = 0; st.totalMs = 0; st.maxMs = 0; return true; })()`);
   await setSpeed('10000');
   await click('Play');
   await sleep(3000);
+  report.canvas2000 = await evaluate(`(() => { const c = document.querySelector('.arena__canvas'); return { w: c.width, h: c.height, cssW: c.style.width }; })()`);
   report.draw2000 = await evaluate(`(() => { const st = window.darwinArenaStats; return { frames: st.frames, meanMs: +(st.totalMs / Math.max(1, st.frames)).toFixed(2), maxMs: +st.maxMs.toFixed(2) }; })()`);
   await click('Pause');
   // The original size, 10,000 cells.
-  await evaluate(`(() => { const s = [...document.querySelectorAll('.darwin select')].find((x) => [...x.options].some((o) => o.value === '10000')); s.value = '10000'; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+  await evaluate(`(() => { const s = [...document.querySelectorAll('.setup select')].find((x) => [...x.options].some((o) => o.value === '10000')); s.value = '10000'; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
   await click('New game');
   await sleep(300);
   await evaluate(`(() => { const st = window.darwinArenaStats; st.frames = 0; st.totalMs = 0; st.maxMs = 0; return true; })()`);
@@ -198,7 +203,58 @@ try {
   await sleep(3000);
   report.draw10000 = await evaluate(`(() => { const st = window.darwinArenaStats; return { frames: st.frames, meanMs: +(st.totalMs / Math.max(1, st.frames)).toFixed(2), maxMs: +st.maxMs.toFixed(2) }; })()`);
   await click('Pause');
-  report.liveRegion = await evaluate(`document.querySelector('.darwin__live')?.textContent`);  report.savedKeys = await evaluate(`Object.keys(localStorage).filter((k) => k.startsWith('chompchomp.darwin'))`);
+  report.liveRegion = await evaluate(`document.querySelector('.darwin__live')?.textContent`);  // Library: copy a preset, rename, duplicate, delete (asks first), paste a broken and a good program.
+  const libraryCount = () => evaluate(`[...document.querySelectorAll('#library-mine ~ ul .library__item, .library__list')].length && document.querySelectorAll('section[aria-labelledby=library-mine] .library__item').length`);
+  await click('Library');
+  await sleep(200);
+  report.libraryOpen = await evaluate(`[...document.querySelectorAll('h2')].some((x) => x.textContent === 'Library' && x.offsetParent !== null)`);
+  const before = await libraryCount();
+  await click('Copy to my programs');
+  await sleep(150);
+  report.copied = (await libraryCount()) - before;
+  report.libraryMessage = await evaluate(`document.querySelector('.library .darwin__status')?.textContent`);
+  const itemButton = (name, label) =>
+    evaluate(`(() => { const item = [...document.querySelectorAll('section[aria-labelledby=library-mine] .library__item')].find((x) => x.querySelector('strong')?.textContent === ${JSON.stringify(name)}); const b = item && [...item.querySelectorAll('button')].find((x) => x.textContent.trim() === ${JSON.stringify(label)}); if (!b) return false; b.click(); return true; })()`);
+  report.renameOpened = await itemButton('Hard-shell Virus (my copy)', 'Rename');
+  await sleep(100);
+  await evaluate(`(() => { const input = document.querySelector('section[aria-labelledby=library-mine] form input'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(input, 'Shelly'); input.dispatchEvent(new Event('input', { bubbles: true })); input.form.requestSubmit(); return true; })()`);
+  await sleep(150);
+  report.renamed = await evaluate(`[...document.querySelectorAll('section[aria-labelledby=library-mine] .library__item strong')].map((x) => x.textContent)`);
+  await itemButton('Shelly', 'Duplicate');
+  await sleep(150);
+  report.afterDuplicate = await libraryCount();
+  await itemButton('Shelly copy', 'Delete');
+  await sleep(200);
+  report.deleteAsks = await evaluate(`[...document.querySelectorAll('h2')].some((x) => x.textContent === 'Delete this program?' && x.offsetParent !== null)`);
+  await evaluate(`(() => { const dialog = [...document.querySelectorAll('dialog[open]')].at(-1); [...dialog.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Delete').click(); return true; })()`);
+  await sleep(150);
+  report.afterDelete = await libraryCount();
+  const pasteText = (text) =>
+    evaluate(`(() => { const t = document.querySelector('.library__paste textarea'); const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set; set.call(t, ${JSON.stringify(text)}); t.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+  await pasteText('NOP\nMVO 1, 2');
+  await sleep(100);
+  await click('Check and add');
+  await sleep(150);
+  report.pasteBroken = await evaluate(`[...document.querySelectorAll('.library .darwin__errors li')].map((x) => x.textContent)`);
+  await pasteText('.name Pasted one\nloop: PROBE =500, r\nJMP loop\nr: DAT\nDAT\nDAT');
+  await sleep(100);
+  await click('Check and add');
+  await sleep(150);
+  report.pasteAdded = await evaluate(`[...document.querySelectorAll('section[aria-labelledby=library-mine] .library__item strong')].map((x) => x.textContent)`);
+  await evaluate(`document.querySelector('dialog[open]')?.close()`);
+  await sleep(150);
+  // Setup: a species too big for the arena is refused in plain words, and Start stays off.
+  await click('Setup');
+  await sleep(200);
+  await evaluate(`(() => { const [a, b] = [...document.querySelectorAll('.setup select')]; b.value = 'preset:hunter'; b.dispatchEvent(new Event('change', { bubbles: true })); const arena = [...document.querySelectorAll('.setup select')].find((x) => [...x.options].some((o) => o.value === '400')); arena.value = '400'; arena.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+  await sleep(200);
+  report.setupProblem = await evaluate(`document.querySelector('.setup .darwin__errors li')?.textContent`);
+  report.startDisabled = await evaluate(`[...document.querySelectorAll('.setup button')].find((x) => x.textContent.trim() === 'Start this game')?.disabled`);
+  await click('Back to the first game');
+  await sleep(200);
+  report.setupReady = await evaluate(`document.querySelector('.setup .darwin__status')?.textContent`);
+  await evaluate(`document.querySelector('dialog[open]')?.close()`);
+  report.savedKeys = await evaluate(`Object.keys(localStorage).filter((k) => k.startsWith('chompchomp.darwin'))`);
   report.consoleProblems = problems;
   console.log(JSON.stringify(report, null, 2));
   ws.close();

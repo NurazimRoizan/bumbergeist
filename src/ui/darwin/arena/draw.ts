@@ -30,47 +30,40 @@ const segmentRect = (layout: ArenaLayout, segment: Segment): Rect => {
   return { x: first.x, y: first.y, w: last.x + last.w - first.x, h: first.h };
 };
 
-const drawPattern = (ctx: CanvasRenderingContext2D, kind: PatternKind, rect: Rect, color: string): void => {
+/** Whether a pattern is filled (dots, checks) or stroked (stripes, zigzag). */
+const PATTERN_FILLED: Readonly<Record<PatternKind, boolean>> = { dots: true, checks: true, stripes: false, zigzag: false };
+
+/** Adds one cell's species mark to the current path; the caller fills or strokes all of them at once. */
+const addPattern = (ctx: CanvasRenderingContext2D, kind: PatternKind, rect: Rect): void => {
   const s = rect.w;
   const x = rect.x;
   const y = rect.y;
-  ctx.fillStyle = color;
-  ctx.strokeStyle = color;
-  ctx.lineWidth = Math.max(1, s * 0.11);
-  ctx.lineCap = 'round';
   switch (kind) {
     case 'dots':
-      ctx.beginPath();
+      ctx.moveTo(x + s * 0.8, y + s * 0.68);
       ctx.arc(x + s * 0.68, y + s * 0.68, s * 0.12, 0, Math.PI * 2);
-      ctx.fill();
       break;
     case 'stripes':
-      ctx.beginPath();
       ctx.moveTo(x + s * 0.5, y + s * 0.86);
       ctx.lineTo(x + s * 0.86, y + s * 0.5);
-      ctx.stroke();
       break;
     case 'checks':
-      ctx.fillRect(x + s * 0.56, y + s * 0.56, s * 0.24, s * 0.24);
+      ctx.rect(x + s * 0.56, y + s * 0.56, s * 0.24, s * 0.24);
       break;
     case 'zigzag':
-      ctx.beginPath();
       ctx.moveTo(x + s * 0.48, y + s * 0.58);
       ctx.lineTo(x + s * 0.62, y + s * 0.8);
       ctx.lineTo(x + s * 0.76, y + s * 0.58);
-      ctx.stroke();
       break;
   }
 };
 
-/** The "shell" on a protected cell: a small dome in the top left corner. */
-const drawShell = (ctx: CanvasRenderingContext2D, rect: Rect, color: string): void => {
+/** Adds the "shell" of a protected cell (a small dome in the top left corner) to the current path. */
+const addShell = (ctx: CanvasRenderingContext2D, rect: Rect): void => {
   const s = rect.w;
-  ctx.fillStyle = color;
-  ctx.beginPath();
+  ctx.moveTo(rect.x + s * 0.1, rect.y + s * 0.38);
   ctx.arc(rect.x + s * 0.3, rect.y + s * 0.38, s * 0.2, Math.PI, 0);
   ctx.closePath();
-  ctx.fill();
 };
 
 /** A small chevron where a block continues on the next or the previous row. */
@@ -104,28 +97,34 @@ export const drawArena = (ctx: CanvasRenderingContext2D, layout: ArenaLayout, vi
   ctx.textBaseline = 'middle';
   for (const label of rowLabels(layout)) ctx.fillText(String(label.cell), layout.gutter - 6, label.y);
 
-  // Free tiles and corpses. Tiny tiles (the 10,000-cell size) are plain squares, batched by color: far cheaper.
-  if (tile < PATTERN_MIN_TILE) {
-    for (const [color, wanted] of [[colors.tile, 0], [colors.corpse, 1]] as const) {
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      for (let cell = 0; cell < view.size; cell += 1) {
-        if (view.corpses[cell] !== wanted) continue;
-        const rect = cellRect(layout, cell);
-        ctx.rect(rect.x, rect.y, rect.w, rect.h);
-      }
-      ctx.fill();
+  // Free tiles and corpses, one path per color (thousands of separate fills were the slow part). Cells under a strip
+  // are left out: the strip covers them. Tiny tiles (the 10,000-cell size) are plain squares.
+  const occupied = new Uint8Array(view.size);
+  for (const block of view.blocks) occupied.fill(1, block.origin, Math.min(view.size, block.origin + block.size));
+  const square = tile < PATTERN_MIN_TILE;
+  for (const [color, wanted] of [
+    [colors.tile, 0],
+    [colors.corpse, 1],
+  ] as const) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    for (let cell = 0; cell < view.size; cell += 1) {
+      if (occupied[cell] === 1 || view.corpses[cell] !== wanted) continue;
+      const rect = cellRect(layout, cell);
+      if (square) ctx.rect(rect.x, rect.y, rect.w, rect.h);
+      else ctx.roundRect(rect.x, rect.y, rect.w, rect.h, radius);
     }
-  }
-  for (let cell = 0; cell < view.size && tile >= PATTERN_MIN_TILE; cell += 1) {
-    const rect = cellRect(layout, cell);
-    ctx.fillStyle = view.corpses[cell] === 1 ? colors.corpse : colors.tile;
-    roundedRect(ctx, rect, radius);
     ctx.fill();
-    if (view.corpses[cell] === 1 && tile >= PATTERN_MIN_TILE) {
-      ctx.fillStyle = colors.corpseMark;
-      ctx.fillRect(rect.x + tile * 0.3, rect.y + tile * 0.46, tile * 0.4, Math.max(1, tile * 0.08));
+  }
+  if (!square) {
+    ctx.fillStyle = colors.corpseMark;
+    ctx.beginPath();
+    for (let cell = 0; cell < view.size; cell += 1) {
+      if (occupied[cell] === 1 || view.corpses[cell] !== 1) continue;
+      const rect = cellRect(layout, cell);
+      ctx.rect(rect.x + tile * 0.3, rect.y + tile * 0.46, tile * 0.4, Math.max(1, tile * 0.08));
     }
+    ctx.fill();
   }
 
   // Strips.
@@ -148,17 +147,37 @@ export const drawArena = (ctx: CanvasRenderingContext2D, layout: ArenaLayout, vi
     }
   }
 
-  // Per-cell marks and entry glyphs.
+  // Per-cell marks, one path per species and kind; then the heads.
   const patternMin = options.patternMinTile ?? PATTERN_MIN_TILE;
+  if (tile >= patternMin) {
+    colors.species.forEach((style, slot) => {
+      const blocks = view.blocks.filter((block) => block.slot === slot);
+      if (blocks.length === 0) return;
+      ctx.beginPath();
+      for (const block of blocks) for (let offset = 1; offset < block.size; offset += 1) addPattern(ctx, style.pattern, cellRect(layout, block.origin + offset));
+      if (PATTERN_FILLED[style.pattern]) {
+        ctx.fillStyle = style.mark;
+        ctx.fill();
+      } else {
+        ctx.strokeStyle = style.mark;
+        ctx.lineWidth = Math.max(1, tile * 0.11);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      for (const block of blocks) {
+        for (let offset = 1; offset < block.size; offset += 1) {
+          const cell = block.origin + offset;
+          if (view.protectedCells[cell] === 1) addShell(ctx, cellRect(layout, cell));
+        }
+      }
+      ctx.fillStyle = style.mark;
+      ctx.fill();
+    });
+  }
   for (const block of view.blocks) {
     const style: SpeciesStyle = colors.species[block.slot] ?? colors.species[0];
-    for (let offset = 0; offset < block.size; offset += 1) {
-      const cell = block.origin + offset;
-      const rect = cellRect(layout, cell);
-      if (offset === 0) continue;
-      if (tile >= patternMin) drawPattern(ctx, style.pattern, rect, style.mark);
-      if (view.protectedCells[cell] === 1 && tile >= patternMin) drawShell(ctx, rect, style.mark);
-    }
     const head = cellRect(layout, block.origin);
     drawGlyph(ctx, style.glyph, style, head.x + head.w / 2, head.y + head.h / 2, tile * 0.92);
   }

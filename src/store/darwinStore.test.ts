@@ -56,6 +56,14 @@ describe('darwin store', () => {
     expect(store.getState().setup.choices).toEqual([DEFAULT_SETUP.choices[0], { kind: 'preset', id: 'virus' }]);
   });
 
+  it('puts the setup back to the first game with a new seed', () => {
+    const { store } = setup(0.5);
+    store.getState().setSetup({ arenaSize: 2000, protectedLimit: 5 });
+    store.getState().setChoice(0, { kind: 'preset', id: 'virus' });
+    store.getState().resetSetup();
+    expect(store.getState().setup).toEqual({ ...DEFAULT_SETUP, seed: 1 + Math.floor(0.5 * 999_999) });
+  });
+
   it('counts view versions, keeps the cursor, and resets to first launch', () => {
     const { store } = setup();
     store.getState().setView({ t: 5 });

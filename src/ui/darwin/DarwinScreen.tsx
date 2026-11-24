@@ -1,32 +1,25 @@
-﻿import { House } from '@phosphor-icons/react';
-import { useState } from 'react';
+﻿import { Books, House, SlidersHorizontal } from '@phosphor-icons/react';
+import { useCallback, useMemo, useState } from 'react';
 import type { KeyboardEvent } from 'react';
-import { ARENA_SIZES, PRESETS } from '../../core/darwin';
-import type { PresetId } from '../../core/darwin';
 import { buildConfig } from '../../store/darwinConfig';
 import { darwinRunner, useDarwinStore } from '../../store/darwinRuntime';
-import type { SpeciesChoice } from '../../store/darwinStorage';
 import { useScreenStore } from '../../store/screenStore';
 import { ArenaCanvas } from './arena/ArenaCanvas';
+import { useOpenInEditor } from './DiscardChanges';
 import { EditorPane } from './EditorPane';
+import { IntroCard } from './IntroCard';
+import { LibrarySheet } from './LibrarySheet';
 import { LiveSummary } from './LiveSummary';
-import { Manual, Term } from './ManualView';
+import { Manual } from './ManualView';
+import { SetupSheet } from './SetupSheet';
 import { Controls, EventLog, PauseOnMenu, PopulationGraph, ResultSheet, Timeline } from './Playback';
 import './darwin.css';
 
 /**
  * The Darwin 1961 screen. Left: the editor and the Manual, as tabs. Right: the game (setup, controls, timeline,
- * arena, graph, log). Reached with `?darwin` until its home button lands (task 9.1). The library, the full setup
- * sheet and the final layout are tasks 7 and 8.
+ * arena, graph, log), with the Library and the Setup as sheets. Reached with `?darwin` until its home button lands
+ * (task 9.1). The final layout is task 8.
  */
-
-const choiceKey = (choice: SpeciesChoice): string => `${choice.kind}:${choice.id}`;
-const parseChoiceKey = (key: string): SpeciesChoice | null => {
-  const [kind, id] = key.split(':');
-  if (kind === 'preset' && PRESETS.some((preset) => preset.id === id)) return { kind: 'preset', id: id as PresetId };
-  if (kind === 'program' && id !== undefined && id !== '') return { kind: 'program', id };
-  return null;
-};
 
 type Tab = 'program' | 'manual';
 const TABS: readonly { readonly id: Tab; readonly label: string }[] = [
@@ -34,15 +27,25 @@ const TABS: readonly { readonly id: Tab; readonly label: string }[] = [
   { id: 'manual', label: 'Manual' },
 ];
 
+function GameStatusLine() {
+  const view = useDarwinStore((s) => s.view);
+  return (
+    <p className="darwin__status">
+      {darwinRunner.session === null ? 'Press New game to start.' : `Instruction ${view.t.toLocaleString('en-US')} of ${view.timeLimit.toLocaleString('en-US')}. ${view.summary}`}
+    </p>
+  );
+}
+
 export default function DarwinScreen() {
   const goHome = useScreenStore((s) => s.goHome);
   const programs = useDarwinStore((s) => s.programs);
   const setup = useDarwinStore((s) => s.setup);
   const problems = useDarwinStore((s) => s.setupProblems);
-  const view = useDarwinStore((s) => s.view);
   const [tab, setTab] = useState<Tab>('program');
+  const [sheet, setSheet] = useState<'library' | 'setup' | null>(null);
+  const { request: openInEditor, sheet: discardSheet } = useOpenInEditor(() => setTab('program'));
 
-  const newGame = (): void => {
+  const newGame = useCallback((): void => {
     const store = useDarwinStore.getState();
     const built = buildConfig(store.setup, store.programs);
     if (!built.ok) {
@@ -51,7 +54,7 @@ export default function DarwinScreen() {
     }
     store.setSetupProblems([]);
     darwinRunner.load(built.config);
-  };
+  }, []);
 
   const onTabKey = (event: KeyboardEvent<HTMLButtonElement>): void => {
     if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
@@ -61,12 +64,16 @@ export default function DarwinScreen() {
     document.getElementById(`darwin-tab-${next}`)?.focus();
   };
 
+  // This screen does not follow the running game (the view changes 15 times a second); the parts that do subscribe
+  // themselves, so the editor, the Library and the Setup are not drawn again while a game runs.
+  // It does follow the status (rare changes), which is when a new game is loaded, so `session` and `cells` are current.
+  useDarwinStore((s) => s.view.status);
   const session = darwinRunner.session;
   const cells = session === null ? setup.arenaSize : session.game.arena.size;
-  const options = [
-    ...PRESETS.map((preset) => ({ key: `preset:${preset.id}`, label: preset.name })),
-    ...programs.map((program) => ({ key: `program:${program.id}`, label: `${program.name} (yours)` })),
-  ];
+  const built = useMemo(() => buildConfig(setup, programs), [setup, programs]);
+  const matchLine = built.ok
+    ? `${built.config.species.map((species) => species.name).join(' against ')}, ${setup.arenaSize.toLocaleString('en-US')} cells, seed ${setup.seed}.`
+    : 'The setup needs a look before the next game.';
 
   return (
     <div className="darwin">
@@ -76,7 +83,14 @@ export default function DarwinScreen() {
         </button>
         <h1 className="darwin__title">Darwin 1961</h1>
         <p className="darwin__tagline">The original rules, nearly as the Bell Labs engineers played it.</p>
+        <button type="button" className="nb-button" onClick={() => setSheet('library')}>
+          <Books size={22} weight="bold" aria-hidden="true" /> Library
+        </button>
+        <button type="button" className="nb-button" onClick={() => setSheet('setup')}>
+          <SlidersHorizontal size={22} weight="bold" aria-hidden="true" /> Setup
+        </button>
       </header>
+      <IntroCard onManual={() => setTab('manual')} />
       <main className="darwin__main">
         <section className="darwin__panel" aria-label="Program and manual">
           <div className="darwin__tabs" role="tablist" aria-label="Left panel">
@@ -108,48 +122,9 @@ export default function DarwinScreen() {
         <section className="darwin__panel" aria-labelledby="darwin-game">
           <h2 id="darwin-game">Game</h2>
           <div className="darwin__row">
-            {([0, 1] as const).map((slot) => (
-              <label key={slot}>
-                <Term id="species">Species</Term> {slot + 1}{' '}
-                <select
-                  value={choiceKey(setup.choices[slot])}
-                  onChange={(event) => {
-                    const choice = parseChoiceKey(event.target.value);
-                    if (choice !== null) useDarwinStore.getState().setChoice(slot, choice);
-                  }}
-                >
-                  {options.map((option) => (
-                    <option key={option.key} value={option.key}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ))}
-            <label>
-              <Term id="arena">Arena</Term>{' '}
-              <select value={String(setup.arenaSize)} onChange={(event) => useDarwinStore.getState().setSetup({ arenaSize: Number(event.target.value) })}>
-                {ARENA_SIZES.map((size) => (
-                  <option key={size} value={String(size)}>
-                    {size === 10_000 ? '10,000 (the original size)' : `${size.toLocaleString('en-US')} cells`}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Seed{' '}
-              <input
-                type="number"
-                min={0}
-                value={setup.seed}
-                onChange={(event) => {
-                  const seed = Number.parseInt(event.target.value, 10);
-                  if (Number.isInteger(seed) && seed >= 0 && seed <= 999_999) useDarwinStore.getState().setSetup({ seed });
-                }}
-              />
-            </label>
-            <button type="button" className="nb-button" onClick={() => useDarwinStore.getState().randomSeed()}>
-              Random seed
+            <p className="darwin__status">Next game: {matchLine}</p>
+            <button type="button" className="nb-button" onClick={() => setSheet('setup')}>
+              Change setup
             </button>
           </div>
           {problems.length > 0 && (
@@ -162,9 +137,7 @@ export default function DarwinScreen() {
           <Controls onNewGame={newGame} />
           <Timeline />
           <PauseOnMenu />
-          <p className="darwin__status">
-            {session === null ? 'Press New game to start.' : `Instruction ${view.t.toLocaleString('en-US')} of ${view.timeLimit.toLocaleString('en-US')}. ${view.summary}`}
-          </p>
+          <GameStatusLine />
           <ArenaCanvas cells={cells} />
           <LiveSummary />
           <PopulationGraph />
@@ -172,6 +145,9 @@ export default function DarwinScreen() {
           <ResultSheet onNewGame={newGame} />
         </section>
       </main>
+      <LibrarySheet open={sheet === 'library'} onClose={() => setSheet(null)} onEdit={openInEditor} />
+      <SetupSheet open={sheet === 'setup'} onClose={() => setSheet(null)} onStart={newGame} />
+      {discardSheet}
     </div>
   );
 }
