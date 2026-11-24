@@ -15,6 +15,7 @@ import { IntroCard } from './IntroCard';
 import { LibrarySheet } from './LibrarySheet';
 import { LiveSummary } from './LiveSummary';
 import { Manual } from './ManualView';
+import { BatchSheet } from './BatchSheet';
 import { SetupSheet } from './SetupSheet';
 import { Controls, EventLog, PauseOnMenu, PopulationGraph, ResultSheet, Timeline } from './Playback';
 import './darwin.css';
@@ -46,7 +47,7 @@ export default function DarwinScreen() {
   const setup = useDarwinStore((s) => s.setup);
   const problems = useDarwinStore((s) => s.setupProblems);
   const [tab, setTab] = useState<Tab>('program');
-  const [sheet, setSheet] = useState<'library' | 'setup' | null>(null);
+  const [sheet, setSheet] = useState<'library' | 'setup' | 'batch' | null>(null);
   const { request: openInEditor, sheet: discardSheet } = useOpenInEditor(() => setTab('program'));
 
   // Sounds for kills, claims, removals and the end (requirement 11.5). Only for new events: going back in time
@@ -163,8 +164,24 @@ export default function DarwinScreen() {
         </section>
 
       </main>
-      <LibrarySheet open={sheet === 'library'} onClose={() => setSheet(null)} onEdit={openInEditor} />
-      <SetupSheet open={sheet === 'setup'} onClose={() => setSheet(null)} onStart={newGame} />
+      {/* A sheet's close handler only clears the state if that sheet is still the one open: closing Setup to open the
+          batch sheet fires Setup's native close event, which must not close the batch sheet too. */}
+      <LibrarySheet open={sheet === 'library'} onClose={() => setSheet((open) => (open === 'library' ? null : open))} onEdit={openInEditor} />
+      <SetupSheet
+        open={sheet === 'setup'}
+        onClose={() => setSheet((open) => (open === 'setup' ? null : open))}
+        onStart={newGame}
+        onBatch={() => setSheet('batch')}
+      />
+      <BatchSheet
+        open={sheet === 'batch'}
+        onClose={() => setSheet((open) => (open === 'batch' ? null : open))}
+        onWatch={(seed, timeLimit) => {
+          useDarwinStore.getState().setSetup({ seed, timeLimit });
+          setSheet(null);
+          newGame();
+        }}
+      />
       {discardSheet}
     </div>
   );

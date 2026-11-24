@@ -51,3 +51,5 @@ export type {
 } from './types';
 export { assemblePreset, PRESETS, presetById, protectLine } from './presets';
 export type { Preset, PresetId } from './presets';
+export { consecutiveSeeds, createBatch, summarizeBatch } from './batch';
+export type { Batch, BatchGameResult, BatchSummary } from './batch';

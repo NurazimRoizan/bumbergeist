@@ -14,7 +14,7 @@ import { choiceKey, ORIGINAL_TIME_LIMIT, parseChoiceKey } from './setupModel';
 
 const n = (value: number): string => value.toLocaleString('en-US');
 
-export function SetupSheet({ open, onClose, onStart }: { open: boolean; onClose: () => void; onStart: () => void }) {
+export function SetupSheet({ open, onClose, onStart, onBatch }: { open: boolean; onClose: () => void; onStart: () => void; onBatch: () => void }) {
   const setup = useDarwinStore((s) => s.setup);
   const programs = useDarwinStore((s) => s.programs);
   const built = buildConfig(setup, programs);
@@ -143,6 +143,9 @@ export function SetupSheet({ open, onClose, onStart }: { open: boolean; onClose:
         <div className="confirm-sheet__buttons">
           <button type="button" className="nb-button" onClick={() => store().resetSetup()}>
             Back to the first game
+          </button>
+          <button type="button" className="nb-button" disabled={!built.ok} onClick={onBatch}>
+            Run 20 seeds
           </button>
           <button type="submit" className="nb-button nb-button--go" disabled={!built.ok}>
             Start this game
