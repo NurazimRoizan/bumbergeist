@@ -3,11 +3,41 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="canonical" href="%VITE_SITE_URL%/" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <!-- The page defaults to dark (#15112B); initTheme() keeps both of these in sync with the active theme. -->
     <meta name="theme-color" content="#15112B" />
     <meta name="color-scheme" content="dark light" />
-    <title>chompchomp</title>
+    <title>chompchomp: a sticker puzzle game</title>
+    <meta
+      name="description"
+      content="Program your critters with stickers, then watch them chomp, clone and hide. A cozy puzzle game for kids and grown-ups."
+    />
+    <!-- Link previews (Discord, WhatsApp, iMessage, Slack). Crawlers do not run scripts, so these must stay static.
+         %VITE_SITE_URL% comes from .env, so changing the domain is a one-line edit. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="chompchomp" />
+    <meta property="og:title" content="chompchomp" />
+    <meta
+      property="og:description"
+      content="Program your critters with stickers, then watch them chomp, clone and hide. A cozy puzzle game for kids and grown-ups."
+    />
+    <meta property="og:url" content="%VITE_SITE_URL%/" />
+    <meta property="og:image" content="%VITE_SITE_URL%/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The chompchomp ghost next to the game name" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="chompchomp" />
+    <meta
+      name="twitter:description"
+      content="Program your critters with stickers, then watch them chomp, clone and hide. A cozy puzzle game for kids and grown-ups."
+    />
+    <meta name="twitter:image" content="%VITE_SITE_URL%/og-image.png" />
     <!-- Splash (home-and-settings requirement 8.1): HTML and CSS only, so a cold load never paints an empty page.
          The --sp-* colors are copied from the two palettes; src/ui/loading/Splash.test.ts fails if they drift. -->
     <style>
