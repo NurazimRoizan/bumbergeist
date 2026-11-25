@@ -53,3 +53,8 @@ export { assemblePreset, PRESETS, presetById, protectLine } from './presets';
 export type { Preset, PresetId } from './presets';
 export { consecutiveSeeds, createBatch, summarizeBatch } from './batch';
 export type { Batch, BatchGameResult, BatchSummary } from './batch';
+export * from './blocks';
+export { blameBlock, blockOfViolation, originOf } from './blocks/blame';
+export { presetBrain } from './blocks/presetBrains';
+export { brainTextFor, heldShare, missionById, missionConfig, MISSIONS, missionStars, outcomeOf, sleeperBrain } from './missions';
+export type { Mission, MissionOutcome, MissionRules, Stars } from './missions';

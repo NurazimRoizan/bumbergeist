@@ -1,16 +1,23 @@
 import { useRef, useState } from 'react';
-import { PRESETS } from '../../core/darwin';
+import { presetBrain, PRESETS } from '../../core/darwin';
+import type { Brain } from '../../core/darwin';
 import { useDarwinStore } from '../../store/darwinRuntime';
 import type { SavedProgram } from '../../store/darwinStorage';
 import { BottomSheet } from '../BottomSheet';
-import { checkImport, fileNameFor, nameFromFile, programInfo } from './libraryModel';
+import { checkImport, exportText, fileNameFor, nameFromFile, programInfo } from './libraryModel';
 
 /**
  * The Library (requirement 8.4, 8.5, 9.1): the three presets with their stories, the template, and the player's
  * programs, with rename, duplicate, export, delete (asks first) and import from a .txt file or the paste box.
  * A preset is never edited in place: it is copied into the player's programs first.
  */
-export function LibrarySheet({ open, onClose, onEdit }: { open: boolean; onClose: () => void; onEdit: (id: string | null, text?: string) => void }) {
+export function LibrarySheet({ open, onClose, onEdit, onOpenBlocks }: {
+  open: boolean;
+  onClose: () => void;
+  onEdit: (id: string | null, text?: string) => void;
+  /** Opens a creature built from blocks in the workshop. */
+  onOpenBlocks: (id: string) => void;
+}) {
   const programs = useDarwinStore((s) => s.programs);
   const setup = useDarwinStore((s) => s.setup);
   const [message, setMessage] = useState('');
@@ -20,9 +27,9 @@ export function LibrarySheet({ open, onClose, onEdit }: { open: boolean; onClose
   const [problems, setProblems] = useState<readonly string[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const add = (name: string, text: string): string | null => {
-    const id = useDarwinStore.getState().addProgram(name, text);
-    setMessage(id === null ? 'Your library is full (100 programs). Delete one first.' : `Added "${name}" to your programs.`);
+  const add = (name: string, text: string, brain?: Brain): string | null => {
+    const id = useDarwinStore.getState().addProgram(name, text, brain);
+    setMessage(id === null ? 'Your library is full (100 programs). Delete one first.' : `Added "${name}" to your programs${brain === undefined ? '' : ', with its blocks'}.`);
     return id;
   };
 
@@ -34,13 +41,13 @@ export function LibrarySheet({ open, onClose, onEdit }: { open: boolean; onClose
       return false;
     }
     setProblems([]);
-    return add(check.name, check.text) !== null;
+    return add(check.name, check.text, check.brain) !== null;
   };
 
   const exportProgram = (program: SavedProgram): void => {
     // A data link: a program is at most 20,000 characters, so it needs no object URL.
     const link = document.createElement('a');
-    link.href = `data:text/plain;charset=utf-8,${encodeURIComponent(program.text)}`;
+    link.href = `data:text/plain;charset=utf-8,${encodeURIComponent(exportText(program.text, program.brain))}`;
     link.download = fileNameFor(program.name);
     document.body.appendChild(link);
     link.click();
@@ -71,8 +78,22 @@ export function LibrarySheet({ open, onClose, onEdit }: { open: boolean; onClose
                     <pre className="darwin__source">{text}</pre>
                   </details>
                   <div className="darwin__row">
+                    <button
+                      type="button"
+                      className="nb-button nb-button--go"
+                      onClick={() => {
+                        const id = useDarwinStore.getState().newCreature({ ...presetBrain(preset.id), name: `${preset.name} (study)` });
+                        setMessage(id === null ? 'Your library is full (100 programs). Delete one first.' : '');
+                        if (id !== null) {
+                          onOpenBlocks(id);
+                          onClose();
+                        }
+                      }}
+                    >
+                      Study this creature
+                    </button>
                     <button type="button" className="nb-button" onClick={() => add(`${preset.name} (my copy)`, text)}>
-                      Copy to my programs
+                      Copy the code to my programs
                     </button>
                   </div>
                 </li>
@@ -125,11 +146,12 @@ export function LibrarySheet({ open, onClose, onEdit }: { open: boolean; onClose
                     type="button"
                     className="nb-button"
                     onClick={() => {
-                      onEdit(program.id);
+                      if (program.brain !== undefined) onOpenBlocks(program.id);
+                      else onEdit(program.id);
                       onClose();
                     }}
                   >
-                    Edit
+                    {program.brain === undefined ? 'Edit' : 'Edit blocks'}
                   </button>
                   <button type="button" className="nb-button" onClick={() => setRenaming({ id: program.id, name: program.name })}>
                     Rename

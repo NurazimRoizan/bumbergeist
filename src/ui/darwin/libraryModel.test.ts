@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { presetById } from '../../core/darwin';
-import { checkImport, fileNameFor, nameFromFile, programInfo } from './libraryModel';
+import { compile, presetBrain, presetById } from '../../core/darwin';
+import { blocksIn, checkImport, exportText, fileNameFor, nameFromFile, programInfo } from './libraryModel';
 import { choiceKey, parseChoiceKey } from './setupModel';
 
 describe('checkImport', () => {
@@ -53,5 +53,23 @@ describe('setup pickers', () => {
     expect(parseChoiceKey('preset:dragon')).toBeNull();
     expect(parseChoiceKey('program:')).toBeNull();
     expect(parseChoiceKey('nothing')).toBeNull();
+  });
+});
+
+describe('exporting and importing a creature with its blocks', () => {
+  it('round-trips the blocks through a comment line, and the file still assembles', () => {
+    const brain = presetBrain('hunter');
+    const compiled = compile(brain, { protectedLimit: 20, sizeCap: 100 });
+    if (!compiled.ok) throw new Error('hunter');
+    const file = exportText(compiled.text, brain);
+    expect(blocksIn(file)).toEqual(brain);
+    const imported = checkImport(file, 'x');
+    expect(imported.ok).toBe(true);
+    if (imported.ok) {
+      expect(imported.brain).toEqual(brain);
+      expect(imported.name).toBe('Adaptive Hunter');
+    }
+    expect(exportText('NOP\n', undefined)).toBe('NOP\n');
+    expect(blocksIn('NOP\n; blocks: {broken')).toBeUndefined();
   });
 });

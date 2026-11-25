@@ -1,4 +1,5 @@
-import { assemble, DEFAULT_PROTECTED_LIMIT, sizeCap } from '../../core/darwin';
+import { assemble, DEFAULT_PROTECTED_LIMIT, parseBrainJson, sizeCap } from '../../core/darwin';
+import type { Brain } from '../../core/darwin';
 import { MAX_PROGRAM_NAME, MAX_PROGRAM_TEXT } from '../../store/darwinStorage';
 
 /** Pure helpers for the Library (darwin-1961 requirement 8.4, 8.5, task 7.1). */
@@ -7,8 +8,21 @@ import { MAX_PROGRAM_NAME, MAX_PROGRAM_TEXT } from '../../store/darwinStorage';
 const IMPORT_ARENA = 10_000;
 
 export type ImportCheck =
-  | { readonly ok: true; readonly name: string; readonly text: string }
+  | { readonly ok: true; readonly name: string; readonly text: string; readonly brain?: Brain }
   | { readonly ok: false; readonly problems: readonly string[] };
+
+/** The comment line that carries a creature's blocks in an exported file. The file stays a valid program. */
+export const BLOCKS_PREFIX = '; blocks: ';
+
+/** The text of an export: the code, plus the blocks as one comment line when the creature has them (requirement 3.6). */
+export const exportText = (text: string, brain: Brain | undefined): string =>
+  brain === undefined ? text : `${text.replace(/\n*$/, '\n')}\n; Made with blocks in Darwin 1961. The next line lets the game open them again.\n${BLOCKS_PREFIX}${JSON.stringify(brain)}\n`;
+
+/** The blocks carried by an exported file, or undefined. */
+export const blocksIn = (text: string): Brain | undefined => {
+  const line = text.split(/\r?\n/).find((entry) => entry.startsWith(BLOCKS_PREFIX));
+  return line === undefined ? undefined : (parseBrainJson(line.slice(BLOCKS_PREFIX.length)) ?? undefined);
+};
 
 const cleanName = (name: string): string => name.trim().replace(/\s+/g, ' ').slice(0, MAX_PROGRAM_NAME);
 
@@ -32,7 +46,8 @@ export const checkImport = (text: string, fallbackName: string): ImportCheck => 
     return { ok: false, problems: shown };
   }
   const name = result.species.name === 'Untitled' ? cleanName(fallbackName) || 'Imported program' : result.species.name;
-  return { ok: true, name, text };
+  const brain = blocksIn(text);
+  return brain === undefined ? { ok: true, name, text } : { ok: true, name, text, brain };
 };
 
 /** A safe file name for an export: letters, digits, spaces, dashes and dots. */

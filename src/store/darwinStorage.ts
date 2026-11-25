@@ -6,8 +6,10 @@ import {
   DEFAULT_TIME_LIMIT,
   PROTECTED_LIMITS,
   TIME_LIMITS,
+  MAX_BRAIN_JSON,
+  parseBrain,
 } from '../core/darwin';
-import type { PresetId } from '../core/darwin';
+import type { Brain, PresetId } from '../core/darwin';
 import type { SafeStorage } from './keyValueStorage';
 
 /**
@@ -19,7 +21,44 @@ export const DARWIN_KEYS = {
   programs: 'chompchomp.darwin.programs',
   setup: 'chompchomp.darwin.setup',
   seenIntro: 'chompchomp.darwin.seenIntro',
+  progress: 'chompchomp.darwin.progress',
 } as const;
+
+/** Where the player is (spec `darwin-playable`, requirement 1.5, 4.7): stars, the coach, and where they left off. */
+export type DarwinTab = 'play' | 'build';
+export interface DarwinProgress {
+  /** Best stars per mission id, 1 to 3 (missions never played are absent). */
+  readonly stars: Readonly<Record<string, 1 | 2 | 3>>;
+  readonly coachDone: boolean;
+  readonly lastTab: DarwinTab;
+  readonly lastCreature: string | null;
+  readonly lastMission: string | null;
+}
+
+export const EMPTY_PROGRESS: DarwinProgress = { stars: {}, coachDone: false, lastTab: 'play', lastCreature: null, lastMission: null };
+
+const MAX_ID = 64;
+
+export const parseProgress = (raw: string | null): DarwinProgress => {
+  const data = parseJson(raw);
+  if (!isRecord(data) || data.version !== VERSION) return EMPTY_PROGRESS;
+  const stars: Record<string, 1 | 2 | 3> = {};
+  if (isRecord(data.stars)) {
+    for (const [id, value] of Object.entries(data.stars)) {
+      if (id.length <= MAX_ID && (value === 1 || value === 2 || value === 3)) stars[id] = value;
+    }
+  }
+  const id = (value: unknown): string | null => (typeof value === 'string' && value !== '' && value.length <= MAX_ID ? value : null);
+  return {
+    stars,
+    coachDone: data.coachDone === true,
+    lastTab: data.lastTab === 'build' ? 'build' : 'play',
+    lastCreature: id(data.lastCreature),
+    lastMission: id(data.lastMission),
+  };
+};
+
+export const serializeProgress = (progress: DarwinProgress): string => JSON.stringify({ version: VERSION, ...progress });
 
 const VERSION = 1;
 export const MAX_PROGRAMS = 100;
@@ -30,8 +69,11 @@ export const PRESET_IDS: readonly PresetId[] = ['virus', 'replicator', 'hunter']
 export interface SavedProgram {
   readonly id: string;
   readonly name: string;
+  /** The source text. For a creature built from blocks, the last compile (for export and older builds). */
   readonly text: string;
   readonly updatedAt: number;
+  /** The blocks, when the creature was built in the workshop (spec `darwin-playable`). Absent for a Code creature. */
+  readonly brain?: Brain;
 }
 
 /** Which program plays in a slot: a preset, or one of the player's saved programs. */
@@ -79,12 +121,15 @@ const parseProgram = (value: unknown): SavedProgram | null => {
   if (typeof id !== 'string' || id === '' || id.length > 64) return null;
   if (typeof name !== 'string' || typeof text !== 'string' || text.length > MAX_PROGRAM_TEXT) return null;
   const cleanName = name.trim().slice(0, MAX_PROGRAM_NAME);
-  return {
+  // A broken brain is dropped; the text stays, so the creature still plays as a Code creature.
+  const brain = value.brain !== undefined && JSON.stringify(value.brain).length <= MAX_BRAIN_JSON ? parseBrain(value.brain) : null;
+  const program: SavedProgram = {
     id,
     name: cleanName === '' ? 'Untitled' : cleanName,
     text,
     updatedAt: typeof updatedAt === 'number' && Number.isFinite(updatedAt) ? updatedAt : 0,
   };
+  return brain === null ? program : { ...program, brain };
 };
 
 export const parsePrograms = (raw: string | null): SavedProgram[] => {
@@ -139,6 +184,8 @@ export interface DarwinStorage {
   saveSetup(setup: DarwinSetup): boolean;
   loadSeenIntro(): boolean;
   saveSeenIntro(seen: boolean): boolean;
+  loadProgress(): DarwinProgress;
+  saveProgress(progress: DarwinProgress): boolean;
 }
 
 export const createDarwinStorage = (storage: SafeStorage): DarwinStorage => ({
@@ -148,4 +195,6 @@ export const createDarwinStorage = (storage: SafeStorage): DarwinStorage => ({
   saveSetup: (setup) => storage.set(DARWIN_KEYS.setup, serializeSetup(setup)),
   loadSeenIntro: () => storage.get(DARWIN_KEYS.seenIntro) === '1',
   saveSeenIntro: (seen) => storage.set(DARWIN_KEYS.seenIntro, seen ? '1' : '0'),
+  loadProgress: () => parseProgress(storage.get(DARWIN_KEYS.progress)),
+  saveProgress: (progress) => storage.set(DARWIN_KEYS.progress, serializeProgress(progress)),
 });

@@ -50,3 +50,30 @@ These need a person looking at the real screen. The agent has not ticked any of 
 8. [ ] Error text in the editor is readable in Bath time (it was too faint before).
 
 Found something? Tell the agent the step number and what happened.
+
+> Some steps above describe the screen before `darwin-playable` (the intro card, the Program and Manual tabs, the playback buttons under the header). Today the tour replaces the intro card, Build and the Guide (Menu) replace the tabs, and the playback buttons other than Play are under More controls. The steps still apply to those new places.
+
+## Automatic sweep (darwin-playable task 9.1)
+
+What `scripts/darwin-a11y.mjs` checks, and the result. Run it with `npm run build && node scripts/darwin-a11y.mjs`.
+
+### What is checked
+
+In both themes (Spooky Toybox, Bath Time), at 360 x 780 and 1,400 x 1,000, from a fresh device:
+
+| Check | How | Result |
+|---|---|---|
+| Every control has a name | Every visible button, select, input, summary and link on the first screen (17 at 360 px, 56 at 1,400 px) and in Build after a test (47 and 55): aria-label, text, a label, or a title. | None without a name. |
+| Keyboard | 40 real Tab key presses from the top. Every stop must show a focus ring (an outline of 2 px or more). | Every stop has a ring. Play is reached. Order follows the page: header, Arena / Build / Missions, the tour, the mission, Play, then the Build column on wide screens. |
+| Contrast | Every element with its own text: its colour against the colour behind it (transparent layers mixed), WCAG AA 4.5:1, or 3:1 for large text. | Nothing below AA. |
+| Reduced motion | With `prefers-reduced-motion: reduce`, the pulse on the control the tour points at. | No animation. |
+| Touch size | `darwin-game.mjs`, `darwin-workshop.mjs`, `darwin-layout.mjs`, `darwin-sheets.mjs`: no control under 44 px, no sideways scrolling. | Passes at 320, 360, 768 and 1,400 px. |
+
+### Limits of the check
+
+- Text on a gradient (the green Play and "go" buttons) is skipped: its background cannot be read as one colour. These are the shared `.nb-button--go` styles of the whole app.
+- Disabled controls and crossed-out text (a species that is out of the game) are dimmed on purpose and not required to meet AA; they are skipped.
+- It does not run a screen reader. The live announcements (tour steps, block moves, the throttled game summary) were not listened to.
+- The arena canvas itself is covered by its own tests (`arena.test.ts`: strips, marks and glyphs meet 3:1 in both themes, and each side has its own head and pattern) and by its text alternative ("Details as text").
+
+Checked at the end of darwin-playable task 9.1.

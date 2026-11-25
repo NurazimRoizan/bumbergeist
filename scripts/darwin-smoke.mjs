@@ -1,4 +1,4 @@
-﻿// Smoke test of the Darwin 1961 screen in a real browser (darwin-1961 task 3.3): serves the built app, opens it
+// Smoke test of the Darwin 1961 screen in a real browser (darwin-1961 task 3.3): serves the built app, opens it
 // from its home button in headless Chrome or Edge, starts a game, plays it, steps it, tries a broken program, and prints what
 // the screen showed plus any console errors. Uses the DevTools protocol over Node's built-in WebSocket.
 //
@@ -98,10 +98,15 @@ try {
   report.homeButtonText = await evaluate(`[...document.querySelectorAll('.home__darwin .home__daily-text span')].map((x) => x.textContent)`);
   await evaluate(`document.querySelector('.home__darwin').click()`);
   report.opened = await waitFor(`!!document.querySelector('.darwin')`);
-  report.intro = await evaluate(`!!document.querySelector('.darwin__intro')`);
-  await click('Got it');
+  // A first visit (darwin-playable): mission 1 with a starter creature, and the tour instead of the old intro card.
+  report.firstMission = await evaluate(`document.querySelector('#mission-banner-title')?.textContent ?? null`);
+  report.coach = await evaluate(`!!document.querySelector('.darwin-tour')`);
+  await click('Skip the tour');
   await sleep(150);
-  report.introGone = await evaluate(`!document.querySelector('.darwin__intro') && localStorage.getItem('chompchomp.darwin.seenIntro') === '1'`);
+  report.coachGone = await evaluate(`!document.querySelector('.darwin-tour') && JSON.parse(localStorage.getItem('chompchomp.darwin.progress') ?? '{}').coachDone === true`);
+  // The rest of this check plays free games, as before.
+  report.leftMission = await click('Leave the mission');
+  await sleep(150);
   report.slots = await evaluate(`[...document.querySelectorAll('.setup select')].slice(0, 2).map((s) => s.value)`);
   report.newGame = await click('New game');
   await sleep(300);
@@ -111,7 +116,7 @@ try {
   await sleep(3000);
   report.after3s = await read();
   await setSpeed('Infinity');
-  report.finished = await waitFor(`document.querySelector('.darwin__play')?.disabled === true`, 20000);
+  report.finished = await waitFor(`document.querySelector('.darwin__play')?.textContent.trim() === 'Play again'`, 20000);
   report.end = await read();
   report.resultSheet = await evaluate(`[...document.querySelectorAll('h2, h1')].some((x) => x.textContent.trim() === 'Game over' && x.offsetParent !== null)`);
   report.resultLine = await evaluate(`document.querySelector('.darwin__result-line')?.textContent`);
@@ -140,6 +145,10 @@ try {
   report.steps = [await click('Step'), await click('To next umpire call'), await click('To next control change')];
   await sleep(300);
   report.stepped = await read();
+  // The Build tab opens on blocks (darwin-playable); the text editor is behind "Code".
+  report.workshopFirst = await evaluate(`!!document.querySelector('.workshop') && !document.querySelector('.editor__text')`);
+  await click('Code');
+  await sleep(200);
   await evaluate(`(() => { const t = document.querySelector('.editor__text'); const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set; set.call(t, 'NOP\\nMVO 1, 2'); t.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
   await sleep(400);
   report.brokenEditor = (await read()).problems;
@@ -161,19 +170,25 @@ try {
   await click('Keep editing');
   await sleep(200);
   report.textKept = await evaluate(`document.querySelector('.editor__text').value`);
-  // The Manual tab, and its examples are blocked while there are unsaved changes.
-  await click('Manual');
-  await sleep(200);
-  report.manualSections = await evaluate(`document.querySelectorAll('.manual__section').length`);
-  report.manualBlockedNote = await evaluate(`!!document.querySelector('.manual .darwin__hint')`);
-  await click('Program');
+  // The Guide (the old Manual tab, now in the Menu), and its examples are blocked while there are unsaved changes.
+  const closeSheets = () => evaluate(`(() => { document.querySelectorAll('dialog[open]').forEach((d) => d.close()); return true; })()`);
+  const openGuide = async () => {
+    await click('Menu');
+    await sleep(150);
+    await click('Guide');
+    await sleep(200);
+  };
+  await openGuide();
+  report.manualSections = await evaluate(`document.querySelectorAll('dialog[open] .manual__section').length`);
+  report.manualBlockedNote = await evaluate(`!!document.querySelector('dialog[open] .manual .darwin__hint')`);
+  await closeSheets();
+  await click('Build');
   await click('Save');
   await sleep(100);
-  await click('Manual');
-  await sleep(100);
+  await openGuide();
   report.tryIt = await click('Put this in the editor');
   await sleep(200);
-  report.afterTryIt = await evaluate(`({ tab: document.querySelector('[role=tab][aria-selected=true]')?.textContent, text: document.querySelector('.editor__text').value.split('\\n')[0] })`);  // Back with a game loaded asks first (D130); Keep playing stays on the screen.
+  report.afterTryIt = await evaluate(`({ mode: document.querySelector('.darwin__mode-button[aria-pressed=true]')?.textContent, guideClosed: !document.querySelector('dialog[open] .manual'), text: document.querySelector('.editor__text').value.split('\\n')[0] })`);  // Back with a game loaded asks first (D130); Keep playing stays on the screen.
   await evaluate("(() => { [...document.querySelectorAll('.setup select')].slice(0, 1).forEach((s) => { s.value = 'preset:replicator'; s.dispatchEvent(new Event('change', { bubbles: true })); }); return true; })()");
   await click('New game');
   await sleep(200);
@@ -209,11 +224,13 @@ try {
   await click('Pause');
   report.liveRegion = await evaluate(`document.querySelector('.darwin__live')?.textContent`);  // Library: copy a preset, rename, duplicate, delete (asks first), paste a broken and a good program.
   const libraryCount = () => evaluate(`[...document.querySelectorAll('#library-mine ~ ul .library__item, .library__list')].length && document.querySelectorAll('section[aria-labelledby=library-mine] .library__item').length`);
+  await click('Menu');
+  await sleep(150);
   await click('Library');
   await sleep(200);
   report.libraryOpen = await evaluate(`[...document.querySelectorAll('h2')].some((x) => x.textContent === 'Library' && x.offsetParent !== null)`);
   const before = await libraryCount();
-  await click('Copy to my programs');
+  await click('Copy the code to my programs');
   await sleep(150);
   report.copied = (await libraryCount()) - before;
   report.libraryMessage = await evaluate(`document.querySelector('.library .darwin__status')?.textContent`);
@@ -252,6 +269,8 @@ try {
   await evaluate(`document.querySelector('dialog[open]')?.close()`);
   await sleep(150);
   // Setup: a species too big for the arena is refused in plain words, and Start stays off.
+  await click('Menu');
+  await sleep(150);
   await click('Setup');
   await sleep(200);
   await evaluate(`(() => { const [a, b] = [...document.querySelectorAll('.setup select')]; b.value = 'preset:hunter'; b.dispatchEvent(new Event('change', { bubbles: true })); const arena = [...document.querySelectorAll('.setup select')].find((x) => [...x.options].some((o) => o.value === '400')); arena.value = '400'; arena.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);

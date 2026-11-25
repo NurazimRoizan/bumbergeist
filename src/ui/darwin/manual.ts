@@ -139,6 +139,29 @@ export const MANUAL: readonly ManualSection[] = [
     ],
   },
   {
+    id: 'blocks',
+    title: 'Blocks and code',
+    blocks: [
+      {
+        kind: 'p',
+        text: 'You do not have to write code to play. In Build, a creature is a brain of blocks: Look around, If it is empty, a friend or an enemy, Attack, Copy yourself, Poke deeper, Wait and Start over, plus how many of its cells it hides. The brain runs from top to bottom and starts over, and every copy runs the same brain.',
+      },
+      {
+        kind: 'list',
+        items: [
+          'The blocks turn into the language described below. "Show the code" in Build shows the lines each block became, and a tap on a line explains it.',
+          'The Raw instruction block holds any single instruction, picked from a list, for things the other blocks cannot do.',
+          '"Edit as code" makes a text copy you can change freely in the Code editor. The creature itself keeps its blocks; code never turns back into blocks.',
+          'Missions teach one idea each and give up to three stars. Nothing is locked: every block and every mission is open from the start.',
+        ],
+      },
+      {
+        kind: 'p',
+        text: 'The rest of this guide is the machine underneath: how a game runs, the umpire, the rules that remove a species, and the language itself, for when you want to go past the blocks.',
+      },
+    ],
+  },
+  {
     id: 'game',
     title: 'How a game runs',
     blocks: [

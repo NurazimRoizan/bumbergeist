@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
 import { eventText, resultText, summarize, violationText } from '../../core/darwin';
 import type { GameEventKind } from '../../core/darwin';
 import { SPEEDS } from '../../store/darwinRunner';
@@ -17,6 +18,7 @@ import {
   spaceTogglesPlay,
   tableRows,
 } from './playbackModel';
+import { friendlyEventText } from './playModel';
 
 /**
  * The playback tools of Darwin 1961 (requirement 10, task 5): the controls with Space to play or pause, the timeline,
@@ -27,7 +29,11 @@ import {
 const speedLabel = (speed: number): string => (speed === Infinity ? 'As fast as possible' : `${speed.toLocaleString('en-US')} a second`);
 const n = (value: number): string => value.toLocaleString('en-US');
 
-export function Controls({ onNewGame }: { onNewGame: () => void }) {
+/**
+ * `compact` (the game-first layout, spec `darwin-playable` 5.2) leaves out Play and the speed, which the play bar
+ * shows; the Space key still plays and pauses.
+ */
+export function Controls({ onNewGame, compact = false }: { onNewGame: () => void; compact?: boolean }) {
   const view = useDarwinStore((s) => s.view);
   const loaded = darwinRunner.session !== null;
 
@@ -46,9 +52,11 @@ export function Controls({ onNewGame }: { onNewGame: () => void }) {
   return (
     <div className="darwin__controls" role="group" aria-label="Playback">
       <div className="darwin__group darwin__group--transport">
-        <button type="button" className="nb-button nb-button--go darwin__play" disabled={!loaded || view.status === 'finished'} onClick={() => darwinRunner.toggle()} aria-keyshortcuts="Space">
-          {view.status === 'running' ? 'Pause' : 'Play'}
-        </button>
+        {!compact && (
+          <button type="button" className="nb-button nb-button--go darwin__play" disabled={!loaded || view.status === 'finished'} onClick={() => darwinRunner.toggle()} aria-keyshortcuts="Space">
+            {view.status === 'running' ? 'Pause' : 'Play'}
+          </button>
+        )}
         <button type="button" className="nb-button" disabled={!loaded} onClick={() => darwinRunner.stepOne()}>
           Step
         </button>
@@ -69,20 +77,39 @@ export function Controls({ onNewGame }: { onNewGame: () => void }) {
           New game
         </button>
       </div>
-      <div className="darwin__speed">
-        <label>
-          Speed{' '}
-          <select value={String(view.speed)} onChange={(event) => darwinRunner.setSpeed(Number(event.target.value))}>
-            {SPEEDS.map((speed) => (
-              <option key={speed} value={String(speed)}>
-                {speedLabel(speed)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <span className="darwin__hint">Space plays or pauses.</span>
-      </div>
+      {!compact && (
+        <div className="darwin__speed">
+          <label>
+            Speed{' '}
+            <select value={String(view.speed)} onChange={(event) => darwinRunner.setSpeed(Number(event.target.value))}>
+              {SPEEDS.map((speed) => (
+                <option key={speed} value={String(speed)}>
+                  {speedLabel(speed)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <span className="darwin__hint">Space plays or pauses.</span>
+        </div>
+      )}
     </div>
+  );
+}
+
+/** The speed choice on its own, for the play bar. */
+export function SpeedPicker() {
+  const speed = useDarwinStore((s) => s.view.speed);
+  return (
+    <label className="playbar__speed">
+      Speed{' '}
+      <select value={String(speed)} onChange={(event) => darwinRunner.setSpeed(Number(event.target.value))}>
+        {SPEEDS.map((value) => (
+          <option key={value} value={String(value)}>
+            {speedLabel(value)}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }
 
@@ -134,6 +161,8 @@ export function EventLog() {
   const recordProbes = useDarwinStore((s) => s.recordProbes);
   const [species, setSpecies] = useState<number | null>(null);
   const [kinds, setKinds] = useState<ReadonlySet<GameEventKind>>(() => new Set(LOG_KINDS.filter((kind) => kind !== 'probe')));
+  /** The log in game words by default (darwin-playable 5.2); the machine's own wording on request. */
+  const [machineWords, setMachineWords] = useState(false);
   const session = darwinRunner.session;
   const game = session?.game;
   // The events are mutable, so this is worked out on every render: when the view changes (at most 15 times a
@@ -171,6 +200,9 @@ export function EventLog() {
         <label className="darwin__check">
           <input type="checkbox" checked={recordProbes} onChange={(event) => useDarwinStore.getState().setRecordProbes(event.target.checked)} /> Record probes from now on
         </label>
+        <label className="darwin__check">
+          <input type="checkbox" checked={machineWords} onChange={(event) => setMachineWords(event.target.checked)} /> Machine wording
+        </label>
       </div>
       <p className="darwin__hint">
         {matching === 0 ? 'Nothing yet.' : `Newest first. Showing ${n(shown.length)} of ${n(matching)}. Choose a line to go back to that moment.`}
@@ -188,7 +220,7 @@ export function EventLog() {
                 if (cell !== null) useDarwinStore.getState().setCursor(cell);
               }}
             >
-              {eventText(game, event)}
+              {machineWords ? eventText(game, event) : friendlyEventText(game, event)}
             </button>
           </li>
         ))}
@@ -272,7 +304,13 @@ export function PopulationGraph() {
 }
 
 /** Opens by itself when a game ends; every program is shown (the honesty rule, requirement 6.3). */
-export function ResultSheet({ onNewGame }: { onNewGame: () => void }) {
+export function ResultSheet({ onNewGame, header, newGameLabel = 'New game', actions = [] }: {
+  onNewGame: () => void;
+  header?: ReactNode;
+  newGameLabel?: string;
+  /** More buttons; each closes the sheet first. */
+  actions?: readonly { readonly label: string; readonly run: () => void }[];
+}) {
   const status = useDarwinStore((s) => s.view.status);
   // Shown when a game ends, unless the player closed it for this very ending; "Show the result" opens it again.
   const [closed, setClosed] = useState<{ readonly session: unknown; readonly t: number } | null>(null);
@@ -294,6 +332,7 @@ export function ResultSheet({ onNewGame }: { onNewGame: () => void }) {
   return (
     <BottomSheet open={open} onClose={() => setOpen(false)} title="Game over">
       <div className="darwin__result">
+        {header}
         <p className="darwin__result-line">{resultText(game, result)}</p>
         <table className="darwin__table">
           <thead>
@@ -338,6 +377,19 @@ export function ResultSheet({ onNewGame }: { onNewGame: () => void }) {
           </details>
         ))}
         <div className="confirm-sheet__buttons">
+          {actions.map((action) => (
+            <button
+              key={action.label}
+              type="button"
+              className="nb-button"
+              onClick={() => {
+                setOpen(false);
+                action.run();
+              }}
+            >
+              {action.label}
+            </button>
+          ))}
           <button
             type="button"
             className="nb-button"
@@ -356,7 +408,7 @@ export function ResultSheet({ onNewGame }: { onNewGame: () => void }) {
               onNewGame();
             }}
           >
-            New game
+            {newGameLabel}
           </button>
         </div>
       </div>

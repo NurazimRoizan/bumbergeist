@@ -203,7 +203,7 @@ export function EditorPane() {
 }
 
 /** The block the program will occupy (requirement 8.2): one square per word, the entry outlined, protected cells with a dome. */
-function StripPreview({ size, entry, protectedOffsets }: { size: number; entry: number; protectedOffsets: readonly number[] }) {
+export function StripPreview({ size, entry, protectedOffsets }: { size: number; entry: number; protectedOffsets: readonly number[] }) {
   const themeId = useThemeStore((s) => s.themeId);
   const colors = arenaColors(themeId);
   const style = colors.species[0];

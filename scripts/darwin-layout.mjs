@@ -48,7 +48,7 @@ const report = await withPage({}, async ({ evaluate, waitFor, click, setViewport
           .filter(visible)
           .filter((el) => { const r = el.getBoundingClientRect(); return r.height < 43.5 || r.width < 43.5; })
           .map((el) => { const r = el.getBoundingClientRect(); return label(el) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height); });
-        const panels = [...document.querySelectorAll('.darwin__main > .darwin__panel')].map((p) => ({ name: p.getAttribute('aria-label') || p.querySelector('h2')?.textContent, top: Math.round(p.getBoundingClientRect().top), left: Math.round(p.getBoundingClientRect().left) }));
+        const panels = [...document.querySelectorAll('.darwin__main > .darwin__panel')].filter((p) => p.getBoundingClientRect().height > 0).map((p) => ({ name: p.getAttribute('aria-label') || p.querySelector('h2')?.textContent, top: Math.round(p.getBoundingClientRect().top), left: Math.round(p.getBoundingClientRect().left) }));
         const wide = [...document.querySelectorAll('.darwin *')].filter((el) => el.getBoundingClientRect().right > doc.clientWidth + 1 && !el.closest('.arena__frame, .darwin__table, pre, .editor__box, .manual')).slice(0, 5).map((el) => el.className || el.tagName);
         const headRects = [...document.querySelectorAll('.darwin__header h1, .darwin__header p, .darwin__header button')].filter(visible).map((el) => el.getBoundingClientRect()).sort((a, b) => a.top - b.top);
         let headerRows = 0;
