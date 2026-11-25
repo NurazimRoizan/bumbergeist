@@ -14,6 +14,11 @@ export interface DrawOptions {
   readonly cursor?: number | null;
   /** Below this tile size the pattern marks are left out (design 8). */
   readonly patternMinTile?: number;
+  /**
+   * Only the part of the layout inside this rectangle (layout coordinates) is drawn; cells outside it are skipped. A
+   * zoomed arena and the magnifier are far bigger than the canvas they are drawn on.
+   */
+  readonly viewport?: Rect;
 }
 
 /** How long the live arena's draws took, for the performance note in the spec (read in the browser with `?darwin-debug`). */
@@ -24,7 +29,7 @@ export const PATTERN_MIN_TILE = 8;
 
 const radiusFor = (tile: number): number => Math.max(1, Math.round(tile * 0.28));
 
-const segmentRect = (layout: ArenaLayout, segment: Segment): Rect => {
+export const segmentRect = (layout: ArenaLayout, segment: Segment): Rect => {
   const first = cellRect(layout, segment.row * layout.cols + segment.fromCol);
   const last = cellRect(layout, segment.row * layout.cols + segment.toCol);
   return { x: first.x, y: first.y, w: last.x + last.w - first.x, h: first.h };
@@ -90,12 +95,19 @@ export const drawArena = (ctx: CanvasRenderingContext2D, layout: ArenaLayout, vi
   const radius = radiusFor(tile);
   ctx.clearRect(0, 0, layout.width, layout.height);
 
+  // What is in view: the rows of cells to walk, and a test for single rectangles.
+  const vp = options.viewport;
+  const rowPitch = tile + layout.rowGap;
+  const firstCell = vp === undefined ? 0 : Math.max(0, Math.floor((vp.y - tile) / rowPitch)) * layout.cols;
+  const endCell = vp === undefined ? view.size : Math.min(view.size, (Math.floor((vp.y + vp.h) / rowPitch) + 1) * layout.cols);
+  const inView = (rect: Rect): boolean => vp === undefined || (rect.x + rect.w >= vp.x && rect.x <= vp.x + vp.w && rect.y + rect.h >= vp.y && rect.y <= vp.y + vp.h);
+
   // Row addresses.
   ctx.fillStyle = colors.label;
   ctx.font = `600 ${layout.labelFont}px ui-monospace, Consolas, monospace`;
   ctx.textAlign = 'right';
   ctx.textBaseline = 'middle';
-  for (const label of rowLabels(layout)) ctx.fillText(String(label.cell), layout.gutter - 6, label.y);
+  for (const label of rowLabels(layout)) if (vp === undefined || (label.y >= vp.y - tile && label.y <= vp.y + vp.h + tile && vp.x <= layout.gutter)) ctx.fillText(String(label.cell), layout.gutter - 6, label.y);
 
   // Free tiles and corpses, one path per color (thousands of separate fills were the slow part). Cells under a strip
   // are left out: the strip covers them. Tiny tiles (the 10,000-cell size) are plain squares.
@@ -108,9 +120,10 @@ export const drawArena = (ctx: CanvasRenderingContext2D, layout: ArenaLayout, vi
   ] as const) {
     ctx.fillStyle = color;
     ctx.beginPath();
-    for (let cell = 0; cell < view.size; cell += 1) {
+    for (let cell = firstCell; cell < endCell; cell += 1) {
       if (occupied[cell] === 1 || view.corpses[cell] !== wanted) continue;
       const rect = cellRect(layout, cell);
+      if (!inView(rect)) continue;
       if (square) ctx.rect(rect.x, rect.y, rect.w, rect.h);
       else ctx.roundRect(rect.x, rect.y, rect.w, rect.h, radius);
     }
@@ -119,9 +132,10 @@ export const drawArena = (ctx: CanvasRenderingContext2D, layout: ArenaLayout, vi
   if (!square) {
     ctx.fillStyle = colors.corpseMark;
     ctx.beginPath();
-    for (let cell = 0; cell < view.size; cell += 1) {
+    for (let cell = firstCell; cell < endCell; cell += 1) {
       if (occupied[cell] === 1 || view.corpses[cell] !== 1) continue;
       const rect = cellRect(layout, cell);
+      if (!inView(rect)) continue;
       ctx.rect(rect.x + tile * 0.3, rect.y + tile * 0.46, tile * 0.4, Math.max(1, tile * 0.08));
     }
     ctx.fill();
@@ -132,6 +146,7 @@ export const drawArena = (ctx: CanvasRenderingContext2D, layout: ArenaLayout, vi
   for (const segment of segments) {
     const style = colors.species[segment.slot] ?? colors.species[0];
     const rect = segmentRect(layout, segment);
+    if (!inView(rect)) continue;
     const r = radius * 1.4;
     roundedRect(ctx, rect, [segment.start ? r : 1, segment.end ? r : 1, segment.end ? r : 1, segment.start ? r : 1]);
     ctx.fillStyle = style.fill;
@@ -151,10 +166,15 @@ export const drawArena = (ctx: CanvasRenderingContext2D, layout: ArenaLayout, vi
   const patternMin = options.patternMinTile ?? PATTERN_MIN_TILE;
   if (tile >= patternMin) {
     colors.species.forEach((style, slot) => {
-      const blocks = view.blocks.filter((block) => block.slot === slot);
+      const blocks = view.blocks.filter((block) => block.slot === slot && block.origin < endCell && block.origin + block.size > firstCell);
       if (blocks.length === 0) return;
       ctx.beginPath();
-      for (const block of blocks) for (let offset = 1; offset < block.size; offset += 1) addPattern(ctx, style.pattern, cellRect(layout, block.origin + offset));
+      for (const block of blocks) {
+        for (let offset = 1; offset < block.size; offset += 1) {
+          const rect = cellRect(layout, block.origin + offset);
+          if (inView(rect)) addPattern(ctx, style.pattern, rect);
+        }
+      }
       if (PATTERN_FILLED[style.pattern]) {
         ctx.fillStyle = style.mark;
         ctx.fill();
@@ -169,7 +189,7 @@ export const drawArena = (ctx: CanvasRenderingContext2D, layout: ArenaLayout, vi
       for (const block of blocks) {
         for (let offset = 1; offset < block.size; offset += 1) {
           const cell = block.origin + offset;
-          if (view.protectedCells[cell] === 1) addShell(ctx, cellRect(layout, cell));
+          if (view.protectedCells[cell] === 1 && inView(cellRect(layout, cell))) addShell(ctx, cellRect(layout, cell));
         }
       }
       ctx.fillStyle = style.mark;
@@ -179,6 +199,7 @@ export const drawArena = (ctx: CanvasRenderingContext2D, layout: ArenaLayout, vi
   for (const block of view.blocks) {
     const style: SpeciesStyle = colors.species[block.slot] ?? colors.species[0];
     const head = cellRect(layout, block.origin);
+    if (!inView(head)) continue;
     drawGlyph(ctx, style.glyph, style, head.x + head.w / 2, head.y + head.h / 2, tile * 0.92);
   }
 

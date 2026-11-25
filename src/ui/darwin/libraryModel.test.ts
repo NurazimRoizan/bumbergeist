@@ -40,7 +40,8 @@ describe('file names and program lines', () => {
   });
 
   it('describes a program against the current setup', () => {
-    expect(programInfo('.protect 0\nNOP\nNOP', 1000, 20)).toBe('2 words, entry 0, 1 protected.');
+    expect(programInfo('.protect 0\nNOP\nNOP', 1000, 20)).toBe('2 words, 1 protected.');
+    expect(programInfo('.entry go\nNOP\ngo: NOP', 1000, 20)).toBe('2 words, entry 1, 0 protected.');
     expect(programInfo(presetById('hunter').source(20), 400, 20)).toMatch(/^Does not play with the current setup: line \d+, The program has 59 words/);
   });
 });

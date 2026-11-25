@@ -5,9 +5,12 @@
 //
 //   npm run build && node scripts/darwin-a11y.mjs
 import { sleep, withPage } from './cdp.mjs';
+import { READ } from './darwin-read.inc.mjs';
 
 const THEMES = ['spooky-dark', 'bath-light'];
 const WIDTHS = [
+  [320, 568, true],
+  [740, 360, true],
   [360, 780, true],
   [1400, 1000, false],
 ];
@@ -82,6 +85,8 @@ const report = await withPage({ appPort: 4189, debugPort: 9343 }, async ({ send,
       await click('Build');
       await sleep(300);
       await evaluate(`(() => { document.querySelector('.block .block__tool[aria-label^="What does"]')?.click(); return true; })()`);
+      await click('Test');
+      await waitFor(`!!document.querySelector('dialog[open] .test-card')`, 3000);
       await click('Test it now');
       await waitFor(`!!document.querySelector('.test-card__summary')`, 10000);
       const build = await evaluate(AUDIT);
@@ -93,11 +98,99 @@ const report = await withPage({ appPort: 4189, debugPort: 9343 }, async ({ send,
       await click('Show the tour again');
       await click('Arena');
       await sleep(300);
+      // The drawers (spec darwin-game-shell 4.5, 7.1): focus moves into the drawer and back to its button on Escape,
+      // and what is inside has names and contrast.
+      await evaluate(`[...document.querySelectorAll('.darwin__nav-button')].find((b) => b.textContent.trim() === 'Arena').click()`);
+      await sleep(200);
+      const drawers = [];
+      for (const label of ['Score details', 'Log', 'Graph', 'Zoom', 'More']) {
+        await evaluate(`document.querySelector('.darwin [aria-label="${label}"]').focus()`);
+        await evaluate(`document.querySelector('.darwin [aria-label="${label}"]').click()`);
+        await waitFor(`!!document.querySelector('dialog[open]')`, 3000);
+        await sleep(400);
+        const inside = await evaluate(`document.querySelector('dialog[open]')?.contains(document.activeElement) ?? false`);
+        const audit = await evaluate(AUDIT);
+        await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+        await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+        await waitFor(`!document.querySelector('dialog[open]')`, 3000);
+        const back = await evaluate(`document.activeElement?.getAttribute('aria-label') ?? null`);
+        drawers.push({ label, focusInside: inside, focusBack: back === label, unnamed: audit.unnamed, lowContrast: audit.lowContrast });
+      }
       const pulse = await evaluate(`getComputedStyle(document.querySelector('.darwin__play')).animationName`);
-      rows.push({ theme, width, first, keyboard: { stops: reached.length, reachedPlay, noRing, backwards, firstStops: names.slice(0, 8) }, build, reducedMotionPulse: pulse });
+
+      // Readability (spec darwin-game-shell 6.10): every view, with every "details" open, against the text rules.
+      const closeAll = () => evaluate(`(() => { document.querySelectorAll('dialog[open]').forEach((d) => d.close()); return true; })()`);
+      const readView = async (name, open) => {
+        await closeAll();
+        await open();
+        await sleep(450);
+        await evaluate(`document.querySelectorAll('.darwin details').forEach((d) => { d.open = true; })`);
+        await sleep(150);
+        return { view: name, ...(await evaluate(READ)) };
+      };
+      const press = (selector) => () => evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
+      const menuItem = (label) => async () => {
+        await click('Menu');
+        await sleep(300);
+        await click(label);
+      };
+      const showArena = () => evaluate(`[...document.querySelectorAll('.darwin__nav-button')].find((b) => b.textContent.trim() === 'Arena').click()`);
+      const showBuild = () => evaluate(`[...document.querySelectorAll('.darwin__nav-button')].find((b) => b.textContent.trim() === 'Build').click()`);
+      const views = [];
+      views.push(await readView('arena', showArena));
+      // A raw block has the widest controls of any block (an instruction picker): look at it in Build.
+      views.push(await readView('build with a raw block', async () => {
+        await showBuild();
+        await sleep(150);
+        await evaluate(`document.querySelector('.shelf__tile--raw').click()`);
+      }));
+      views.push(await readView('build', showBuild));
+      // The workbench: its drawers, and the code editor behind the Code drawer's switch.
+      const openWorkshopDrawer = (selector) => async () => {
+        await showBuild();
+        await sleep(150);
+        await evaluate(`document.querySelector(${JSON.stringify(selector)})?.click()`);
+      };
+      views.push(await readView('test drawer', openWorkshopDrawer('.workshop__actions [aria-haspopup=dialog]')));
+      views.push(await readView('code drawer', openWorkshopDrawer('[aria-label="Show the code"]')));
+      views.push(await readView('advice drawer', openWorkshopDrawer('.workshop__statusbuttons .nb-button:first-child')));
+      views.push(await readView('study drawer', openWorkshopDrawer('.workshop__statusbuttons .nb-button:last-child')));
+      views.push(await readView('code editor', async () => {
+        await showBuild();
+        await evaluate(`document.querySelector('[aria-label="Show the code"]').click()`);
+        await sleep(300);
+        await click('Code editor');
+      }));
+      await click('Blocks');
+      await closeAll();
+      await showArena();
+      for (const [name, open] of [
+        ['score', press('.darwin [aria-label="Score details"]')],
+        ['mission', press('#mission-chip')],
+        ['log', press('.darwin [aria-label="Log"]')],
+        ['graph', press('.darwin [aria-label="Graph"]')],
+        ['zoom', press('.darwin [aria-label="Zoom"]')],
+        ['more', press('.darwin [aria-label="More"]')],
+        ['menu', press('.darwin [aria-label="Menu"]')],
+        ['missions', async () => { await closeAll(); await click('Missions'); }],
+        ['library', menuItem('Library')],
+        ['setup', menuItem('Setup')],
+        ['guide', menuItem('Guide')],
+      ]) views.push(await readView(name, open));
+      // The result: play a game to its end, quickly.
+      await closeAll();
+      await evaluate(`(() => { const s = document.querySelector('.controlbar__speed select'); s.value = 'Infinity'; s.dispatchEvent(new Event('change', { bubbles: true })); document.querySelector('.darwin__play').click(); return true; })()`);
+      await waitFor(`!!document.querySelector('dialog[open] .darwin__result')`, 30000);
+      await sleep(400);
+      await evaluate(`document.querySelectorAll('.darwin details').forEach((d) => { d.open = true; })`);
+      views.push({ view: 'result', ...(await evaluate(READ)) });
+      const readability = views.filter((v) => v.total > 0);
+      rows.push({ theme, width, first, keyboard: { stops: reached.length, reachedPlay, noRing, backwards, firstStops: names.slice(0, 8) }, build, drawers, reducedMotionPulse: pulse, readability, readabilityTotal: views.reduce((sum, v) => sum + v.total, 0) });
     }
   }
   return { rows, problems };
 });
 console.log(JSON.stringify(report, null, 1));
+const readTotal = report.rows.reduce((sum, row) => sum + row.readabilityTotal, 0);
+console.log(readTotal === 0 ? 'READABILITY OK: no text breaks the rules.' : ('READABILITY: ' + readTotal + ' findings.'));
 process.exit(0);

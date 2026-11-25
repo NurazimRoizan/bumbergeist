@@ -8,6 +8,12 @@ interface BottomSheetProps {
   /** The sheet's heading; also its accessible name. */
   title: string;
   children: ReactNode;
+  /**
+   * Drawer mode (spec darwin-game-shell): ottom rises from the bottom edge to at most 85% of the stage, side
+   * slides in from the right edge. Left out, the sheet is the game's usual centered card. The content then sits in a
+   * body that scrolls by itself, remembering its place while the drawer is closed.
+   */
+  placement?: 'bottom' | 'side';
 }
 
 /**
@@ -16,21 +22,30 @@ interface BottomSheetProps {
  * bottom edge over everything, including the control bar; on a wider screen it is a centered card. It has a
  * heading and a 48 px Close button, and a tap on the backdrop closes it. The lessons sheet and the level card use it.
  */
-export function BottomSheet({ open, onClose, title, children }: BottomSheetProps) {
+export function BottomSheet({ open, onClose, title, children, placement }: BottomSheetProps) {
   const ref = useRef<HTMLDialogElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const scrolled = useRef(0);
   const titleId = useId();
 
   useEffect(() => {
     const dialog = ref.current;
     if (dialog === null) return;
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
+    const body = bodyRef.current;
+    if (open && !dialog.open) {
+      dialog.showModal();
+      if (body !== null) body.scrollTop = scrolled.current;
+    }
+    if (!open && dialog.open) {
+      if (body !== null) scrolled.current = body.scrollTop;
+      dialog.close();
+    }
   }, [open]);
 
   return (
     <dialog
       ref={ref}
-      className="bottom-sheet"
+      className={placement === undefined ? 'bottom-sheet' : `bottom-sheet bottom-sheet--drawer bottom-sheet--${placement}`}
       aria-labelledby={titleId}
       onClose={onClose}
       onClick={(event) => {
@@ -46,7 +61,11 @@ export function BottomSheet({ open, onClose, title, children }: BottomSheetProps
           <X size={26} weight="bold" aria-hidden="true" />
         </button>
       </div>
-      {children}
+      {placement === undefined ? children : (
+        <div ref={bodyRef} className="bottom-sheet__body">
+          {children}
+        </div>
+      )}
     </dialog>
   );
 }

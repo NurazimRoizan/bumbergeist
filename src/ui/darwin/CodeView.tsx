@@ -16,7 +16,7 @@ export function CodeView({ text, map, selected, onSelect }: { text: string; map:
   const info = instruction === null ? undefined : opInfoByName(instruction);
   return (
     <div className="codeview">
-      <p className="darwin__hint">This is what the engine runs. Tap a line to see what it does; the lines of the selected block are lit.</p>
+      <p className="darwin__hint">This is what the engine runs. Tap a line to see what it does.</p>
       <ol className="codeview__lines" aria-label="Generated code">
         {lines.map((line, index) => {
           const number = index + 1;

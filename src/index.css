@@ -1524,6 +1524,61 @@ body.is-dragging .nb-button {
   font-weight: 900;
 }
 
+/* Drawers (spec darwin-game-shell 4.5): the same sheet, from the bottom on phones (at most 85% of the stage, so the
+   arena stays visible above it) and from the side on wide screens. The header stays; the body scrolls. */
+.bottom-sheet--drawer[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.bottom-sheet--drawer::backdrop {
+  background: color-mix(in srgb, black 30%, transparent);
+}
+
+.bottom-sheet--bottom.bottom-sheet--drawer {
+  width: 100%;
+  max-width: none;
+  max-height: var(--drawer-max, 85dvh);
+  margin: auto 0 0;
+  border-bottom-width: 0;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  padding-bottom: calc(16px + env(safe-area-inset-bottom));
+}
+
+.bottom-sheet--side.bottom-sheet--drawer {
+  width: min(480px, 100%);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0 0 0 auto;
+  border-right-width: 0;
+  border-radius: var(--radius-lg) 0 0 var(--radius-lg);
+}
+
+.bottom-sheet__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@keyframes drawer-in-side {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+.bottom-sheet--side[open] {
+  animation: drawer-in-side var(--t-med) ease-out 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bottom-sheet--side[open] {
+    animation: none;
+  }
+}
+
 .lessons-sheet__list {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));

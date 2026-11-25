@@ -1,14 +1,31 @@
 import { describe, expect, it } from 'vitest';
 import { BLOCK_KINDS, brainOutline, presetBrain } from '../../core/darwin';
-import { OP_CHOICES, sentence, SHELF } from './workshopModel';
+import { kindsInBrain, OP_CHOICES, sentence, SHELF } from './workshopModel';
 
 describe('workshop words', () => {
   it('has a shelf tile for every kind of block, with short blurbs', () => {
     expect(SHELF.map((entry) => entry.kind)).toEqual([...BLOCK_KINDS]);
     for (const entry of SHELF) {
       expect(entry.blurb.split(' ').length).toBeLessThanOrEqual(5);
+      // The tray tile is one word, so it always fits (spec darwin-game-shell 5.2).
+      expect(entry.short).toMatch(/^\S+$/);
       expect(entry.help.length).toBeGreaterThan(20);
+      // One short sentence; the rest is behind a More toggle (spec darwin-game-shell 6.7).
+      expect(entry.help.split(' ').length).toBeLessThanOrEqual(20);
+      expect(entry.help.match(/\./g)?.length).toBe(1);
+      if (entry.more !== null) expect(entry.more.split(' ').length).toBeLessThanOrEqual(25);
     }
+  });
+
+  it('finds every kind of block in a brain, the ones inside an If too', () => {
+    const brain = presetBrain('replicator');
+    const kinds = kindsInBrain(brain);
+    expect(kinds.has('look')).toBe(true);
+    expect(kinds.has('if')).toBe(true);
+    // A kind that is only inside an If still counts.
+    const nested = { ...brain, steps: [{ id: 'i1', kind: 'if' as const, when: 'enemy' as const, then: [{ id: 'a1', kind: 'attack' as const }] }] };
+    expect([...kindsInBrain(nested)].sort()).toEqual(['attack', 'if']);
+    expect(kindsInBrain({ ...brain, steps: [] }).size).toBe(0);
   });
 
   it('writes each block as a sentence with its knobs', () => {

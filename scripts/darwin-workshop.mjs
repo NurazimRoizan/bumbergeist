@@ -7,6 +7,8 @@
 import { sleep, withPage } from './cdp.mjs';
 
 const WIDTHS = [
+  [320, 568, true],
+  [740, 360, true], // a phone held sideways: the rail layout, the tray beside the brain
   [360, 780, true],
   [768, 1000, false],
   [1400, 1000, false],
@@ -29,14 +31,23 @@ const report = await withPage({ appPort: 4183, debugPort: 9337 }, async ({ evalu
       const emptyState = await evaluate(`!!document.querySelector('.workshop__empty')`);
       await click('New creature');
       await waitFor(`!!document.querySelector('.block')`);
+      const closeDrawer = async () => {
+        await evaluate(`document.querySelector('dialog[open] button[aria-label=Close]')?.click()`);
+        await waitFor(`!document.querySelector('dialog[open]')`, 3000);
+      };
       const tile = (kind) => evaluate(`(() => { const b = document.querySelector('.shelf__tile--${kind}'); b?.click(); return !!b; })()`);
       // A bare Attack at the end: the checker offers to wrap it in "If it is an enemy".
       await tile('attack');
       await sleep(100);
-      const adviceBefore = await evaluate(`[...document.querySelectorAll('.advice__item')].map((x) => x.textContent.trim())`);
+      // The tip is in the Advice drawer, opened from the status line.
+      const statusLine = await evaluate(`document.querySelector('.workshop__size')?.textContent`);
+      await click('Advice');
+      await waitFor(`!!document.querySelector('dialog[open] .advice__item')`);
+      const adviceBefore = await evaluate(`[...document.querySelectorAll('dialog[open] .advice__item')].map((x) => x.textContent.trim())`);
       await click('Put it in If enemy');
       await sleep(100);
-      const adviceAfterFix = await evaluate(`document.querySelectorAll('.advice__item').length`);
+      const adviceAfterFix = await evaluate(`document.querySelectorAll('dialog[open] .advice__item').length`);
+      await closeDrawer();
       // An If empty with a Copy inside, through "Add a block inside".
       await tile('if');
       await sleep(100);
@@ -51,7 +62,8 @@ const report = await withPage({ appPort: 4183, debugPort: 9337 }, async ({ evalu
       await evaluate(`document.querySelector('button[aria-label=Undo]').click()`);
       await sleep(100);
       const stepAfterUndo = await evaluate(`document.querySelector('.block--look .stepper__value').textContent`);
-      await click('Show the code');
+      await evaluate(`document.querySelector('[aria-label="Show the code"]').click()`);
+      await waitFor(`!!document.querySelector('dialog[open] .codeview__line')`);
       await sleep(200);
       await evaluate(`(() => { const line = [...document.querySelectorAll('.codeview__line')].find((x) => x.textContent.includes('CLAIM')); line?.click(); return !!line; })()`);
       await sleep(100);
@@ -63,8 +75,24 @@ const report = await withPage({ appPort: 4183, debugPort: 9337 }, async ({ evalu
         const small = [...ws.querySelectorAll('button, select, input:not([type=checkbox]), summary')].filter(visible)
           .filter((el) => { const r = el.getBoundingClientRect(); return r.height < 43.5 || r.width < 43.5; })
           .map((el) => { const r = el.getBoundingClientRect(); return label(el) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height); });
-        const wide = [...ws.querySelectorAll('*')].filter((el) => el.getBoundingClientRect().right > doc.clientWidth + 1 && !el.closest('.codeview__lines')).slice(0, 5).map((el) => el.className || el.tagName);
+        const wide = [...ws.querySelectorAll('*')].filter((el) => el.getBoundingClientRect().right > doc.clientWidth + 1 && !el.closest('.codeview__lines, .shelf__tiles')).slice(0, 5).map((el) => el.className || el.tagName);
+        // The three fixed parts (spec darwin-game-shell 5.1): the tray is all inside the panel, the brain panel has room, and the screen does not scroll.
+        const rect = (selector) => document.querySelector(selector)?.getBoundingClientRect();
+        const tray = rect('.shelf');
+        const panel = rect('.darwin__panel--build');
+        const brainPanel = document.querySelector('.brain-panel');
+        const root = document.querySelector('.darwin');
+        const bench = {
+          trayInside: !!tray && !!panel && tray.bottom <= panel.bottom + 1 && tray.top >= panel.top,
+          trayTiles: document.querySelectorAll('.shelf__tile').length,
+          brainHeight: Math.round(brainPanel?.getBoundingClientRect().height ?? 0),
+          brainScrolls: !!brainPanel && brainPanel.scrollHeight > brainPanel.clientHeight + 1,
+          traySideways: !!document.querySelector('.shelf__tiles') && document.querySelector('.shelf__tiles').scrollWidth > document.querySelector('.shelf__tiles').clientWidth + 1,
+          screenScrolls: root.scrollHeight - root.clientHeight,
+          headerHeight: Math.round(rect('.workshop__header')?.height ?? 0),
+        };
         return {
+          bench,
           overflowX: doc.scrollWidth - doc.clientWidth,
           wide,
           small: small.slice(0, 10),
@@ -77,22 +105,36 @@ const report = await withPage({ appPort: 4183, debugPort: 9337 }, async ({ evalu
           explain: document.querySelector('.codeview__explain')?.textContent,
         };
       })()`);
-      await evaluate(`document.querySelector('.brain').scrollIntoView({ block: 'start' })`);
+      await closeDrawer();
       await sleep(200);
       await screenshot(`docs/darwin-workshop-${width}-${theme}.png`);
       // The Test button plays the whole game out of sight and reports it (task 8.2).
+      await click('Test');
+      await waitFor(`!!document.querySelector('dialog[open] .test-card')`);
       await click('Test it now');
       await waitFor(`!!document.querySelector('.test-card__summary')`, 10000);
       const tested = await evaluate(`({ summary: document.querySelector('.test-card__summary')?.textContent ?? null, you: document.querySelector('.test-card__body p:nth-of-type(2)')?.textContent ?? null })`);
+      await closeDrawer();
       await click('Play it');
       await sleep(300);
       await click('Arena');
       await sleep(1200);
-      const game = await evaluate(`(() => ({ status: document.querySelector('.darwin__status')?.textContent, running: [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Pause') }))()`);
-      rows.push({ theme, width, emptyState, adviceBefore, adviceAfterFix, stepAfterKnob, stepAfterUndo, ...measured, tested, game });
+      const game = await evaluate(`(() => ({ status: document.querySelector('#mission-chip')?.textContent, running: [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Pause') }))()`);
+      rows.push({ theme, width, emptyState, statusLine, adviceBefore, adviceAfterFix, stepAfterKnob, stepAfterUndo, ...measured, tested, game });
     }
   }
   return { rows, problems };
 });
 console.log(JSON.stringify(report, null, 1));
+// The verdict: the workbench fits at every size, nothing scrolls but the brain panel, and nothing is too small.
+const failures = [];
+for (const row of report.rows) {
+  const where = `${row.theme} ${row.width}`;
+  if (!row.bench.trayInside) failures.push(`${where}: the tray runs off the panel`);
+  if (row.bench.screenScrolls > 1) failures.push(`${where}: the screen scrolls by ${row.bench.screenScrolls}`);
+  if (row.bench.trayTiles !== 8) failures.push(`${where}: ${row.bench.trayTiles} tray tiles`);
+  if (row.smallCount > 0) failures.push(`${where}: controls under 44 px ${JSON.stringify(row.small)}`);
+  if (row.overflowX > 0) failures.push(`${where}: scrolls sideways`);
+}
+console.log(failures.length === 0 ? 'WORKBENCH OK: the tray, the brain panel and the header fit at every size.' : `WORKBENCH PROBLEMS:\n${failures.join('\n')}`);
 process.exit(0);

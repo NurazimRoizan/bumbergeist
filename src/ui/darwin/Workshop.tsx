@@ -1,5 +1,6 @@
-import { ArrowUUpLeft, ArrowUUpRight, Code, Play, Plus, Shield } from '@phosphor-icons/react';
+import { ArrowUUpLeft, ArrowUUpRight, Code, Flask, GraduationCap, Lightbulb, Play, Plus, Shield } from '@phosphor-icons/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import {
   applyFix,
   brainOutline,
@@ -18,21 +19,29 @@ import {
   replaceBlock,
   sizeCap,
 } from '../../core/darwin';
-import type { Block, BlockKind, Brain, Parent } from '../../core/darwin';
+import type { Block, BlockKind, Brain, Parent, Problem } from '../../core/darwin';
 import type { NextGame } from '../../store/darwinConfig';
 import { useDarwinStore } from '../../store/darwinRuntime';
 import { BlockList, Stepper } from './BlockCard';
 import type { BlockActions } from './BlockCard';
 import { BLOCK_ICONS } from './blockIcons';
 import { CodeView } from './CodeView';
+import { Drawer } from './Drawer';
 import { StripPreview } from './EditorPane';
 import { TestCard } from './TestCard';
-import { HIDE_HELP, sentence, SHELF, shelfEntry } from './workshopModel';
+import { HIDE_HELP, HIDE_MORE, kindsInBrain, sentence, SHELF, shelfEntry } from './workshopModel';
 
 /**
- * The workshop (spec `darwin-playable`, requirement 2 and 3): build a creature from blocks. Every change is saved
- * at once and can be undone. The compiled code is one tap away, and "Edit as code" hands it to the text editor.
+ * The workshop (specs `darwin-playable` requirements 2 and 3, `darwin-game-shell` requirement 5): build a creature from
+ * blocks, as a workbench with three fixed parts. A header row (creature, name, undo, redo, how many cells to hide,
+ * Play it, Test, Code), the brain panel, which scrolls by itself, and the tray of blocks along the bottom, with a
+ * status line between them (size, tips, and any problem that must be fixed). Test, Code, Advice and Study open as
+ * drawers. Every change is saved at once and can be undone. "Edit as code" hands the compiled code to the text editor.
  */
+
+/** The drawers of the workshop. The screen owns which one is open, so only one drawer is ever open. */
+export type WorkshopSheet = 'test' | 'code' | 'advice' | 'study';
+export type BuildMode = 'blocks' | 'code';
 
 interface Target {
   readonly parent: Parent;
@@ -41,12 +50,17 @@ interface Target {
 
 const TOP: Target = { parent: null, label: 'at the end of the brain' };
 
-export function Workshop({ onPlay, onEditAsCode, playLabel, testConfig }: {
+export function Workshop({ onPlay, onEditAsCode, playLabel, testConfig, drawer, onOpenDrawer, onCloseDrawer, mode, onMode }: {
   onPlay: () => void;
   onEditAsCode: (name: string, text: string) => void;
   playLabel: string;
   /** The game a test plays: the mission's, or this creature against the setup's species 2. */
   testConfig: () => NextGame;
+  drawer: WorkshopSheet | null;
+  onOpenDrawer: (which: WorkshopSheet) => void;
+  onCloseDrawer: (which: WorkshopSheet) => void;
+  mode: BuildMode;
+  onMode: (mode: BuildMode) => void;
 }) {
   const programs = useDarwinStore((s) => s.programs);
   const workshop = useDarwinStore((s) => s.workshop);
@@ -64,7 +78,10 @@ export function Workshop({ onPlay, onEditAsCode, playLabel, testConfig }: {
     if (selected !== null) document.querySelector(`[data-block="${selected}"]`)?.scrollIntoView({ block: 'nearest' });
   }, [selected]);
   const [target, setTarget] = useState<Target>(TOP);
-  const [showCode, setShowCode] = useState(false);
+  // Choosing "Add a block inside" shows where the block will land, even when that part of the brain is scrolled out of sight.
+  useEffect(() => {
+    if (target.parent !== null) document.querySelector('.block__slot')?.scrollIntoView({ block: 'nearest' });
+  }, [target.parent]);
   const [announce, setAnnounce] = useState('');
   const dragging = useRef<string | null>(null);
 
@@ -87,10 +104,16 @@ export function Workshop({ onPlay, onEditAsCode, playLabel, testConfig }: {
       edit((current) => removeBlock(current, id), `Removed ${nameOf(id)}.`);
       if (target.parent === id) setTarget(TOP);
     },
+    current: target.parent,
     target: (parent, label) => {
+      // The same button again goes back to the end of the brain.
+      if (parent === target.parent) {
+        setTarget(TOP);
+        setAnnounce(`The next block goes ${TOP.label}.`);
+        return;
+      }
       setTarget({ parent, label });
       setAnnounce(`The next block goes ${label}. Pick one below.`);
-      document.getElementById('workshop-shelf')?.focus();
     },
     select: setSelected,
     dragStart: (id) => {
@@ -121,69 +144,144 @@ export function Workshop({ onPlay, onEditAsCode, playLabel, testConfig }: {
             <Plus size={22} weight="bold" aria-hidden="true" /> New creature
           </button>
           {creatures.length > 0 && <CreaturePicker creatures={creatures} value={null} />}
-          <StudyList />
+          <button type="button" className="nb-button" aria-haspopup="dialog" onClick={() => onOpenDrawer('study')}>
+            <GraduationCap size={22} weight="bold" aria-hidden="true" /> Study
+          </button>
         </div>
+        <StudyDrawer open={drawer === 'study'} onClose={() => onCloseDrawer('study')} onDone={() => onCloseDrawer('study')} />
       </div>
     );
   }
 
   const problems = result?.problems ?? [];
+  const errors = problems.filter((problem) => problem.severity === 'error');
+  const tips = problems.length - errors.length;
   const size = result === null ? null : result.size;
   const canPlay = result !== null && result.ok;
   const highlighted = new Set(problems.map((problem) => problem.blockId).filter((id): id is string => id !== null));
   const nowHidden = Math.min(brain.hide, setup.protectedLimit, size ?? brain.hide);
+  const used = kindsInBrain(brain);
+  const sizeText = size === null ? 'Fix the problems to see the size.' : `Body: ${size} of ${cap} cells${size > cap ? ', too big for this arena' : ''}.`;
+  const statusText = `${sizeText}${errors.length > 0 ? ` ${errors.length} to fix.` : ''}${tips > 0 ? ` ${tips} ${tips === 1 ? 'tip' : 'tips'}.` : ''}`;
+
+  const show = (id: string): void => {
+    setSelected(id);
+    if (drawer === 'advice') onCloseDrawer('advice');
+  };
+  const fix = (problem: Problem): void => {
+    const change = problem.fix;
+    if (change !== undefined) edit((current) => applyFix(current, change, idMakerAfter(current)), 'Fixed.');
+  };
 
   return (
     <div className="workshop">
       <p className="darwin__live" aria-live="polite">
         {announce}
       </p>
-      <div className="workshop__top">
-        <CreaturePicker creatures={creatures} value={program.id} />
-        <label className="workshop__field">
-          <span>Name</span>
-          <input value={brain.name} maxLength={40} onChange={(event) => edit((current) => ({ ...current, name: event.target.value }))} />
-        </label>
-        <div className="workshop__history">
-          <button type="button" className="nb-button icon-button" aria-label="Undo" disabled={workshop.past.length === 0} onClick={() => useDarwinStore.getState().undoBrain()}>
-            <ArrowUUpLeft size={22} weight="bold" aria-hidden="true" />
-          </button>
-          <button type="button" className="nb-button icon-button" aria-label="Redo" disabled={workshop.future.length === 0} onClick={() => useDarwinStore.getState().redoBrain()}>
-            <ArrowUUpRight size={22} weight="bold" aria-hidden="true" />
-          </button>
+
+      <div className="workshop__header">
+        <div className="workshop__top">
+          <CreaturePicker creatures={creatures} value={program.id} />
+          <label className="workshop__field">
+            <span className="workshop__label">Name</span>
+            <input value={brain.name} maxLength={40} onChange={(event) => edit((current) => ({ ...current, name: event.target.value }))} />
+          </label>
+          <div className="workshop__history">
+            <button type="button" className="nb-button icon-button" aria-label="Undo" disabled={workshop.past.length === 0} onClick={() => useDarwinStore.getState().undoBrain()}>
+              <ArrowUUpLeft size={22} weight="bold" aria-hidden="true" />
+            </button>
+            <button type="button" className="nb-button icon-button" aria-label="Redo" disabled={workshop.future.length === 0} onClick={() => useDarwinStore.getState().redoBrain()}>
+              <ArrowUUpRight size={22} weight="bold" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+        <div className="workshop__row">
+          <div className="workshop__hide">
+            <Shield size={24} weight="bold" aria-hidden="true" />
+            <span>Hide</span>
+            <Stepper label="Cells to hide" value={brain.hide} min={0} max={MAX_HIDE} onChange={(hide) => edit((current) => ({ ...current, hide }))} />
+            <span>cells</span>
+          </div>
+          <div className="workshop__actions">
+            <button type="button" className="nb-button nb-button--go" disabled={!canPlay} onClick={onPlay}>
+              <Play size={22} weight="bold" aria-hidden="true" /> {playLabel}
+            </button>
+            <button type="button" className="nb-button" aria-haspopup="dialog" onClick={() => onOpenDrawer('test')}>
+              <Flask size={22} weight="bold" aria-hidden="true" /> <span className="workshop__btn-text">Test</span>
+            </button>
+            <button type="button" className="nb-button" aria-haspopup="dialog" aria-label="Show the code" onClick={() => onOpenDrawer('code')}>
+              <Code size={22} weight="bold" aria-hidden="true" /> <span className="workshop__btn-text">Code</span>
+            </button>
+          </div>
         </div>
       </div>
 
-      <div className="workshop__hide">
-        <Shield size={24} weight="bold" aria-hidden="true" />
-        <span>Hide the first</span>
-        <Stepper label="Cells to hide" value={brain.hide} min={0} max={MAX_HIDE} onChange={(hide) => edit((current) => ({ ...current, hide }))} />
-        <span>cells</span>
-        <p className="darwin__hint">
-          {HIDE_HELP} This game allows {setup.protectedLimit}; {nowHidden} will be hidden.
-        </p>
+      <div className="brain-panel">
+        <div className="workshop__hide-help">
+          <p className="darwin__hint">{HIDE_HELP}</p>
+          <p className="darwin__meta">
+            {nowHidden} of {setup.protectedLimit} allowed
+          </p>
+          <details className="darwin__details">
+            <summary>More</summary>
+            <p>{HIDE_MORE}</p>
+          </details>
+        </div>
+        <section className="brain" aria-labelledby="brain-title">
+          <h3 id="brain-title">Brain</h3>
+          <p className="darwin__hint">Runs top to bottom, then starts over.</p>
+          {brain.steps.length === 0 && <p className="darwin__hint">Empty. Add a block below, Look around is a good first one.</p>}
+          <BlockList blocks={brain.steps} parent={null} depth={0} actions={actions} selected={selected} highlighted={highlighted} />
+        </section>
+        <details className="darwin__details">
+          <summary>The brain as text</summary>
+          <ol className="workshop__outline">
+            {brainOutline(brain, sentence).map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ol>
+        </details>
       </div>
 
-      <section className="brain" aria-labelledby="brain-title">
-        <h3 id="brain-title">Brain</h3>
-        <p className="darwin__hint">Runs from top to bottom, then starts over. Every copy runs the same brain.</p>
-        {brain.steps.length === 0 && <p className="darwin__hint">Empty. Add a block below, Look around is a good first one.</p>}
-        <BlockList blocks={brain.steps} parent={null} depth={0} actions={actions} selected={selected} highlighted={highlighted} />
+      <section className="workshop__check" aria-label="Size and advice">
+        <div className="workshop__statusrow">
+          <p className="workshop__size" role="status">
+            {statusText}
+          </p>
+          <div className="workshop__statusbuttons">
+            {problems.length > 0 && (
+              <button type="button" className="nb-button" aria-haspopup="dialog" onClick={() => onOpenDrawer('advice')}>
+                <Lightbulb size={22} weight="bold" aria-hidden="true" /> <span className="workshop__btn-text">Advice</span>
+              </button>
+            )}
+            <button type="button" className="nb-button" aria-haspopup="dialog" onClick={() => onOpenDrawer('study')}>
+              <GraduationCap size={22} weight="bold" aria-hidden="true" /> <span className="workshop__btn-text">Study</span>
+            </button>
+          </div>
+        </div>
+        {errors.length > 0 && <AdviceList problems={errors.slice(0, 2)} nameOf={nameOf} onShow={show} onFix={fix} />}
+        {errors.length > 2 && <p className="darwin__hint">And {errors.length - 2} more to fix. Open Advice to see them.</p>}
       </section>
 
-      <section className="shelf" aria-labelledby="shelf-title">
-        <h3 id="shelf-title" className="shelf__title">
-          Add a block <span className="darwin__hint">({target.parent === null ? TOP.label : target.label})</span>
+      <section className={target.parent === null ? 'shelf' : 'shelf shelf--inside'} aria-labelledby="shelf-title">
+        <h3 id="shelf-title" className="shelf__title visually-hidden">
+          Add a block
         </h3>
-        {target.parent !== null && (
-          <button type="button" className="nb-button" onClick={() => setTarget(TOP)}>
-            Add at the end of the brain instead
-          </button>
-        )}
+        <div className="shelf__head">
+          <p className="darwin__hint shelf__target" title={`Next block goes ${target.parent === null ? TOP.label : target.label}.`}>
+            Next block goes {target.parent === null ? TOP.label : target.label}.
+          </p>
+          {target.parent !== null && (
+            <button type="button" className="nb-button" onClick={() => setTarget(TOP)}>
+              Add at the end instead
+            </button>
+          )}
+        </div>
         <div id="workshop-shelf" className="shelf__tiles" tabIndex={-1}>
           {SHELF.map((entry) => {
             const TileIcon = BLOCK_ICONS[entry.kind];
-            const suggested = tryBlocks.includes(entry.kind);
+            // The mission's tag goes away once the block is in the brain.
+            const suggested = tryBlocks.includes(entry.kind) && !used.has(entry.kind);
             return (
               <button
                 key={entry.kind}
@@ -193,8 +291,8 @@ export function Workshop({ onPlay, onEditAsCode, playLabel, testConfig }: {
                 aria-label={`${entry.name}: ${entry.blurb}${suggested ? '. Worth trying in this mission' : ''}`}
                 onClick={() => add(entry.kind)}
               >
-                <TileIcon size={26} weight="bold" aria-hidden="true" />
-                <strong>{entry.name}</strong>
+                <TileIcon size={24} weight="bold" aria-hidden="true" />
+                <strong>{entry.short}</strong>
                 <span>{entry.blurb}</span>
                 {suggested && <em className="shelf__try">Try this</em>}
               </button>
@@ -203,75 +301,48 @@ export function Workshop({ onPlay, onEditAsCode, playLabel, testConfig }: {
         </div>
       </section>
 
-      <section className="workshop__check" aria-label="Size and advice">
-        <p className="workshop__size" role="status">
-          {size === null ? 'Fix the problems below to see the size.' : `Body: ${size} of ${cap} cells${size > cap ? ', too big for this arena' : ''}.`}
-        </p>
-        {size !== null && size <= cap && result?.ok === true && (
-          <StripPreview size={size} entry={0} protectedOffsets={Array.from({ length: nowHidden }, (_, offset) => offset)} />
-        )}
-        {problems.length > 0 && (
-          <ul className="advice">
-            {problems.map((problem, index) => (
-              <li key={`${problem.blockId ?? 'brain'}-${index}`} className={`advice__item advice__item--${problem.severity}`}>
-                <span>
-                  <strong>{problem.severity === 'error' ? 'Must fix' : 'Tip'}</strong>
-                  {problem.blockId !== null ? ` (${nameOf(problem.blockId)})` : ''}: {problem.message}
-                </span>
-                {problem.blockId !== null && (
-                  <button type="button" className="nb-button" onClick={() => problem.blockId !== null && setSelected(problem.blockId)}>
-                    Show me
-                  </button>
-                )}
-                {problem.fix !== undefined && (
-                  <button
-                    type="button"
-                    className="nb-button"
-                    onClick={() => {
-                      const fix = problem.fix;
-                      if (fix !== undefined) edit((current) => applyFix(current, fix, idMakerAfter(current)), 'Fixed.');
-                    }}
-                  >
-                    {problem.fixLabel ?? 'Fix it'}
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <div className="workshop__actions">
-        <button type="button" className="nb-button nb-button--go" disabled={!canPlay} onClick={onPlay}>
-          <Play size={22} weight="bold" aria-hidden="true" /> {playLabel}
-        </button>
-        <button type="button" className="nb-button" aria-expanded={showCode} onClick={() => setShowCode((open) => !open)}>
-          <Code size={22} weight="bold" aria-hidden="true" /> {showCode ? 'Hide the code' : 'Show the code'}
-        </button>
-      </div>
-
-      <TestCard brain={brain} testConfig={testConfig} onWatch={onPlay} />
-
-      {showCode && result?.ok === true && (
-        <section className="workshop__code" aria-label="Code">
-          <CodeView text={result.text} map={result.map} selected={selected} onSelect={setSelected} />
-          <button type="button" className="nb-button" onClick={() => onEditAsCode(`${brain.name} (code)`.slice(0, 40), result.text)}>
-            Edit as code
-          </button>
-          <p className="darwin__hint">Edit as code makes a separate text copy. This creature keeps its blocks.</p>
-        </section>
-      )}
-
-      <details className="darwin__details">
-        <summary>The brain as text</summary>
-        <ol className="workshop__outline">
-          {brainOutline(brain, sentence).map((line) => (
-            <li key={line}>{line}</li>
-          ))}
-        </ol>
-      </details>
-
-      <StudyList />
+      <Drawer open={drawer === 'test'} onClose={() => onCloseDrawer('test')} title="Test">
+        <TestCard brain={brain} testConfig={testConfig} onWatch={() => { onCloseDrawer('test'); onPlay(); }} onShowBlock={() => onCloseDrawer('test')} />
+      </Drawer>
+      <Drawer open={drawer === 'code'} onClose={() => onCloseDrawer('code')} title="Code">
+        <div className="drawer-stack">
+          <div className="darwin__mode" role="group" aria-label="Build with">
+            <button type="button" className="darwin__mode-button" aria-pressed={mode === 'blocks'} onClick={() => onCloseDrawer('code')}>
+              Blocks
+            </button>
+            <button
+              type="button"
+              className="darwin__mode-button"
+              aria-pressed={mode === 'code'}
+              onClick={() => {
+                onCloseDrawer('code');
+                onMode('code');
+              }}
+            >
+              Code editor
+            </button>
+          </div>
+          {result?.ok === true ? (
+            <section className="workshop__code" aria-label="Code">
+              <CodeView text={result.text} map={result.map} selected={selected} onSelect={setSelected} />
+              <button type="button" className="nb-button" onClick={() => onEditAsCode(`${brain.name} (code)`.slice(0, 40), result.text)}>
+                Edit as code
+              </button>
+              <p className="darwin__hint">Edit as code makes a separate text copy. This creature keeps its blocks.</p>
+            </section>
+          ) : (
+            <p className="darwin__hint">Fix the problems to see the code.</p>
+          )}
+        </div>
+      </Drawer>
+      <Drawer open={drawer === 'advice'} onClose={() => onCloseDrawer('advice')} title="Advice">
+        <div className="drawer-stack">
+          <p className="darwin__status">{sizeText}</p>
+          {size !== null && size <= cap && result?.ok === true && <StripPreview size={size} entry={0} protectedOffsets={Array.from({ length: nowHidden }, (_, offset) => offset)} />}
+          {problems.length === 0 ? <p className="darwin__hint">Nothing to fix. Looks good.</p> : <AdviceList problems={problems} nameOf={nameOf} onShow={show} onFix={fix} />}
+        </div>
+      </Drawer>
+      <StudyDrawer open={drawer === 'study'} onClose={() => onCloseDrawer('study')} onDone={() => onCloseDrawer('study')} />
     </div>
   );
 }
@@ -279,7 +350,7 @@ export function Workshop({ onPlay, onEditAsCode, playLabel, testConfig }: {
 function CreaturePicker({ creatures, value }: { creatures: readonly { id: string; name: string }[]; value: string | null }) {
   return (
     <label className="workshop__field">
-      <span>Creature</span>
+      <span className="workshop__label">Creature</span>
       <select
         value={value ?? ''}
         onChange={(event) => {
@@ -299,19 +370,55 @@ function CreaturePicker({ creatures, value }: { creatures: readonly { id: string
   );
 }
 
-/** "Study this creature" (requirement 4.6): opens a preset as a brain the player owns. */
-function StudyList() {
+/** The advice for the brain: each tip or problem with a way to see its block and, when there is one, a fix. */
+function AdviceList({ problems, nameOf, onShow, onFix }: { problems: readonly Problem[]; nameOf: (id: string) => string; onShow: (id: string) => void; onFix: (problem: Problem) => void }) {
   return (
-    <details className="darwin__details workshop__study">
-      <summary>Study a famous creature</summary>
-      <p className="darwin__hint">Opens a copy as blocks, so you can see how it works and change it.</p>
-      <div className="darwin__row">
-        {PRESETS.map((preset) => (
-          <button key={preset.id} type="button" className="nb-button" title={preset.story} onClick={() => useDarwinStore.getState().newCreature({ ...presetBrain(preset.id), name: `${preset.name} (study)` })}>
-            {preset.name}
-          </button>
-        ))}
+    <ul className="advice">
+      {problems.map((problem, index) => (
+        <li key={`${problem.blockId ?? 'brain'}-${index}`} className={`advice__item advice__item--${problem.severity}`}>
+          <span>
+            <strong>{problem.severity === 'error' ? 'Must fix' : 'Tip'}</strong>
+            {problem.blockId !== null ? ` (${nameOf(problem.blockId)})` : ''}: {problem.message}
+          </span>
+          {problem.blockId !== null && (
+            <button type="button" className="nb-button" onClick={() => problem.blockId !== null && onShow(problem.blockId)}>
+              Show me
+            </button>
+          )}
+          {problem.fix !== undefined && (
+            <button type="button" className="nb-button" onClick={() => onFix(problem)}>
+              {problem.fixLabel ?? 'Fix it'}
+            </button>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** "Study this creature" (requirement 4.6): opens a preset as a brain the player owns. */
+function StudyDrawer({ open, onClose, onDone }: { open: boolean; onClose: () => void; onDone: () => void }): ReactNode {
+  return (
+    <Drawer open={open} onClose={onClose} title="Study a famous creature">
+      <div className="drawer-stack">
+        <p className="darwin__hint">Opens a copy as blocks, so you can see how it works and change it.</p>
+        <div className="darwin__row">
+          {PRESETS.map((preset) => (
+            <button
+              key={preset.id}
+              type="button"
+              className="nb-button"
+              title={preset.story}
+              onClick={() => {
+                useDarwinStore.getState().newCreature({ ...presetBrain(preset.id), name: `${preset.name} (study)` });
+                onDone();
+              }}
+            >
+              {preset.name}
+            </button>
+          ))}
+        </div>
       </div>
-    </details>
+    </Drawer>
   );
 }

@@ -4,9 +4,45 @@ import { AA_LARGE_TEXT_AND_UI, AA_TEXT, contrastRatio } from '../../theme/contra
 import { THEME_IDS } from '../../theme/themes';
 import { ARENA_COLORS } from './arenaColors';
 import { GLYPHS } from './glyphs';
-import { cellAt, cellRect, computeLayout, rowLabels } from './layout';
+import { cellAt, cellRect, computeLayout, layoutOffset, rowLabels } from './layout';
 import { buildStrips } from './strips';
 import { viewOfGame } from './view';
+
+describe('fitting a box (spec darwin-game-shell 3.1)', () => {
+  const boxes = [
+    [320, 250],
+    [360, 380],
+    [740, 210],
+    [900, 600],
+    [1400, 700],
+  ] as const;
+
+  it('fits the whole arena inside the box for every arena size, with the smallest tile at 2 px', () => {
+    for (const cells of [100, 400, 1000, 2000, 10000]) {
+      for (const [width, height] of boxes) {
+        const layout = computeLayout({ cells, width, maxHeight: height, minTile: 2 });
+        expect(layout.width, `${cells} cells in ${width}x${height}`).toBeLessThanOrEqual(width);
+        expect(layout.height, `${cells} cells in ${width}x${height}`).toBeLessThanOrEqual(height);
+        expect(layout.tile).toBeGreaterThanOrEqual(2);
+      }
+    }
+  });
+
+  it('centers the layout in the box, and a point in the box maps back to its cell', () => {
+    const box = { width: 900, height: 600 };
+    const layout = computeLayout({ cells: 1000, width: box.width, maxHeight: box.height, minTile: 2 });
+    const at = layoutOffset(box, layout);
+    expect(at.x).toBe(Math.floor((box.width - layout.width) / 2));
+    expect(at.y).toBe(Math.floor((box.height - layout.height) / 2));
+    const rect = cellRect(layout, 123);
+    expect(cellAt(layout, at.x + rect.x + rect.w / 2 - at.x, at.y + rect.y + rect.h / 2 - at.y)).toBe(123);
+  });
+
+  it('never gives a negative offset when the layout is bigger than the box', () => {
+    const layout = computeLayout({ cells: 1000, width: 1000 });
+    expect(layoutOffset({ width: 100, height: 100 }, layout)).toEqual({ x: 0, y: 0 });
+  });
+});
 
 describe('layout', () => {
   it('gives about 40 columns at 1,000 px for 1,000 cells, in rows of a multiple of 10', () => {

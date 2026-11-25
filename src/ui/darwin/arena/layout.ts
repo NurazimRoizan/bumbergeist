@@ -45,7 +45,9 @@ export interface LayoutInput {
 /** 12 px up to 2,000 cells; 4 px for the 10,000-cell original size (design 8, D126). */
 export const defaultMinTile = (cells: number): number => (cells > 2000 ? 4 : 12);
 
-const gapsFor = (tile: number): { gap: number; rowGap: number } => (tile >= 12 ? { gap: 2, rowGap: 6 } : tile >= 8 ? { gap: 1, rowGap: 3 } : { gap: 1, rowGap: 2 });
+// Tiles under 4 px (only when the box is small and the arena big) lose the gap between tiles in a row, so 10,000 cells still fit.
+const gapsFor = (tile: number): { gap: number; rowGap: number } =>
+  tile >= 12 ? { gap: 2, rowGap: 6 } : tile >= 8 ? { gap: 1, rowGap: 3 } : tile >= 4 ? { gap: 1, rowGap: 2 } : { gap: 0, rowGap: 1 };
 
 const shape = (cells: number, width: number, tile: number) => {
   const { gap, rowGap } = gapsFor(tile);
@@ -94,6 +96,37 @@ export const computeLayout = ({ cells, width, maxHeight, minTile = defaultMinTil
     height: found.height,
   };
 };
+
+/**
+ * The layout with the given number of columns and tile size, whatever the box: what zoom and the magnifier draw
+ * (spec darwin-game-shell design 4.1). `computeLayout` picks a tile to fit a box; this one takes the tile as given.
+ */
+export const layoutForTile = (cells: number, cols: number, tile: number): ArenaLayout => {
+  const safeCells = Math.max(1, Math.floor(cells));
+  const { gap, rowGap } = gapsFor(tile);
+  const labelFont = Math.max(9, Math.min(12, Math.round(tile * 0.55)));
+  const digits = String(Math.max(0, safeCells - 1)).length;
+  const gutter = Math.ceil(digits * labelFont * 0.62) + 8;
+  const rows = Math.ceil(safeCells / cols);
+  return {
+    cells: safeCells,
+    cols,
+    rows,
+    tile,
+    gap,
+    rowGap,
+    gutter,
+    labelFont,
+    labelEvery: tile < 10 ? 5 : 1,
+    width: gutter + cols * tile + Math.max(0, cols - 1) * gap,
+    height: rows * tile + Math.max(0, rows - 1) * rowGap,
+  };
+};
+/** Where the layout's top left corner goes inside a box that is at least as big as the layout: centered. */
+export const layoutOffset = (box: { readonly width: number; readonly height: number }, layout: ArenaLayout): { readonly x: number; readonly y: number } => ({
+  x: Math.max(0, Math.floor((box.width - layout.width) / 2)),
+  y: Math.max(0, Math.floor((box.height - layout.height) / 2)),
+});
 
 export const cellRow = (layout: ArenaLayout, cell: number): number => Math.floor(cell / layout.cols);
 export const cellCol = (layout: ArenaLayout, cell: number): number => cell % layout.cols;

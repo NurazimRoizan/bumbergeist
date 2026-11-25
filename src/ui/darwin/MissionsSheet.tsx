@@ -1,6 +1,6 @@
 import { MISSIONS } from '../../core/darwin';
 import { useDarwinStore } from '../../store/darwinRuntime';
-import { BottomSheet } from '../BottomSheet';
+import { Drawer } from './Drawer';
 import { StarRow } from './PlayArea';
 
 /**
@@ -16,7 +16,7 @@ export function MissionsSheet({ open, onClose, onStart, onFreeGame }: { open: bo
   const current = useDarwinStore((s) => s.mission);
   const total = Object.values(stars).reduce((sum, value) => sum + value, 0);
   return (
-    <BottomSheet open={open} onClose={onClose} title="Missions">
+    <Drawer open={open} onClose={onClose} title="Missions">
       <div className="missions">
         <p className="darwin__status">
           {total} of {MISSIONS.length * 3} stars. Every mission is open: play them in any order, and every block is always yours to use.
@@ -64,6 +64,6 @@ export function MissionsSheet({ open, onClose, onStart, onFreeGame }: { open: bo
           </button>
         </section>
       </div>
-    </BottomSheet>
+    </Drawer>
   );
 }

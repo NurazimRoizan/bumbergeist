@@ -5,7 +5,7 @@ import type { Brain, Game } from '../../core/darwin';
 import type { NextGame } from '../../store/darwinConfig';
 import { useDarwinStore } from '../../store/darwinRuntime';
 import { StarRow } from './PlayArea';
-import { blameInGame, missionVerdict, sideNumbers, startersOf } from './playModel';
+import { blameInGame, groupNumbers, missionVerdict, sideNumbers, startersOf } from './playModel';
 import type { Blame, MissionVerdict } from './playModel';
 import { runTest } from './testRun';
 import type { TestHandle } from './testRun';
@@ -40,7 +40,7 @@ const describeGame = (game: Game, brain: Brain, missionId: string | null): TestS
   return {
     status: 'done',
     brain,
-    summary: game.result === null ? `Time ran out after ${n(game.t)} instructions.` : resultText(game, game.result),
+    summary: game.result === null ? `Time ran out after ${n(game.t)} instructions.` : groupNumbers(resultText(game, game.result)),
     you: you === undefined ? '' : `Your creature: ${n(you.cells)} cells, ${n(you.copies)} copies made, ${n(you.removedEnemies)} removed.`,
     verdict,
     missionTitle: mission?.title ?? null,
@@ -48,7 +48,7 @@ const describeGame = (game: Game, brain: Brain, missionId: string | null): TestS
   };
 };
 
-export function TestCard({ brain, testConfig, onWatch }: { brain: Brain; testConfig: () => NextGame; onWatch: () => void }) {
+export function TestCard({ brain, testConfig, onWatch, onShowBlock }: { brain: Brain; testConfig: () => NextGame; onWatch: () => void; onShowBlock?: () => void }) {
   const [test, setTest] = useState<TestState>({ status: 'idle' });
   const handle = useRef<TestHandle | null>(null);
   useEffect(() => () => handle.current?.cancel(), []);
@@ -72,7 +72,9 @@ export function TestCard({ brain, testConfig, onWatch }: { brain: Brain; testCon
   return (
     <section className="test-card" aria-labelledby="test-card-title">
       <div className="test-card__head">
-        <h3 id="test-card-title">Test</h3>
+        <h3 id="test-card-title" className="visually-hidden">
+          Test
+        </h3>
         <button type="button" className="nb-button" onClick={start} disabled={test.status === 'running'}>
           <Flask size={22} weight="bold" aria-hidden="true" /> {test.status === 'done' ? 'Test again' : 'Test it now'}
         </button>
@@ -105,7 +107,10 @@ export function TestCard({ brain, testConfig, onWatch }: { brain: Brain; testCon
               <p className="test-card__blame">
                 {test.blame.sentence}{' '}
                 {test.blame.blockId !== null && (
-                  <button type="button" className="nb-button" onClick={() => useDarwinStore.getState().selectBlock(test.blame?.blockId ?? null)}>
+                  <button type="button" className="nb-button" onClick={() => {
+                      useDarwinStore.getState().selectBlock(test.blame?.blockId ?? null);
+                      onShowBlock?.();
+                    }}>
                     Show me
                   </button>
                 )}

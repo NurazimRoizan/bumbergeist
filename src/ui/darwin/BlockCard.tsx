@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Plus, Question, Trash } from '@phosphor-icons/react';
+import { ArrowDown, ArrowUp, Check, Plus, Question, Trash } from '@phosphor-icons/react';
 import { useState } from 'react';
 import type { DragEvent } from 'react';
 import { allowedOperandKinds, CONDITION_NAMES, CONDITIONS, CORE_CELLS, KNOBS, opInfoByName, rawProblem } from '../../core/darwin';
@@ -12,8 +12,10 @@ export interface BlockActions {
   change(next: Block): void;
   move(id: string, direction: -1 | 1): void;
   remove(id: string): void;
-  /** Where the shelf adds the next block. */
+  /** Where the tray adds the next block: the end of the brain (null), or inside an If. Choosing the one already chosen goes back to the end. */
   target(parent: Parent, label: string): void;
+  /** Where the next block goes now. */
+  current: Parent;
   select(id: string): void;
   dragStart(id: string): void;
   drop(parent: Parent, index: number): void;
@@ -106,11 +108,12 @@ function RawKnobs({ block, onChange }: { block: BlockOfKind<'raw'>; onChange: (n
         >
           {OP_CHOICES.map((choice) => (
             <option key={choice.name} value={choice.name}>
-              {choice.name}: {choice.summary}
+              {choice.name}
             </option>
           ))}
         </select>
       </label>
+      {info !== undefined && <p className="darwin__hint block__op-summary">{info.summary}</p>}
       {info !== undefined && info.maxOperands >= 1 && (
         <OperandPicker label="First" operand={block.a} role={info.a} optional={info.minOperands < 1} onChange={(a) => onChange({ ...block, a, b: a === null ? null : block.b })} />
       )}
@@ -212,7 +215,7 @@ function BlockCard({ block, index, count, parent, depth, actions, selected, high
   const name = entry.name;
   const atTop = index === 0 && parent === null;
   const atBottom = index === count - 1 && parent === null;
-  const classes = ['block', `block--${block.kind}`, selected === block.id ? 'block--selected' : '', highlighted.has(block.id) ? 'block--lit' : ''].filter(Boolean).join(' ');
+  const classes = ['block', `block--${block.kind}`, selected === block.id ? 'block--selected' : '', highlighted.has(block.id) ? 'block--lit' : '', actions.current === block.id ? 'block--target' : ''].filter(Boolean).join(' ');
   return (
     <li
       className={classes}
@@ -259,12 +262,33 @@ function BlockCard({ block, index, count, parent, depth, actions, selected, high
           </button>
         </div>
       </div>
-      {helpOpen && <p className="block__help">{entry.help}</p>}
+      {helpOpen && (
+        <div className="block__help">
+          <p>{entry.help}</p>
+          {entry.more !== null && (
+            <details className="darwin__details">
+              <summary>More</summary>
+              <p>{entry.more}</p>
+            </details>
+          )}
+        </div>
+      )}
       {block.kind === 'if' && (
         <div className="block__inside">
           <BlockList blocks={block.then} parent={block.id} depth={depth + 1} actions={actions} selected={selected} highlighted={highlighted} />
-          <button type="button" className="nb-button block__add" onClick={() => actions.target(block.id, `inside "${sentence(block).replace(/:.*$/, '')}"`)}>
-            <Plus size={18} weight="bold" aria-hidden="true" /> Add a block inside
+          {actions.current === block.id && (
+            <p className="block__slot" role="status">
+              The next block you pick goes here.
+            </p>
+          )}
+          <button
+            type="button"
+            className={actions.current === block.id ? 'nb-button block__add block__add--on' : 'nb-button block__add'}
+            aria-pressed={actions.current === block.id}
+            onClick={() => actions.target(block.id, `inside "${sentence(block).replace(/:.*$/, '')}"`)}
+          >
+            {actions.current === block.id ? <Check size={18} weight="bold" aria-hidden="true" /> : <Plus size={18} weight="bold" aria-hidden="true" />}{' '}
+            {actions.current === block.id ? 'Adding inside. Tap to stop' : 'Add a block inside'}
           </button>
         </div>
       )}

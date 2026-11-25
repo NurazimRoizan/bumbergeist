@@ -1,11 +1,12 @@
+import { ArrowRight, Copy, Eye, Flag, Warning, X } from '@phosphor-icons/react';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { eventText, resultText, summarize, violationText } from '../../core/darwin';
-import type { GameEventKind } from '../../core/darwin';
+import type { Game, GameEventKind } from '../../core/darwin';
 import { SPEEDS } from '../../store/darwinRunner';
 import { darwinRunner, useDarwinStore } from '../../store/darwinRuntime';
 import { useThemeStore } from '../../store/themeStore';
-import { BottomSheet } from '../BottomSheet';
+import { Drawer } from './Drawer';
 import { arenaColors } from './arena/arenaColors';
 import {
   eventCell,
@@ -18,7 +19,8 @@ import {
   spaceTogglesPlay,
   tableRows,
 } from './playbackModel';
-import { friendlyEventText } from './playModel';
+import { eventParts, groupNumbers } from './playModel';
+import type { EventPart } from './playModel';
 
 /**
  * The playback tools of Darwin 1961 (requirement 10, task 5): the controls with Space to play or pause, the timeline,
@@ -89,7 +91,7 @@ export function Controls({ onNewGame, compact = false }: { onNewGame: () => void
               ))}
             </select>
           </label>
-          <span className="darwin__hint">Space plays or pauses.</span>
+          <span className="darwin__meta">Space plays or pauses.</span>
         </div>
       )}
     </div>
@@ -100,8 +102,8 @@ export function Controls({ onNewGame, compact = false }: { onNewGame: () => void
 export function SpeedPicker() {
   const speed = useDarwinStore((s) => s.view.speed);
   return (
-    <label className="playbar__speed">
-      Speed{' '}
+    <label className="controlbar__speed">
+      <span className="visually-hidden">Speed</span>
       <select value={String(speed)} onChange={(event) => darwinRunner.setSpeed(Number(event.target.value))}>
         {SPEEDS.map((value) => (
           <option key={value} value={String(value)}>
@@ -156,8 +158,29 @@ export function PauseOnMenu() {
   );
 }
 
+const EVENT_ICONS: Readonly<Record<GameEventKind, typeof Eye>> = { probe: Eye, kill: X, claim: Copy, control: ArrowRight, exterminated: Warning, end: Flag };
+
+/** A small icon for the kind of event, so a row can be found by its shape (spec darwin-game-shell 6.6). */
+function EventIcon({ kind }: { kind: GameEventKind }) {
+  const Icon = EVENT_ICONS[kind];
+  return <Icon className="darwin__event-icon" size={22} weight="bold" aria-hidden="true" />;
+}
+
+/** One piece of an event sentence: words, or a side's name after its colour swatch. */
+function EventPieces({ part, game, colors }: { part: EventPart; game: Game; colors: ReturnType<typeof arenaColors> }) {
+  if (typeof part === 'string') return <>{part}</>;
+  return (
+    <>
+      <span className="strip__swatch darwin__event-swatch" style={{ background: colors.species[part.side - 1]?.fill }} aria-hidden="true" />
+      {game.species[part.side - 1]?.def.name ?? `Creature ${part.side}`}
+    </>
+  );
+}
+
 export function EventLog() {
   const view = useDarwinStore((s) => s.view);
+  const themeId = useThemeStore((s) => s.themeId);
+  const colors = arenaColors(themeId);
   const recordProbes = useDarwinStore((s) => s.recordProbes);
   const [species, setSpecies] = useState<number | null>(null);
   const [kinds, setKinds] = useState<ReadonlySet<GameEventKind>>(() => new Set(LOG_KINDS.filter((kind) => kind !== 'probe')));
@@ -204,23 +227,33 @@ export function EventLog() {
           <input type="checkbox" checked={machineWords} onChange={(event) => setMachineWords(event.target.checked)} /> Machine wording
         </label>
       </div>
-      <p className="darwin__hint">
-        {matching === 0 ? 'Nothing yet.' : `Newest first. Showing ${n(shown.length)} of ${n(matching)}. Choose a line to go back to that moment.`}
-        {view.droppedEvents > 0 ? ` The oldest ${n(view.droppedEvents)} events were dropped to keep the log at ${n(game.eventCap)}.` : ''}
-      </p>
-      <ol className="darwin__events">
+      <p className="darwin__hint">{matching === 0 ? 'Nothing yet.' : 'Newest first. Choose a line to go back to that moment.'}</p>
+      {matching > 0 && (
+        <p className="darwin__meta">
+          Showing {n(shown.length)} of {n(matching)}.
+        </p>
+      )}
+      {view.droppedEvents > 0 && <p className="darwin__hint">The oldest {n(view.droppedEvents)} events were dropped to keep the log short.</p>}
+      <ol className="darwin__events read-list">
         {shown.map((event, index) => (
           <li key={`${event.t}:${index}`}>
             <button
               type="button"
               className="darwin__event"
+              data-t={event.t}
               onClick={() => {
                 darwinRunner.seek(event.t);
                 const cell = eventCell(event);
                 if (cell !== null) useDarwinStore.getState().setCursor(cell);
               }}
             >
-              {machineWords ? eventText(game, event) : friendlyEventText(game, event)}
+              <EventIcon kind={event.kind} />
+              <span className="darwin__event-t">{n(event.t)}</span>
+              <span className="darwin__event-text">
+                {machineWords
+                  ? eventText(game, event).replace(/^\d+:\s*/, '')
+                  : eventParts(game, event).map((part, at) => <EventPieces key={at} part={part} game={game} colors={colors} />)}
+              </span>
             </button>
           </li>
         ))}
@@ -303,37 +336,27 @@ export function PopulationGraph() {
   );
 }
 
-/** Opens by itself when a game ends; every program is shown (the honesty rule, requirement 6.3). */
-export function ResultSheet({ onNewGame, header, newGameLabel = 'New game', actions = [] }: {
+/** The result drawer, opened by the screen when a game ends; every program is shown (the honesty rule, requirement 6.3). */
+export function ResultSheet({ open, onClose, onNewGame, header, newGameLabel = 'New game', actions = [] }: {
+  open: boolean;
+  onClose: () => void;
   onNewGame: () => void;
   header?: ReactNode;
   newGameLabel?: string;
-  /** More buttons; each closes the sheet first. */
+  /** More buttons; each closes the drawer first. */
   actions?: readonly { readonly label: string; readonly run: () => void }[];
 }) {
-  const status = useDarwinStore((s) => s.view.status);
-  // Shown when a game ends, unless the player closed it for this very ending; "Show the result" opens it again.
-  const [closed, setClosed] = useState<{ readonly session: unknown; readonly t: number } | null>(null);
   const session = darwinRunner.session;
-  const endT = session?.game.result?.t;
-  const open = status === 'finished' && session !== null && endT !== undefined && !(closed !== null && closed.session === session && closed.t === endT);
-  const setOpen = (next: boolean): void => setClosed(next ? null : { session, t: endT ?? -1 });
-  if (status === 'finished' && session !== null && !open) {
-    return (
-      <button type="button" className="nb-button" onClick={() => setOpen(true)}>
-        Show the result
-      </button>
-    );
-  }  if (session === null || session.game.result === null) return null;
+  if (session === null || session.game.result === null) return null;
   const { game } = session;
   const result = game.result;
   if (result === null) return null;
   const rows = summarize(game);
   return (
-    <BottomSheet open={open} onClose={() => setOpen(false)} title="Game over">
+    <Drawer open={open} onClose={onClose} title="Game over">
       <div className="darwin__result">
         {header}
-        <p className="darwin__result-line">{resultText(game, result)}</p>
+        <p className="darwin__result-line">{groupNumbers(resultText(game, result))}</p>
         <table className="darwin__table">
           <thead>
             <tr>
@@ -383,7 +406,7 @@ export function ResultSheet({ onNewGame, header, newGameLabel = 'New game', acti
               type="button"
               className="nb-button"
               onClick={() => {
-                setOpen(false);
+                onClose();
                 action.run();
               }}
             >
@@ -394,7 +417,7 @@ export function ResultSheet({ onNewGame, header, newGameLabel = 'New game', acti
             type="button"
             className="nb-button"
             onClick={() => {
-              setOpen(false);
+              onClose();
               darwinRunner.restart();
             }}
           >
@@ -404,7 +427,7 @@ export function ResultSheet({ onNewGame, header, newGameLabel = 'New game', acti
             type="button"
             className="nb-button nb-button--go"
             onClick={() => {
-              setOpen(false);
+              onClose();
               onNewGame();
             }}
           >
@@ -412,6 +435,6 @@ export function ResultSheet({ onNewGame, header, newGameLabel = 'New game', acti
           </button>
         </div>
       </div>
-    </BottomSheet>
+    </Drawer>
   );
 }

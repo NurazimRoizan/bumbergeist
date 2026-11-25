@@ -1,92 +1,43 @@
-/* Darwin 1961, bare-bones screen (task 3.3). Same tokens as the rest of the app; the real layout is task 8. */
-/* The page itself never scrolls (the kids' game is full screen), so this screen scrolls inside its own box, like the Daily screen. */
+/* Darwin 1961. The screen is a fixed frame (spec darwin-game-shell): a top bar, the stage, and on phones a tab bar. */
+/* Nothing here scrolls except the named panels (the Build panel, and the content of a drawer); the section at the end of this file has the frame. */
 .darwin {
-  height: 100dvh;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  width: 100%;
+  /* Readable text (requirement 6): 16 px at the least for sentences, a line height of 1.55, lines of at most 65 characters. */
+  --read-size: var(--fs-md);
+  --read-leading: 1.55;
+  --read-measure: 56ch; /* 56 times the width of a zero is about 65 letters of running text */
+  --code-size: 15px;
+  --code-leading: 1.6;
   background: var(--color-canvas);
   color: var(--color-ink);
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  line-height: var(--read-leading);
 }
 
-.darwin__header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-  max-width: 1400px;
-  margin: 0 auto;
-  padding: var(--space-3) var(--space-4) var(--space-2);
+.darwin p,
+.darwin li,
+.darwin dd,
+.darwin figcaption {
+  max-width: var(--read-measure);
+}
+
+/* A sentence: 16 px in the main ink. */
+.darwin__hint {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: var(--read-size);
+}
+
+/* A short label of up to about five words (a counter, an address, a blurb): 14 px, secondary ink. */
+.darwin__meta {
+  margin: 0;
+  color: var(--color-ink-soft);
+  font-size: var(--fs-sm);
 }
 
 .darwin__title {
-  flex: 1 1 auto;
   margin: 0;
   font-family: var(--font-display);
-  font-size: var(--fs-xl);
+  font-size: var(--fs-lg);
   font-weight: 900;
-}
-
-/* Below 520 px the tagline is hidden; the buttons then start the second row. */
-.darwin__tagline {
-  display: none;
-  margin: 0;
-  color: var(--color-ink-soft);
-}
-
-/* Library, Setup and the sound and theme buttons stay together wherever the header wraps. */
-.darwin__actions {
-  display: flex;
-  flex: 1 1 100%;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.darwin__toggles {
-  margin-left: auto;
-}
-
-@media (min-width: 520px) {
-  .darwin__title {
-    flex: 0 0 auto;
-  }
-
-  .darwin__tagline {
-    display: block;
-    flex: 1 1 14rem;
-  }
-
-  .darwin__actions {
-    flex: 0 0 auto;
-    margin-left: auto;
-  }
-
-  .darwin__toggles {
-    margin-left: 0;
-  }
-}
-
-@media (min-width: 1000px) {
-  .darwin__actions {
-    flex-wrap: nowrap;
-  }
-}
-
-.darwin__main {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(320px, 480px);
-  gap: var(--space-4);
-  max-width: 1400px;
-  margin: 0 auto;
-  padding: 0 var(--space-4) var(--space-5);
-}
-
-@media (max-width: 1000px) {
-  .darwin__main {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 .darwin__panel {
@@ -114,8 +65,8 @@
   background: var(--color-surface2);
   color: var(--color-ink);
   font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
-  font-size: 14px;
-  line-height: 1.45;
+  font-size: var(--code-size);
+  line-height: var(--code-leading);
   tab-size: 8;
 }
 
@@ -147,11 +98,6 @@
   margin: 0;
 }
 
-.darwin__legend {
-  color: var(--color-ink-soft);
-  font-size: 0.9em;
-}
-
 .darwin__errors {
   margin: 0;
   padding-left: 1.2em;
@@ -166,14 +112,12 @@
   border-radius: 12px;
   background: var(--color-surface2);
   font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
-  font-size: 13px;
-  line-height: 1.3;
+  font-size: var(--code-size);
+  line-height: var(--code-leading);
 }
 
 .darwin__events {
   margin: 0;
-  padding-left: 1.4em;
-  font-size: 0.95em;
 }
 
 .darwin__live,
@@ -205,30 +149,6 @@
   text-align: left;
 }
 
-.arena {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.arena__frame {
-  max-height: 80vh;
-  overflow: auto;
-  padding: var(--space-2);
-  border-radius: 14px;
-}
-
-.arena__frame:focus-visible {
-  outline: 4px solid var(--color-focus);
-  outline-offset: 3px;
-}
-
-.arena__canvas {
-  display: block;
-  touch-action: manipulation;
-}
-
 .arena__inspector {
   display: flex;
   flex-wrap: wrap;
@@ -250,10 +170,6 @@
   margin: 0;
 }
 
-.arena__inspector--empty {
-  color: var(--color-ink-soft);
-}
-
 .arena__goto {
   display: flex;
   flex-wrap: wrap;
@@ -263,12 +179,6 @@
 
 .arena__goto input {
   width: 9ch;
-}
-
-.darwin__hint {
-  margin: 0;
-  color: var(--color-ink-soft);
-  font-size: var(--fs-sm);
 }
 
 /* Playback controls (ui-polish-spacing design 5): groups that wrap as whole units, so no row ends with one orphan button. */
@@ -360,15 +270,15 @@
   }
 
   .darwin__timeline label {
-    grid-area: 1 / 1;
+    grid-area: 1 / 1 / 2 / 3;
   }
 
   .darwin__timeline output {
-    grid-area: 1 / 2;
+    grid-area: 2 / 1 / 3 / 3;
   }
 
   .darwin__timeline input[type='range'] {
-    grid-area: 2 / 1 / 3 / 3;
+    grid-area: 3 / 1 / 4 / 3;
   }
 }
 
@@ -414,11 +324,47 @@
   list-style: none;
 }
 
+/* The one list pattern (design 7.2): separate rows, an anchor first (an icon, a number or a dot), then one idea. */
+.read-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.read-list > li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-ink) 30%, transparent);
+}
+
+.read-list > li:last-child {
+  border-bottom: 0;
+}
+
+/* The Guide's lists: a dot is the anchor. */
+.read-list--dots > li::before {
+  flex: none;
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: 50%;
+  background: var(--color-ink);
+  content: '';
+  transform: translateY(-0.1em);
+}
+
+/* An event: [icon] [instruction number] [sentence, each side after its colour swatch]. */
 .darwin__event {
-  display: block;
+  display: grid;
+  grid-template-columns: 24px 7ch minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-3);
   width: 100%;
   min-height: 44px;
-  padding: var(--space-2) var(--space-2);
+  padding: 0 var(--space-2);
   border: 0;
   border-radius: 8px;
   background: transparent;
@@ -426,6 +372,28 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
+}
+
+.darwin__event-icon {
+  align-self: center;
+}
+
+.darwin__event-t {
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  text-align: right;
+}
+
+.darwin__event-swatch {
+  display: inline-block;
+  width: var(--space-3);
+  height: var(--space-3);
+  margin-right: var(--space-1);
+  vertical-align: baseline;
+}
+
+.read-list > li > .darwin__event {
+  align-items: baseline;
 }
 
 .darwin__event:hover {
@@ -477,7 +445,8 @@
   border-radius: 10px;
   background: var(--color-surface2);
   font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
-  font-size: 13px;
+  font-size: var(--code-size);
+  line-height: var(--code-leading);
 }
 
 .darwin__tabs {
@@ -583,8 +552,8 @@
 .editor__gutter,
 .editor__text {
   font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
-  font-size: 14px;
-  line-height: 21px;
+  font-size: var(--code-size);
+  line-height: 24px; /* keep equal to LINE_HEIGHT in EditorPane.tsx */
 }
 
 .editor__gutter {
@@ -608,8 +577,8 @@
   visibility: hidden;
   pointer-events: none;
   font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
-  font-size: 14px;
-  line-height: 21px;
+  font-size: var(--code-size);
+  line-height: 24px; /* keep equal to LINE_HEIGHT in EditorPane.tsx */
   tab-size: 8;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -681,7 +650,7 @@
 .manual__toc {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1) var(--space-4);
+  gap: var(--space-2) var(--space-4);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -844,20 +813,8 @@
   min-width: 0;
 }
 
-/* Wide screens: the game in the wide column, the editor and the Manual beside it. */
-@media (min-width: 1001px) {
-  .darwin__main {
-    grid-template-columns: minmax(0, 1fr) minmax(340px, 460px);
-    align-items: start;
-  }
-}
-
-/* Below about 1,000 px: one column, the game first (it comes first in the page too). */
+/* The editor box is shorter on narrow screens. */
 @media (max-width: 1000px) {
-  .darwin__main {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .editor__box {
     height: 360px;
   }
@@ -867,21 +824,7 @@
   }
 }
 
-/* Phones: tighter edges, the tagline on its own line, rows that stack. */
 @media (max-width: 560px) {
-  .darwin__header {
-    padding: var(--space-2) var(--space-3) var(--space-2);
-  }
-
-  .darwin__main {
-    gap: var(--space-3);
-    padding: 0 var(--space-2) var(--space-4);
-  }
-
-  .darwin__panel {
-    padding: var(--space-3);
-  }
-
   .darwin__row > label {
     display: flex;
     flex-direction: column;
@@ -900,13 +843,10 @@
   .editor__gutter {
     min-width: 3.4em;
   }
-
-  .arena__frame {
-    padding: var(--space-1);
-  }
 }
 
 .darwin summary {
+  min-width: 44px;
   min-height: 44px;
   display: flex;
   align-items: center;
@@ -969,8 +909,10 @@ html[data-theme='spooky-dark'] .darwin .nb-button--go:not(:active) {
 .workshop {
   container-type: inline-size;
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-2);
+  min-height: 0;
 }
 
 .workshop h3 {
@@ -993,23 +935,40 @@ html[data-theme='spooky-dark'] .darwin .nb-button--go:not(:active) {
   margin: 0;
 }
 
-.workshop__top {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-3);
-  align-items: end;
+.workshop__header {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-2);
 }
 
-@container (min-width: 30rem) {
-  .workshop__top {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
-  }
+.workshop__top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.workshop__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+/* The labels of the creature and the name are for screen readers: the fields say what they are. */
+.workshop__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .workshop__field {
   display: flex;
+  flex: 1 1 0;
   flex-direction: column;
-  gap: var(--space-1);
   min-width: 0;
   font-weight: 700;
 }
@@ -1022,25 +981,41 @@ html[data-theme='spooky-dark'] .darwin .nb-button--go:not(:active) {
 
 .workshop__history {
   display: flex;
-  gap: var(--space-2);
+  flex: none;
+  gap: var(--space-1);
 }
 
 .workshop__hide {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2) var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border: var(--border);
-  border-left: 8px solid var(--color-cat-protect);
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--color-cat-protect) 18%, var(--color-surface));
+  gap: var(--space-2);
   font-weight: 700;
 }
 
-.workshop__hide .darwin__hint {
-  flex-basis: 100%;
-  font-weight: 400;
+/* The brain panel: the only part of the workbench that scrolls. */
+.brain-panel {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 4rem;
+  padding: var(--space-3);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: var(--border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface2);
+}
+
+.workshop__hide-help {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border-left: 8px solid var(--color-cat-protect);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-cat-protect) 18%, var(--color-surface));
 }
 
 .brain {
@@ -1174,6 +1149,7 @@ html[data-theme='spooky-dark'] .darwin .nb-button--go:not(:active) {
 .block__tools {
   grid-area: tools;
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-1);
 }
 
@@ -1365,41 +1341,53 @@ html[data-theme='spooky-dark'] .darwin .nb-button--go:not(:active) {
   text-align: center;
 }
 
+/* The tray: every block as a tile (icon and name), along the bottom. On a phone it is one row that scrolls sideways (the
+   only sideways scroll on the screen), fading out at the edge. */
 .shelf {
   display: flex;
+  flex: none;
   flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-2);
+  align-items: stretch;
+  gap: var(--space-1);
 }
 
-.shelf__title {
+.shelf__head {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-2);
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+
+.shelf__head .nb-button {
+  min-height: 44px;
+  padding: 0 var(--space-3);
+}
+
+.shelf__target {
+  flex: 1 1 12rem;
+  margin: 0;
 }
 
 .shelf__tiles {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
   gap: var(--space-2);
-  align-self: stretch;
-}
-
-@container (min-width: 34rem) {
-  .shelf__tiles {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
+  padding: var(--space-3) var(--space-7) var(--space-1) var(--space-1);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  mask-image: linear-gradient(to right, #000 calc(100% - var(--space-6)), transparent);
 }
 
 .shelf__tile {
   --block-color: var(--color-cat-see);
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-1);
-  min-height: 44px;
-  padding: var(--space-3);
+  flex: 0 0 auto;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 56px;
+  padding: 0 var(--space-3);
   border: var(--border);
   border-top: 6px solid var(--block-color);
   border-radius: var(--radius-md);
@@ -1407,15 +1395,23 @@ html[data-theme='spooky-dark'] .darwin .nb-button--go:not(:active) {
   color: var(--color-ink);
   font: inherit;
   text-align: left;
+  white-space: nowrap;
   cursor: pointer;
   box-shadow: var(--shadow);
+  scroll-snap-align: start;
+}
+
+.shelf__tile {
+  position: relative;
 }
 
 .shelf__tile:active {
   box-shadow: var(--shadow-pressed);
 }
 
+/* The tile is its icon and its name; the blurb is in its label, and the help is in the block's "What does this do?". */
 .shelf__tile span {
+  display: none;
   color: var(--color-ink-soft);
   font-size: var(--fs-sm);
 }
@@ -1441,13 +1437,35 @@ html[data-theme='spooky-dark'] .darwin .nb-button--go:not(:active) {
 
 .workshop__check {
   display: flex;
+  flex: none;
   flex-direction: column;
   gap: var(--space-2);
 }
 
+.workshop__statusrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
 .workshop__size {
+  flex: 1 1 12rem;
   margin: 0;
   font-weight: 700;
+}
+
+.workshop__statusbuttons {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.workshop__statusbuttons .nb-button,
+.workshop__actions .nb-button {
+  flex-direction: row;
+  gap: var(--space-2);
+  padding: 0 var(--space-3);
 }
 
 .advice {
@@ -1479,19 +1497,9 @@ html[data-theme='spooky-dark'] .darwin .nb-button--go:not(:active) {
 }
 
 .workshop__actions {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
-}
-
-@container (min-width: 30rem) {
-  .workshop__actions {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-.workshop__actions .nb-button {
-  width: 100%;
 }
 
 .workshop__code {
@@ -1502,6 +1510,9 @@ html[data-theme='spooky-dark'] .darwin .nb-button--go:not(:active) {
 }
 
 .workshop__outline {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
   margin: 0;
   padding-left: 1.4em;
 }
@@ -1522,8 +1533,8 @@ html[data-theme='spooky-dark'] .darwin .nb-button--go:not(:active) {
   border-radius: 12px;
   background: var(--color-surface2);
   font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: var(--code-size);
+  line-height: var(--code-leading);
   list-style: none;
 }
 
@@ -1535,7 +1546,6 @@ html[data-theme='spooky-dark'] .darwin .nb-button--go:not(:active) {
 
 .codeview__line--banner {
   margin-top: var(--space-2);
-  color: var(--color-ink-soft);
   font-weight: 700;
 }
 
@@ -1555,106 +1565,7 @@ html[data-theme='spooky-dark'] .darwin .nb-button--go:not(:active) {
 
 /* ---------- The game-first screen (spec darwin-playable, slice B) ---------- */
 
-/* Play, Build, Missions. Under 1000 px one area shows at a time; from 1000 px Play and Build sit side by side. */
-.darwin__nav {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-2);
-  max-width: 1400px;
-  margin: 0 auto var(--space-3);
-  padding: 0 var(--space-4);
-}
-
-.darwin__nav-button {
-  min-height: var(--touch);
-  padding: var(--space-2) var(--space-3);
-  border: var(--border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  color: var(--color-ink);
-  font: inherit;
-  font-family: var(--font-display);
-  font-size: var(--fs-lg);
-  font-weight: 800;
-  cursor: pointer;
-  box-shadow: var(--shadow);
-}
-
-.darwin__nav-button[aria-pressed='true'] {
-  background: var(--color-ink);
-  color: var(--color-surface);
-}
-
-.darwin__nav-button:focus-visible {
-  outline: 4px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-@media (max-width: 999px) {
-  .darwin__main[data-area='play'] > .darwin__panel--build,
-  .darwin__main[data-area='build'] > .darwin__panel--play {
-    display: none;
-  }
-}
-
-/* On wide screens both areas show, so their buttons only scroll; only Missions keeps the strong look. */
-@media (min-width: 1000px) {
-  .darwin__nav-button[aria-pressed] {
-    background: var(--color-surface);
-    color: var(--color-ink);
-  }
-}
-
-/* The one big button, and the speed beside it. */
-.playbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.nb-button.playbar__main {
-  flex: 1 1 9rem;
-  min-height: var(--space-8);
-  font-size: var(--fs-xl);
-}
-
-.playbar__speed {
-  display: flex;
-  flex: 1 1 9rem;
-  flex-direction: column;
-  gap: var(--space-1);
-  font-weight: 700;
-}
-
-.playbar__speed select {
-  width: 100%;
-  min-width: 0;
-}
-
-/* On phones the panel heading is for screen readers only: the nav above already says Arena or Build. */
-@media (max-width: 999px) {
-  .darwin__panel > h2 {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-}
-
-.playbar__note {
-  flex-basis: 100%;
-}
-
 /* Who holds the arena. */
-.strip {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
 .strip__bar {
   display: flex;
   height: var(--space-4);
@@ -1697,30 +1608,6 @@ html[data-theme='spooky-dark'] .darwin .nb-button--go:not(:active) {
 }
 
 /* Missions. */
-.mission-banner {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
-  border: var(--border);
-  border-left: 8px solid var(--color-peek);
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--color-peek) 14%, var(--color-surface));
-}
-
-.mission-banner__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-}
-
-.mission-banner__head h3 {
-  flex: 1 1 12rem;
-  margin: 0;
-  font-size: var(--fs-lg);
-}
-
 .mission-banner__goal {
   margin: 0;
   font-weight: 700;
@@ -1729,7 +1616,7 @@ html[data-theme='spooky-dark'] .darwin .nb-button--go:not(:active) {
 .mission-banner__stars {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1739,7 +1626,6 @@ html[data-theme='spooky-dark'] .darwin .nb-button--go:not(:active) {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  color: var(--color-ink-soft);
 }
 
 .mission-banner__stars .mission-banner__star--met {
@@ -1868,20 +1754,18 @@ html[data-theme='spooky-dark'] .darwin .nb-button--go:not(:active) {
   min-width: 9rem;
 }
 
-.darwin__more-body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding-top: var(--space-2);
-}
-
 /* "Try this" on the shelf during a mission: a word, not only a colour. */
 .shelf__tile--try {
+  /* The tag sits on the tile's top edge; the name starts below it. */
+  padding-top: var(--space-4);
   outline: 3px dashed var(--color-ink);
-  outline-offset: 2px;
+  outline-offset: 0;
 }
 
 .shelf__try {
+  position: absolute;
+  top: -12px;
+  right: var(--space-2);
   padding: 0 var(--space-2);
   border-radius: 999px;
   background: var(--color-ink);
@@ -1889,35 +1773,53 @@ html[data-theme='spooky-dark'] .darwin .nb-button--go:not(:active) {
   font-size: var(--fs-sm);
   font-style: normal;
   font-weight: 800;
+  line-height: 1.4;
+  white-space: nowrap;
 }
 
-/* The tour card, and the control the current step points at. */
+/* The tour: a bubble inside the stage, on the side away from the control the current step points at, so it never covers it. */
 .darwin-tour {
+  position: absolute;
+  right: 0;
+  left: 0;
+  z-index: 5;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2) var(--space-4);
-  max-width: 1400px;
-  margin: 0 auto var(--space-3);
-  padding: var(--space-3) var(--space-4);
+  gap: var(--space-2) var(--space-3);
+  width: min(28rem, calc(100% - var(--space-4)));
+  margin-inline: auto;
+  padding: var(--space-3);
   border: var(--border);
   border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--color-cat-protect) 30%, var(--color-surface));
+  box-shadow: var(--shadow);
 }
 
+/* Play and Play again are at the bottom of the arena, and the brain is in the middle of Build: the bubble goes on top.
+   The Build tab is at the bottom of a phone, or in the top bar of a wide screen: the bubble goes at the bottom. */
+.darwin[data-coach='play'] .darwin-tour,
+.darwin[data-coach='again'] .darwin-tour,
+.darwin[data-coach='edit'] .darwin-tour {
+  top: var(--space-2);
+}
+
+.darwin[data-coach='build'] .darwin-tour {
+  bottom: var(--space-2);
+}
 .darwin-tour p {
   margin: 0;
 }
 
 .darwin-tour__count {
   flex-basis: 100%;
-  color: var(--color-ink-soft);
   font-size: var(--fs-sm);
   font-weight: 700;
 }
 
 .darwin-tour__text {
-  flex: 1 1 20rem;
+  flex: 1 1 14rem;
+  font-size: var(--read-size);
   font-weight: 700;
 }
 
@@ -1925,12 +1827,6 @@ html[data-theme='spooky-dark'] .darwin .nb-button--go:not(:active) {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-}
-
-@media (max-width: 1440px) {
-  .darwin-tour {
-    margin-inline: var(--space-4);
-  }
 }
 
 .darwin[data-coach='play'] .darwin__play,
@@ -1956,4 +1852,794 @@ html[data-theme='spooky-dark'] .darwin .nb-button--go:not(:active) {
   .strip__bar span {
     transition: none;
   }
+}
+
+/* ---------- The shell (spec darwin-game-shell, design 3) ---------- */
+
+/* For screen readers only. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Phone: top bar, the stage, and the tab bar. The page itself never scrolls. */
+.darwin {
+  --top-h: 56px;
+  --tab-h: 58px; /* 56 px of buttons and the bar's 2 px edge */
+  --rail-w: 64px;
+  /* A drawer rising from the bottom takes at most 85% of the stage. */
+  --drawer-max: calc((100dvh - var(--top-h) - var(--tab-h)) * 0.85);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: var(--top-h) minmax(0, 1fr) var(--tab-h);
+  grid-template-areas:
+    'head actions'
+    'stage stage'
+    'tabs tabs';
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+.darwin__header,
+.darwin__actions {
+  --touch: 44px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.darwin__header {
+  grid-area: head;
+  padding-left: var(--space-2);
+}
+
+.darwin__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.darwin__actions {
+  grid-area: actions;
+  padding-right: var(--space-2);
+}
+
+.darwin__toggles {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.darwin__menu-button {
+  flex-direction: row;
+  gap: var(--space-1);
+  padding: 0 var(--space-3);
+}
+
+/* On narrow phones the Menu button is only its icon. */
+@media (max-width: 479px) {
+  .darwin__menu-button {
+    padding: 0;
+  }
+
+  .darwin__menu-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+.darwin__tagline {
+  margin: 0 0 var(--space-3);
+}
+
+/* The stage: Arena and Build, one at a time on phones. */
+.darwin__main {
+  position: relative;
+  grid-area: stage;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: 0;
+  padding: 0 var(--space-2) var(--space-2);
+}
+
+.darwin__panel {
+  min-height: 0;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  overflow: hidden;
+}
+
+/* The Build panel is a frame: the workbench, or the code editor in a box that scrolls by itself. */
+.darwin__panel--build {
+  gap: var(--space-2);
+  padding: var(--space-2);
+}
+
+.build__scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@media (max-width: 999px) {
+  .darwin__main[data-area='play'] > .darwin__panel--build,
+  .darwin__main[data-area='build'] > .darwin__panel--play {
+    display: none;
+  }
+}
+
+/* The tab bar. */
+.darwin__nav {
+  grid-area: tabs;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: var(--border);
+  background: var(--color-surface);
+}
+
+.darwin__nav-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: 56px;
+  padding: 0 var(--space-2);
+  border: 0;
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* The current page is shown by a filled icon, a bar and bold text, not by colour alone. */
+.darwin__nav-button[aria-current='page'] {
+  box-shadow: inset 0 6px 0 var(--color-ink);
+  font-weight: 900;
+}
+
+.darwin__nav-button:focus-visible {
+  outline: 4px solid var(--color-focus);
+  outline-offset: -4px;
+}
+
+/* The score bar, the mission chip, the control bar. */
+.hud-top {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.hud-top__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.scorebar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.scorebar__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.scorebar__sides {
+  display: flex;
+  flex: 1 1 auto;
+  gap: var(--space-1) var(--space-4);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.scorebar__side {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.scorebar__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hud-chip,
+.hud-button {
+  min-height: 44px;
+  border: var(--border);
+  border-radius: var(--radius-md);
+  color: var(--color-ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.hud-chip {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: 0 var(--space-3);
+  background: color-mix(in srgb, var(--color-peek) 14%, var(--color-surface));
+  text-align: left;
+}
+
+.hud-chip__text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hud-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-width: 44px;
+  padding: 0 var(--space-2);
+  background: var(--color-surface);
+  box-shadow: var(--shadow);
+}
+
+.hud-button--icon {
+  padding: 0;
+}
+
+/* From 480 px the drawer buttons show their word next to the icon. */
+.hud-button__text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@media (min-width: 480px) {
+  .hud-button__text {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+
+  .hud-button {
+    padding: 0 var(--space-3);
+  }
+}
+
+.hud-chip:focus-visible,
+.hud-button:focus-visible {
+  outline: 4px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.controlbar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.nb-button.controlbar__main {
+  flex: 1 1 7rem;
+  min-height: 48px;
+  font-size: var(--fs-lg);
+}
+
+.controlbar__speed {
+  display: flex;
+  flex: 0 1 8rem;
+  min-width: 0;
+}
+
+.controlbar__speed select {
+  width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+
+.controlbar__drawers {
+  display: flex;
+  gap: var(--space-1);
+  margin-left: auto;
+}
+
+.drawer-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* The arena fits whatever room the panel leaves it. */
+.arena {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  min-height: 0;
+}
+
+.arena__frame {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 14px;
+}
+
+.arena__frame:focus-visible {
+  outline: 4px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.arena__canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  touch-action: manipulation;
+}
+
+/* One line under the arena: it holds the cell under the pointer, and is cut off rather than wrapping. */
+.arena__inspector {
+  flex: none;
+  flex-wrap: nowrap;
+  min-height: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+/* From 1,000 px: the area buttons move into the top bar, and Arena and Build sit side by side. */
+@media (min-width: 1000px) {
+  .darwin {
+    --tab-h: 0px;
+    --drawer-max: 100dvh;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: var(--top-h) minmax(0, 1fr);
+    grid-template-areas:
+      'head tabs actions'
+      'stage stage stage';
+  }
+
+  .darwin__header {
+    padding-left: var(--space-4);
+  }
+
+  .darwin__title {
+    font-size: var(--fs-xl);
+  }
+
+  .darwin__actions {
+    padding-right: var(--space-4);
+  }
+
+  .darwin__main {
+    grid-template-columns: minmax(0, 1fr) minmax(340px, 460px);
+    padding: 0 var(--space-4) var(--space-4);
+  }
+
+  .darwin__nav {
+    display: flex;
+    justify-self: center;
+    gap: var(--space-2);
+    border-top: 0;
+    background: transparent;
+  }
+
+  .darwin__nav-button {
+    flex-direction: row;
+    min-height: 44px;
+    padding: 0 var(--space-4);
+    border: var(--border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    box-shadow: var(--shadow);
+    font-size: var(--fs-md);
+  }
+
+  .darwin__nav-button[aria-current='page'] {
+    background: var(--color-ink);
+    box-shadow: var(--shadow);
+    color: var(--color-surface);
+  }
+
+  .darwin__nav-button:focus-visible {
+    outline-offset: 2px;
+  }
+}
+
+/* Narrow phones: Test, Code, Advice and Study are only their icons, so the header and the status line stay one row each. */
+@media (max-width: 399px) {
+  .workshop__btn-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .workshop__statusrow {
+    flex-wrap: nowrap;
+  }
+
+  .workshop__size {
+    flex-basis: 0;
+  }
+}
+
+/* Short phones (a 320 x 568 screen): the workbench packs tighter so the tray never runs off the bottom. */
+@media (max-height: 640px) {
+  .workshop {
+    gap: var(--space-1);
+  }
+
+  .shelf__head {
+    flex-wrap: nowrap;
+  }
+
+  .shelf__target {
+    flex-basis: 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+/* From 1,000 px the tray is two rows of four (the column is about 460 px wide). */
+@media (min-width: 1000px) {
+  .shelf__tiles {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding: var(--space-3) 0 0;
+    overflow-x: visible;
+    mask-image: none;
+  }
+
+  /* The column is about 460 px wide: four tiles of about 100 px, so the icon and the word get all of it. */
+  .shelf__tile {
+    gap: var(--space-1);
+    padding: 0 var(--space-1);
+  }
+
+  .shelf__tile strong {
+    font-size: var(--fs-sm);
+  }
+
+  .shelf__tile--try {
+    padding-top: var(--space-4);
+  }
+}
+
+/* A phone held sideways (under 560 px tall): a rail down the left with the tabs and the top bar's buttons; one area at a time. */
+@media (orientation: landscape) and (max-height: 559px) {
+  .darwin:not([data-shell='scroll']) {
+    --tab-h: 0px;
+    --drawer-max: 100dvh;
+    grid-template-columns: var(--rail-w) minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'head stage'
+      'tabs stage'
+      '. stage'
+      'actions stage';
+  }
+
+  .darwin:not([data-shell='scroll']) .darwin__header,
+  .darwin:not([data-shell='scroll']) .darwin__actions,
+  .darwin:not([data-shell='scroll']) .darwin__toggles {
+    flex-direction: column;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .darwin:not([data-shell='scroll']) .darwin__title,
+  .darwin:not([data-shell='scroll']) .darwin__nav-text,
+  .darwin:not([data-shell='scroll']) .darwin__menu-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .darwin:not([data-shell='scroll']) .darwin__menu-button {
+    padding: 0;
+  }
+
+  .darwin:not([data-shell='scroll']) .darwin__nav {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    border-top: 0;
+    background: transparent;
+  }
+
+  .darwin:not([data-shell='scroll']) .darwin__nav-button {
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border-radius: var(--radius-md);
+  }
+
+  .darwin:not([data-shell='scroll']) .darwin__nav-button[aria-current='page'] {
+    box-shadow: inset 4px 0 0 var(--color-ink);
+  }
+
+  .darwin:not([data-shell='scroll']) .darwin__main {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--space-1) var(--space-2) var(--space-1) 0;
+  }
+
+  .darwin:not([data-shell='scroll']) .darwin__main[data-area='play'] > .darwin__panel--build,
+  .darwin:not([data-shell='scroll']) .darwin__main[data-area='build'] > .darwin__panel--play {
+    display: none;
+  }
+}
+
+/* Fallback (R1.4): a window under 320 px tall or wide gets the old scrolling column, so nothing is cut off. */
+.darwin[data-shell='scroll'] {
+  --drawer-max: 85dvh;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto auto auto;
+  grid-template-areas:
+    'head'
+    'actions'
+    'stage'
+    'tabs';
+  overflow-y: auto;
+}
+
+.darwin[data-shell='scroll'] .darwin__header,
+.darwin[data-shell='scroll'] .darwin__actions {
+  min-height: var(--top-h);
+}
+
+.darwin[data-shell='scroll'] .darwin__main {
+  min-height: auto;
+}
+
+.darwin[data-shell='scroll'] .darwin__panel {
+  overflow: visible;
+}
+
+.darwin[data-shell='scroll'] .arena__frame {
+  flex: none;
+  min-height: 320px;
+}
+
+/* Zoom, the overview map and the magnifier (spec darwin-game-shell 3.2, 3.3). */
+.arena__canvas--zoomed {
+  cursor: grab;
+  touch-action: none;
+}
+
+.arena__map {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  z-index: 2;
+  border: var(--border);
+  border-radius: 8px;
+  background: var(--color-surface);
+  cursor: pointer;
+  touch-action: none;
+}
+
+.arena__magnifier {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  width: 160px;
+  pointer-events: none;
+}
+
+.arena__magnifier-canvas {
+  display: block;
+  border-radius: 50%;
+  background: var(--color-surface);
+  box-shadow: var(--shadow);
+}
+
+.arena__magnifier-label {
+  width: max-content;
+  max-width: 14rem;
+  min-height: 1.55em;
+  margin: var(--space-1) 0 0 50%;
+  transform: translateX(-50%);
+  padding: 0 var(--space-2);
+  overflow: hidden;
+  border: var(--border);
+  border-radius: 8px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-weight: 700;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.zoompanel__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.zoompanel__slider {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  accent-color: var(--color-go);
+}
+
+.zoompanel__level {
+  margin: 0;
+  font-weight: 800;
+}
+@media (prefers-reduced-motion: reduce) {
+  .darwin__nav-button {
+    transition: none;
+  }
+}
+
+/* A drawer's content scrolls in the drawer, not in a box of its own. */
+.bottom-sheet__body .darwin__log .darwin__events {
+  max-height: none;
+  overflow-y: visible;
+}
+
+/* In the rail layout the tray is a column beside the brain panel (spec darwin-game-shell 2.6). */
+@media (orientation: landscape) and (max-height: 559px) {
+  .darwin:not([data-shell='scroll']) .workshop {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'header header'
+      'brain tray'
+      'status tray';
+    gap: var(--space-2);
+  }
+
+  .darwin:not([data-shell='scroll']) .workshop > .workshop__header {
+    grid-area: header;
+  }
+
+  .darwin:not([data-shell='scroll']) .workshop > .brain-panel {
+    grid-area: brain;
+  }
+
+  .darwin:not([data-shell='scroll']) .workshop > .workshop__check {
+    grid-area: status;
+  }
+
+  .darwin:not([data-shell='scroll']) .workshop > .shelf {
+    grid-area: tray;
+    min-height: 0;
+    width: 12rem;
+  }
+
+  .darwin:not([data-shell='scroll']) .shelf__tiles {
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    padding-right: 0;
+    overflow: hidden auto;
+    mask-image: none;
+  }
+
+  .darwin:not([data-shell='scroll']) .shelf__tile {
+    min-height: 44px;
+  }
+}
+
+/* The fallback is one scrolling column: the brain panel is as tall as its content. */
+.darwin[data-shell='scroll'] .brain-panel {
+  overflow: visible;
+}
+
+.darwin[data-shell='scroll'] .darwin__panel--build {
+  overflow: visible;
+}
+
+/* "Add a block inside": the If being filled is marked, shows where the block will land, and the tray says so. */
+.block--target {
+  outline: 3px dashed var(--color-focus);
+  outline-offset: 2px;
+}
+
+.block__slot {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 var(--space-3);
+  border: 3px dashed var(--color-focus);
+  border-radius: var(--radius-md);
+  font-weight: 700;
+}
+
+.nb-button.block__add--on {
+  background: var(--color-ink);
+  color: var(--color-surface);
+}
+
+.shelf--inside .shelf__head {
+  padding: var(--space-1) var(--space-2);
+  border: 3px dashed var(--color-focus);
+  border-radius: var(--radius-md);
+}
+
+/* Nothing in a block card is wider than the card: pickers and fields shrink, with an ellipsis, instead of pushing the brain panel sideways. */
+.block__knobs,
+.block__operand {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.block__knobs label:not(.darwin__check) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: 100%;
+  min-width: 0;
+  font-weight: 700;
+}
+
+.block select,
+.block input:not([type='checkbox']) {
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+
+.block__op-summary {
+  flex-basis: 100%;
+}
+
+/* The tray's tile: the word never runs out of it. */
+.shelf__tile strong {
+  min-width: 0;
+  white-space: nowrap;
+}
+
+/* A slider has a 2 px margin of its own; it made a full-width slider stick out of its drawer. */
+.darwin input[type='range'] {
+  margin: 0;
 }

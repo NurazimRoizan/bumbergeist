@@ -1,12 +1,15 @@
 // Prints the gzipped size of every built script and style, and which ones index.html loads first.
 //   npm run build && node scripts/bundle-sizes.mjs
 // With --darwin-budget it also fails (exit code 1) when the Darwin screen's script or styles grow past the budget set
-// in .kiro/specs/darwin-playable/tasks.md (task 9.2), or when the first page loads any Darwin code.
+// in .kiro/specs/darwin-playable/tasks.md (task 9.2), raised in .kiro/specs/darwin-game-shell/ (D156), or when the first page loads any Darwin code.
 import { readFileSync, readdirSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { join } from 'node:path';
 
-const DARWIN_BUDGET_KB = { js: 64, css: 6 };
+// Raised once, from 64 KB of script and 6 KB of styles, by spec darwin-game-shell (decision D156): the fixed shell, the drawers,
+// zoom with the overview map and the magnifier, and the workbench added about 12 KB of script and 1.7 KB of styles
+// (72.2 KB and 6.5 KB when it was measured). The next raise needs a reason of its own.
+const DARWIN_BUDGET_KB = { js: 76, css: 7 };
 
 const gz = (file) => gzipSync(readFileSync(file), { level: 9 }).length / 1024;
 const names = readdirSync('dist/assets').filter((n) => /\.(js|css)$/.test(n));

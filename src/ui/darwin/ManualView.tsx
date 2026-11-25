@@ -18,7 +18,7 @@ function Block({ block, onTry }: { block: ManualBlock; onTry: (text: string) => 
       return <p>{block.text}</p>;
     case 'list':
       return (
-        <ul>
+        <ul className="read-list read-list--dots">
           {block.items.map((item) => (
             <li key={item}>{item}</li>
           ))}
@@ -99,7 +99,7 @@ export function Manual({ onOpenEditor }: { onOpenEditor: () => void }) {
           ))}
         </ul>
       </nav>
-      {dirty && <p className="darwin__hint">The editor has unsaved changes, so "Put this in the editor" is off until you save them or throw them away.</p>}
+      {dirty && <p className="darwin__hint">Save or throw away your editor changes to use "Put this in the editor".</p>}
       {MANUAL.map((section) => (
         <section key={section.id} id={`manual-${section.id}`} className="manual__section">
           <h3 tabIndex={-1}>{section.title}</h3>

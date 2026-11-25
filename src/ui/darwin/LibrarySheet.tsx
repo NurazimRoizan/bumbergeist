@@ -4,6 +4,7 @@ import type { Brain } from '../../core/darwin';
 import { useDarwinStore } from '../../store/darwinRuntime';
 import type { SavedProgram } from '../../store/darwinStorage';
 import { BottomSheet } from '../BottomSheet';
+import { Drawer } from './Drawer';
 import { checkImport, exportText, fileNameFor, nameFromFile, programInfo } from './libraryModel';
 
 /**
@@ -56,7 +57,7 @@ export function LibrarySheet({ open, onClose, onEdit, onOpenBlocks }: {
   };
 
   return (
-    <BottomSheet open={open} onClose={onClose} title="Library">
+    <Drawer open={open} onClose={onClose} title="Library">
       <div className="library">
         <p className="darwin__status" role="status">
           {message}
@@ -244,6 +245,6 @@ export function LibrarySheet({ open, onClose, onEdit, onOpenBlocks }: {
           </button>
         </div>
       </BottomSheet>
-    </BottomSheet>
+    </Drawer>
   );
 }

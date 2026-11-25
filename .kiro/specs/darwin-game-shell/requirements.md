@@ -1,6 +1,6 @@
 # Requirements: Darwin Game Shell (a fixed game screen, and text that is easy to read)
 
-> Status: **requirements decided (Q1 to Q6); design drafted.** Nothing is built. Owner answers: tabs at the bottom on phones; a zoom slider and a magnifier for big arenas; long lists scroll inside their own panel and must be easy to read; a rail layout for phones held sideways; area buttons in the top bar on wide screens; the result as a drawer.
+> Status: **built** (slices A, D, B and C, tasks 1 to 7; decisions D147 to D156 in `theme-foundation/requirements.md`). The requirements below are what was asked; where the build differs the decision log says why (the tray tiles are one word; the Go to cell field is in More controls). Owner answers: tabs at the bottom on phones; a zoom slider and a magnifier for big arenas; long lists scroll inside their own panel and must be easy to read; a rail layout for phones held sideways; area buttons in the top bar on wide screens; the result as a drawer.
 > Builds on: `darwin-playable` (the game-first screen, blocks, missions), `ui-polish-spacing` (spacing scale), `theme-foundation` (two themes, decision log).
 > Sources: `src/ui/darwin/darwin.css`, `src/ui/darwin/DarwinScreen.tsx`, `src/ui/darwin/arena/layout.ts`, `src/ui/darwin/arena/ArenaCanvas.tsx`.
 

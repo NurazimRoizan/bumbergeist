@@ -4,7 +4,7 @@ import type { Batch, BatchGameResult } from '../../core/darwin';
 import { buildConfig } from '../../store/darwinConfig';
 import { darwinRunner, useDarwinStore } from '../../store/darwinRuntime';
 import { MAX_SEED } from '../../store/darwinStorage';
-import { BottomSheet } from '../BottomSheet';
+import { Drawer } from './Drawer';
 
 /**
  * "Run 20 seeds" (requirement 13, task 10.1): the current two programs and settings on 20 consecutive seeds, run
@@ -75,7 +75,7 @@ export function BatchSheet({ open, onClose, onWatch }: { open: boolean; onClose:
   const summary = summarizeBatch(state.results, names.length);
   const running = state.status === 'running';
   return (
-    <BottomSheet
+    <Drawer
       open={open}
       onClose={() => {
         if (running) cancel();
@@ -165,6 +165,6 @@ export function BatchSheet({ open, onClose, onWatch }: { open: boolean; onClose:
           </>
         )}
       </div>
-    </BottomSheet>
+    </Drawer>
   );
 }

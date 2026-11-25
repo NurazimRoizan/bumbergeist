@@ -89,6 +89,24 @@ try {
       problems: [...document.querySelectorAll('.darwin__errors li')].map((x) => x.textContent),
     }))()`);
 
+  // The draw-time budget (spec darwin-game-shell 3.5, 7.4): a mean frame under one 60 Hz frame, and no frame over 100 ms.
+  const DRAW_BUDGET = { meanMs: 16, maxMs: 100 };
+  // The arena zoomed in about 4 times with the magnifier on and the pointer over it, playing: what a busy moment costs.
+  const zoomedDrawTimes = async () => {
+    // A game that already ended draws nothing: start it again at a speed that keeps it going for the three seconds.
+    await click('Restart');
+    await setSpeed('3000');
+    await click('Play');
+    await sleep(300);
+    await evaluate(`(() => { const f = document.querySelector('.arena__frame'); f.focus(); for (const key of ['+', '+', '+', 'm']) f.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })); return true; })()`);
+    await sleep(200);
+    await evaluate(`(() => { const st = window.darwinArenaStats; st.frames = 0; st.totalMs = 0; st.maxMs = 0; const c = document.querySelector('.arena__canvas'); const r = c.getBoundingClientRect(); c.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerId: 1, pointerType: 'mouse', clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 })); return true; })()`);
+    await sleep(3000);
+    const times = await evaluate(`(() => { const st = window.darwinArenaStats; return { frames: st.frames, meanMs: +(st.totalMs / Math.max(1, st.frames)).toFixed(2), maxMs: +st.maxMs.toFixed(2), magnifier: !document.querySelector('.arena__magnifier').hidden, map: !!document.querySelector('.arena__map') }; })()`);
+    await evaluate(`(() => { const f = document.querySelector('.arena__frame'); f.dispatchEvent(new KeyboardEvent('keydown', { key: 'm', bubbles: true })); f.dispatchEvent(new KeyboardEvent('keydown', { key: '0', bubbles: true })); return true; })()`);
+    return times;
+  };
+
   await send('Runtime.enable');
   await send('Page.enable');
   await send('Page.navigate', { url: `http://localhost:${APP_PORT}/?darwin-debug` });
@@ -99,18 +117,43 @@ try {
   await evaluate(`document.querySelector('.home__darwin').click()`);
   report.opened = await waitFor(`!!document.querySelector('.darwin')`);
   // A first visit (darwin-playable): mission 1 with a starter creature, and the tour instead of the old intro card.
-  report.firstMission = await evaluate(`document.querySelector('#mission-banner-title')?.textContent ?? null`);
+  report.firstMission = await evaluate(`document.querySelector('#mission-chip')?.textContent ?? null`);
   report.coach = await evaluate(`!!document.querySelector('.darwin-tour')`);
   await click('Skip the tour');
   await sleep(150);
   report.coachGone = await evaluate(`!document.querySelector('.darwin-tour') && JSON.parse(localStorage.getItem('chompchomp.darwin.progress') ?? '{}').coachDone === true`);
   // The rest of this check plays free games, as before.
+  // The mission chip opens the mission drawer, which has the way out.
+  await evaluate(`document.querySelector('#mission-chip').click()`);
+  await waitFor(`!!document.querySelector('dialog[open]')`, 3000);
+  report.missionDrawer = await evaluate(`({ title: document.querySelector('dialog[open] .bottom-sheet__title')?.textContent, hint: /Hint:/.test(document.querySelector('dialog[open]')?.textContent ?? '') })`);
   report.leftMission = await click('Leave the mission');
   await sleep(150);
   report.slots = await evaluate(`[...document.querySelectorAll('.setup select')].slice(0, 2).map((s) => s.value)`);
   report.newGame = await click('New game');
   await sleep(300);
   report.afterNew = await read();
+  // The drawers: each opens from its button, only one is open at a time, Escape closes it.
+  const escape = async () => {
+    await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+    await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  };
+  report.drawers = [];
+  for (const [selector, title] of [
+    ['[aria-label="Score details"]', 'Score'],
+    ['[aria-label="Log"]', 'Event log'],
+    ['[aria-label="Graph"]', 'Graph'],
+    ['[aria-label="More"]', 'More controls'],
+    ['#mission-chip', 'Free game'],
+  ]) {
+    await evaluate(`document.querySelector(${JSON.stringify('.darwin ' + selector)}).click()`);
+    await waitFor(`!!document.querySelector('dialog[open]')`, 3000);
+    await sleep(350);
+    const opened = await evaluate(`({ open: document.querySelectorAll('dialog[open]').length, title: document.querySelector('dialog[open] .bottom-sheet__title')?.textContent, scrollsPage: document.querySelector('.darwin').scrollHeight > document.querySelector('.darwin').clientHeight + 4 })`);
+    await escape();
+    const closed = await waitFor(`!document.querySelector('dialog[open]')`, 3000);
+    report.drawers.push({ title, ...opened, closedByEscape: closed });
+  }
   await setSpeed('1000');
   report.play = await click('Play');
   await sleep(3000);
@@ -124,8 +167,14 @@ try {
   report.graphLines = await evaluate(`[...document.querySelectorAll('.darwin__graph polyline')].map((p) => p.getAttribute('points').split(' ').length)`);
   report.logLines = await evaluate(`document.querySelectorAll('.darwin__log .darwin__event').length`);
   report.logFirst = await evaluate(`document.querySelector('.darwin__log .darwin__event')?.textContent`);
+  // The event rows (spec darwin-game-shell 6.6): an icon, the instruction number grouped (and plain in data-t), swatches before side names, 44 px tall.
+  await evaluate(`(() => { document.querySelectorAll('dialog[open]').forEach((d) => d.close()); document.querySelector('.darwin [aria-label="Log"]').click(); return true; })()`);
+  await sleep(500);
+  report.logRows = await evaluate(`(() => { const rows = [...document.querySelectorAll('.darwin__log .darwin__event')].filter((r) => r.getBoundingClientRect().height > 0); const kill = rows.find((r) => r.querySelector('.darwin__event-swatch')); return { rows: rows.length, allHaveIcon: rows.every((r) => !!r.querySelector('svg')), tColumn: rows.every((r) => r.querySelector('.darwin__event-t')?.textContent.replace(/,/g, '') === r.dataset.t), grouped: rows.some((r) => /\\d,\\d{3}/.test(r.querySelector('.darwin__event-t').textContent)), withSwatches: !!kill, minHeight: Math.min(...rows.map((r) => Math.round(r.getBoundingClientRect().height))) }; })()`);
+  await evaluate(`document.querySelectorAll('dialog[open]').forEach((d) => d.close())`);
+  await sleep(200);
   // Choose an older log line: the timeline jumps there and the cell is selected.
-  report.logJump = await evaluate(`(() => { const items = [...document.querySelectorAll('.darwin__log .darwin__event')]; const item = items[Math.min(3, items.length - 1)]; const t = Number(item.textContent.split(':')[0]); item.click(); return t; })()`);
+  report.logJump = await evaluate(`(() => { const items = [...document.querySelectorAll('.darwin__log .darwin__event')]; const item = items[Math.min(3, items.length - 1)]; const t = Number(item.dataset.t); item.click(); return t; })()`);
   await sleep(300);
   report.afterJump = await evaluate(`document.getElementById('darwin-timeline')?.value`);
   report.cursorAfterJump = await evaluate(`document.getElementById('arena-cursor')?.textContent`);
@@ -147,7 +196,10 @@ try {
   report.stepped = await read();
   // The Build tab opens on blocks (darwin-playable); the text editor is behind "Code".
   report.workshopFirst = await evaluate(`!!document.querySelector('.workshop') && !document.querySelector('.editor__text')`);
-  await click('Code');
+  await evaluate(`document.querySelector('[aria-label="Show the code"]').click()`);
+  await sleep(300);
+  await click('Code editor');
+  await sleep(200);
   await sleep(200);
   await evaluate(`(() => { const t = document.querySelector('.editor__text'); const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set; set.call(t, 'NOP\\nMVO 1, 2'); t.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
   await sleep(400);
@@ -203,6 +255,66 @@ try {
   await sleep(200);
   report.cursorText = await evaluate(`document.getElementById('arena-cursor')?.textContent`);
   report.inspector = await evaluate(`document.querySelector('.arena__inspector')?.textContent`);
+  // Zoom, pan, the overview map and the magnifier (spec darwin-game-shell requirement 3).
+  const frameKey = (key) => evaluate(`(() => { const f = document.querySelector('.arena__frame'); f.focus(); f.dispatchEvent(new KeyboardEvent('keydown', { key: ${JSON.stringify(key)}, bubbles: true })); return true; })()`);
+  const pixels = () => evaluate(`(() => { const c = document.querySelector('.arena__canvas'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let h = 0; for (let i = 0; i < d.length; i += 4 * 61) h = (h * 31 + d[i] + d[i + 1] * 3 + d[i + 2] * 7 + d[i + 3]) % 1000003; return h; })()`);
+  const pointer = (target, type, x, y, kind = 'mouse', id = 1) =>
+    evaluate(`(() => { const el = ${target}; const r = el.getBoundingClientRect(); el.dispatchEvent(new PointerEvent(${JSON.stringify(type)}, { bubbles: true, pointerId: ${id}, pointerType: ${JSON.stringify(kind)}, isPrimary: true, buttons: ${type === 'pointerup' ? 0 : 1}, clientX: r.left + ${x}, clientY: r.top + ${y} })); return true; })()`);
+  const canvasEl = "document.querySelector('.arena__canvas')";
+  const mapEl = "document.querySelector('.arena__map')";
+  const state = () => evaluate(`({ map: !!document.querySelector('.arena__map'), magnifier: !document.querySelector('.arena__magnifier').hidden, canvasW: document.querySelector('.arena__canvas').style.width, frameW: Math.round(document.querySelector('.arena__frame').getBoundingClientRect().width) + 'px', cursor: document.getElementById('arena-cursor')?.textContent.slice(0, 12) })`);
+  const frames = (n = 2) => sleep(n * 120);
+  report.zoom = { start: await state() };
+  await frameKey('+');
+  await frameKey('+');
+  await frames();
+  report.zoom.zoomedIn = await state();
+  const pixelsBefore = await pixels();
+  await pointer(canvasEl, 'pointerdown', 300, 200);
+  await pointer(canvasEl, 'pointermove', 200, 120);
+  await pointer(canvasEl, 'pointermove', 120, 60);
+  await pointer(canvasEl, 'pointerup', 120, 60);
+  await frames();
+  const afterDrag = await pixels();
+  await evaluate(`document.querySelector('.arena__frame').dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: 150 }))`);
+  await frames();
+  const afterWheel = await pixels();
+  await pointer(mapEl, 'pointerdown', 10, 6);
+  await frames();
+  const afterMap = await pixels();
+  report.zoom.panChangesPicture = { drag: pixelsBefore !== afterDrag, wheel: afterDrag !== afterWheel, map: afterWheel !== afterMap };
+  // The magnifier: M turns it on (it follows a mouse), a finger held for a moment shows it, and lifting selects the cell.
+  await frameKey('m');
+  await pointer(canvasEl, 'pointermove', 200, 150);
+  await frames();
+  report.zoom.magnifierMouse = (await state()).magnifier;
+  await frameKey('m');
+  await pointer(canvasEl, 'pointermove', 210, 160);
+  await frames();
+  report.zoom.magnifierOff = !(await state()).magnifier;
+  await pointer(canvasEl, 'pointerdown', 250, 180, 'touch', 7);
+  await sleep(450);
+  report.zoom.touchHold = (await state()).magnifier;
+  const cursorBefore = await evaluate(`document.getElementById('arena-cursor')?.textContent`);
+  await pointer(canvasEl, 'pointerup', 250, 180, 'touch', 7);
+  await frames();
+  report.zoom.touchLift = { hidden: !(await state()).magnifier, cursorMoved: (await evaluate(`document.getElementById('arena-cursor')?.textContent`)) !== cursorBefore };
+  // The Zoom drawer: slider, "Whole arena", and the keys 0 and -.
+  await evaluate(`document.querySelector('.darwin [aria-label="Zoom"]').click()`);
+  await sleep(400);
+  report.zoom.drawer = await evaluate(`(() => { const d = document.querySelector('dialog[open]'); return { title: d?.querySelector('.bottom-sheet__title')?.textContent, slider: d?.querySelector('input[type=range]')?.value, level: d?.querySelector('.zoompanel__level')?.textContent }; })()`);
+  await evaluate(`(() => { const s = document.querySelector('dialog[open] input[type=range]'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(s, '6'); s.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+  await sleep(150);
+  report.zoom.drawerLevel = await evaluate(`document.querySelector('dialog[open] .zoompanel__level')?.textContent`);
+  await click('Whole arena');
+  await sleep(150);
+  report.zoom.wholeArena = { map: (await state()).map, level: await evaluate(`document.querySelector('dialog[open] .zoompanel__level')?.textContent`) };
+  await evaluate(`document.querySelectorAll('dialog[open]').forEach((d) => d.close())`);
+  await sleep(150);
+  await frameKey('+');
+  await frameKey('0');
+  await frames();
+  report.zoom.keyZero = { map: (await state()).map };
   await evaluate(`(() => { const s = [...document.querySelectorAll('.setup select')].find((x) => [...x.options].some((o) => o.value === '2000')); s.value = '2000'; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
   await click('New game');
   await sleep(300);
@@ -212,6 +324,7 @@ try {
   await sleep(3000);
   report.canvas2000 = await evaluate(`(() => { const c = document.querySelector('.arena__canvas'); return { w: c.width, h: c.height, cssW: c.style.width }; })()`);
   report.draw2000 = await evaluate(`(() => { const st = window.darwinArenaStats; return { frames: st.frames, meanMs: +(st.totalMs / Math.max(1, st.frames)).toFixed(2), maxMs: +st.maxMs.toFixed(2) }; })()`);
+  report.draw2000Zoomed = await zoomedDrawTimes();
   await click('Pause');
   // The original size, 10,000 cells.
   await evaluate(`(() => { const s = [...document.querySelectorAll('.setup select')].find((x) => [...x.options].some((o) => o.value === '10000')); s.value = '10000'; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
@@ -221,7 +334,9 @@ try {
   await click('Play');
   await sleep(3000);
   report.draw10000 = await evaluate(`(() => { const st = window.darwinArenaStats; return { frames: st.frames, meanMs: +(st.totalMs / Math.max(1, st.frames)).toFixed(2), maxMs: +st.maxMs.toFixed(2) }; })()`);
+  report.draw10000Zoomed = await zoomedDrawTimes();
   await click('Pause');
+  report.drawBudget = { meanMs: DRAW_BUDGET.meanMs, maxMs: DRAW_BUDGET.maxMs, within: [report.draw2000, report.draw10000, report.draw2000Zoomed, report.draw10000Zoomed].every((d) => d.meanMs <= DRAW_BUDGET.meanMs && d.maxMs <= DRAW_BUDGET.maxMs) };
   report.liveRegion = await evaluate(`document.querySelector('.darwin__live')?.textContent`);  // Library: copy a preset, rename, duplicate, delete (asks first), paste a broken and a good program.
   const libraryCount = () => evaluate(`[...document.querySelectorAll('#library-mine ~ ul .library__item, .library__list')].length && document.querySelectorAll('section[aria-labelledby=library-mine] .library__item').length`);
   await click('Menu');

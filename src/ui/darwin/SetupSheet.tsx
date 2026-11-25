@@ -1,8 +1,8 @@
-﻿import { ARENA_SIZES, DEFAULT_TIME_LIMIT, PRESETS, PROTECTED_LIMITS, TIME_LIMITS } from '../../core/darwin';
+import { ARENA_SIZES, DEFAULT_TIME_LIMIT, PRESETS, PROTECTED_LIMITS, TIME_LIMITS } from '../../core/darwin';
 import { buildConfig } from '../../store/darwinConfig';
 import { useDarwinStore } from '../../store/darwinRuntime';
 import { LOOP_LIMITS } from '../../store/darwinStorage';
-import { BottomSheet } from '../BottomSheet';
+import { Drawer } from './Drawer';
 import { Term } from './ManualView';
 import { choiceKey, ORIGINAL_TIME_LIMIT, parseChoiceKey } from './setupModel';
 
@@ -25,7 +25,7 @@ export function SetupSheet({ open, onClose, onStart, onBatch }: { open: boolean;
   ];
 
   return (
-    <BottomSheet open={open} onClose={onClose} title="Game setup">
+    <Drawer open={open} onClose={onClose} title="Game setup">
       <form
         className="setup"
         onSubmit={(event) => {
@@ -152,6 +152,6 @@ export function SetupSheet({ open, onClose, onStart, onBatch }: { open: boolean;
           </button>
         </div>
       </form>
-    </BottomSheet>
+    </Drawer>
   );
 }

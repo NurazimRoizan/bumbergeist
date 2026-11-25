@@ -1,4 +1,4 @@
-import { House, List } from '@phosphor-icons/react';
+import { Flag, GameController, Hammer, House, List } from '@phosphor-icons/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getAudio } from '../../audio';
 import { createDarwinCues } from '../../audio/darwinCues';
@@ -9,37 +9,42 @@ import type { NextGame } from '../../store/darwinConfig';
 import { darwinRunner, onDarwinEvent, useDarwinStore } from '../../store/darwinRuntime';
 import type { DarwinTab } from '../../store/darwinStorage';
 import { useScreenStore } from '../../store/screenStore';
-import { BottomSheet } from '../BottomSheet';
 import { SoundToggle } from '../SoundToggle';
 import { ThemeToggle } from '../theme/ThemeToggle';
-import { ArenaCanvas } from './arena/ArenaCanvas';
+import { ArenaCanvas, GoToAddress } from './arena/ArenaCanvas';
 import { BatchSheet } from './BatchSheet';
+import { Drawer } from './Drawer';
 import { Coach } from './Coach';
 import { coachAfter, coachNext } from './coachModel';
 import type { CoachStep } from './coachModel';
 import { useOpenInEditor } from './DiscardChanges';
 import { EditorPane } from './EditorPane';
 import { LibrarySheet } from './LibrarySheet';
-import { LiveSummary } from './LiveSummary';
+import { DetailsAsText, LiveSummary } from './LiveSummary';
 import { Manual } from './ManualView';
 import { MissionsSheet } from './MissionsSheet';
-import { MissionBanner, MissionResult, PlayBar, ResultStrip } from './PlayArea';
+import { ControlBar, MissionChip, MissionPanel, MissionResult, ScoreBar, ScoreDetails } from './PlayArea';
 import type { PrimaryAction } from './PlayArea';
 import { Controls, EventLog, PauseOnMenu, PopulationGraph, ResultSheet, Timeline } from './Playback';
-import { blameInGame, missionVerdict, sameGame } from './playModel';
+import { blameInGame, groupNumbers, missionVerdict, sameGame } from './playModel';
 import type { Blame, MissionVerdict } from './playModel';
+import { useShellFits } from './shellMedia';
 import { SetupSheet } from './SetupSheet';
 import { Workshop } from './Workshop';
+import type { BuildMode, WorkshopSheet } from './Workshop';
+import { ZoomPanel } from './ZoomPanel';
 import './darwin.css';
 
 /**
- * The Darwin screen (spec `darwin-playable`, slice B): a game first. Play (the arena, one big button, the score) and
- * Build (the workshop) sit side by side on wide screens and are two areas on narrow ones; Missions, the Library, the
- * Setup and the Guide open as sheets. The old playback tools are all still here, under "More controls".
+ * The Darwin screen (specs `darwin-playable` and `darwin-game-shell`): a fixed game screen that never scrolls. The Arena
+ * (a score bar and a mission chip on top, the arena in the middle, a control bar below) and Build (the workshop) sit
+ * side by side on wide screens and are two areas on narrow ones, switched by a tab bar. Everything else opens as a
+ * drawer: the score, the mission, the log, the graph, more controls, the result, the Menu, the Library, the Setup and
+ * the Guide.
  */
 
-type BuildMode = 'blocks' | 'code';
-type Sheet = 'menu' | 'library' | 'setup' | 'batch' | 'missions' | 'guide';
+/** Everything that opens over the stage. Only one is open at a time (spec darwin-game-shell 4.5). */
+type Sheet = 'menu' | 'library' | 'setup' | 'batch' | 'missions' | 'guide' | 'score' | 'mission' | 'log' | 'graph' | 'zoom' | 'more' | 'result' | WorkshopSheet;
 
 /** Which mission each loaded game belongs to (null for a free game). */
 const gameMissions = new WeakMap<Session, string | null>();
@@ -56,7 +61,7 @@ function GameStatusLine() {
   const view = useDarwinStore((s) => s.view);
   return (
     <p className="darwin__status">
-      {darwinRunner.session === null ? 'Press Play to start.' : `Instruction ${view.t.toLocaleString('en-US')} of ${view.timeLimit.toLocaleString('en-US')}. ${view.summary}`}
+      {darwinRunner.session === null ? 'Press Play to start.' : `Instruction ${view.t.toLocaleString('en-US')} of ${view.timeLimit.toLocaleString('en-US')}. ${groupNumbers(view.summary)}`}
     </p>
   );
 }
@@ -82,6 +87,7 @@ export default function DarwinScreen() {
   const [area, setAreaState] = useState<DarwinTab>(() => useDarwinStore.getState().progress.lastTab);
   const [mode, setMode] = useState<BuildMode>('blocks');
   const [sheet, setSheet] = useState<Sheet | null>(null);
+  const shellFits = useShellFits();
   const [coach, setCoach] = useState<CoachStep | null>(coachDone ? null : 'play');
   const [finished, setFinished] = useState<Finished | null>(null);
   const mission = missionId === null ? undefined : missionById(missionId);
@@ -92,7 +98,6 @@ export default function DarwinScreen() {
     areaRef.current = next;
     useDarwinStore.getState().setProgress({ lastTab: next });
     setCoach((step) => (step === null ? null : coachAfter(step, { running: darwinRunner.status === 'running', area: next, edits: 0 })));
-    document.getElementById(next === 'play' ? 'darwin-game' : 'darwin-build')?.scrollIntoView({ block: 'start' });
   }, []);
 
   const { request: openInEditor, sheet: discardSheet } = useOpenInEditor(() => {
@@ -164,7 +169,12 @@ export default function DarwinScreen() {
       useDarwinStore.subscribe(
         (s) => s.view.status,
         (now) => {
-          if (now !== 'finished') return;
+          if (now !== 'finished') {
+            setSheet((open) => (open === 'result' ? null : open));
+            return;
+          }
+          // The result opens over the arena by itself (Q6), whatever drawer was open.
+          setSheet('result');
           const session = darwinRunner.session;
           if (session === null) {
             setFinished(null);
@@ -257,97 +267,75 @@ export default function DarwinScreen() {
   const openSheet = (which: Sheet): void => setSheet(which);
   const closeSheet = (which: Sheet) => (): void => setSheet((open) => (open === which ? null : open));
 
+  const arenaCells = session === null ? (next.ok ? next.config.arenaSize : setup.arenaSize) : session.game.arena.size;
+  const freeSummary = next.ok ? `Free game: ${names.join(' against ')}, ${setup.arenaSize.toLocaleString('en-US')} cells.` : 'The setup needs a look before the next game.';
+  const noteId = note === null ? undefined : 'darwin-play-note';
+  const resultReady = status === 'finished' && session !== null && session.game.result !== null;
+
   return (
-    <div className="darwin" data-coach={coach ?? undefined}>
+    <div className="darwin" data-coach={coach ?? undefined} data-shell={shellFits ? undefined : 'scroll'}>
       <header className="darwin__header">
         <button type="button" className="nb-button icon-button" aria-label="Home" onClick={goHome}>
           <House size={28} weight="bold" aria-hidden="true" />
         </button>
         <h1 className="darwin__title">Darwin 1961</h1>
-        <p className="darwin__tagline">Build a creature. Watch it fight for the memory of a 1961 computer.</p>
-        <div className="darwin__actions">
-          <button type="button" className="nb-button" onClick={() => openSheet('menu')}>
-            <List size={22} weight="bold" aria-hidden="true" /> Menu
-          </button>
-          <div className="darwin__toggles">
-            <SoundToggle />
-            <ThemeToggle />
-          </div>
-        </div>
       </header>
 
-      <nav className="darwin__nav" aria-label="Darwin areas">
-        <button type="button" className="darwin__nav-button" aria-pressed={area === 'play'} onClick={() => setArea('play')}>
-          Arena
+      <div className="darwin__actions" role="group" aria-label="Menu and settings">
+        <button type="button" className="nb-button darwin__menu-button" aria-label="Menu" onClick={() => openSheet('menu')}>
+          <List size={22} weight="bold" aria-hidden="true" /> <span className="darwin__menu-text">Menu</span>
         </button>
-        <button type="button" className="darwin__nav-button darwin__nav-build" aria-pressed={area === 'build'} onClick={() => setArea('build')}>
-          Build
-        </button>
-        <button type="button" className="darwin__nav-button" onClick={() => openSheet('missions')}>
-          Missions
-        </button>
-      </nav>
-
-      {coach !== null && (
-        <Coach
-          step={coach}
-          onNext={() => setCoach(coachNext(coach))}
-          onSkip={() => setCoach(null)}
-        />
-      )}
+        <div className="darwin__toggles">
+          <SoundToggle />
+          <ThemeToggle />
+        </div>
+      </div>
 
       <main className="darwin__main" data-area={area}>
+        {coach !== null && <Coach step={coach} onNext={() => setCoach(coachNext(coach))} onSkip={() => setCoach(null)} />}
         <section className="darwin__panel darwin__panel--play" aria-labelledby="darwin-game">
-          <h2 id="darwin-game">Arena</h2>
-          {mission !== undefined ? (
-            <MissionBanner mission={mission} onMissions={() => openSheet('missions')} onLeave={leaveMission} />
-          ) : (
-            <div className="darwin__row">
-              <p className="darwin__status">{next.ok ? `Free game: ${names.join(' against ')}, ${setup.arenaSize.toLocaleString('en-US')} cells.` : 'The setup needs a look before the next game.'}</p>
-              <button type="button" className="nb-button" onClick={() => openSheet('setup')}>
-                Change setup
-              </button>
-              <button type="button" className="nb-button" onClick={() => openSheet('missions')}>
-                Try a mission
-              </button>
+          <h2 id="darwin-game" className="visually-hidden">
+            Arena
+          </h2>
+          <div className="hud-top">
+            <ScoreBar onDetails={() => openSheet('score')} />
+            <div className="hud-top__row">
+              <MissionChip mission={mission} onOpen={() => openSheet('mission')} />
+              {resultReady && sheet !== 'result' && (
+                <button type="button" className="nb-button" onClick={() => openSheet('result')}>
+                  Show the result
+                </button>
+              )}
             </div>
+            {problems.length > 0 && (
+              <ul className="darwin__errors" role="alert">
+                {problems.map((problem) => (
+                  <li key={problem}>{problem}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+          <ArenaCanvas cells={arenaCells} />
+          <ControlBar action={action} noteId={noteId} onOpen={(which) => openSheet(which)} />
+          {note !== null && (
+            <p id={noteId} className="visually-hidden">
+              {note}
+            </p>
           )}
-          {problems.length > 0 && (
-            <ul className="darwin__errors" role="alert">
-              {problems.map((problem) => (
-                <li key={problem}>{problem}</li>
-              ))}
-            </ul>
-          )}
-          <PlayBar action={action} note={note} />
-          <ArenaCanvas cells={session === null ? (next.ok ? next.config.arenaSize : setup.arenaSize) : session.game.arena.size} />
-          <ResultStrip />
-          <GameStatusLine />
           <LiveSummary />
-          <details className="darwin__details darwin__more">
-            <summary>More controls</summary>
-            <div className="darwin__more-body">
-              <Controls onNewGame={newGame} compact />
-              <Timeline />
-              <PauseOnMenu />
-              <PopulationGraph />
-              <EventLog />
-            </div>
-          </details>
         </section>
 
         <section className="darwin__panel darwin__panel--build" aria-labelledby="darwin-build">
-          <h2 id="darwin-build">Build</h2>
-          <div className="darwin__mode" role="group" aria-label="Build with">
-            <button type="button" className="darwin__mode-button" aria-pressed={mode === 'blocks'} onClick={() => setMode('blocks')}>
-              Blocks
-            </button>
-            <button type="button" className="darwin__mode-button" aria-pressed={mode === 'code'} onClick={() => setMode('code')}>
-              Code
-            </button>
-          </div>
+          <h2 id="darwin-build" className="visually-hidden">
+            Build
+          </h2>
           {mode === 'blocks' ? (
             <Workshop
+              drawer={sheet === 'test' || sheet === 'code' || sheet === 'advice' || sheet === 'study' ? sheet : null}
+              onOpenDrawer={openSheet}
+              onCloseDrawer={(which) => closeSheet(which)()}
+              mode={mode}
+              onMode={setMode}
               onPlay={playCreature}
               onEditAsCode={editAsCode}
               playLabel={mission === undefined ? 'Play it' : 'Try it in the mission'}
@@ -360,13 +348,89 @@ export default function DarwinScreen() {
               }}
             />
           ) : (
-            <EditorPane />
+            <>
+              <div className="darwin__mode" role="group" aria-label="Build with">
+                <button type="button" className="darwin__mode-button" aria-pressed={false} onClick={() => setMode('blocks')}>
+                  Blocks
+                </button>
+                <button type="button" className="darwin__mode-button" aria-pressed={true}>
+                  Code editor
+                </button>
+              </div>
+              <div className="build__scroll">
+                <EditorPane />
+              </div>
+            </>
           )}
         </section>
       </main>
 
-      {/* Outside the panels: on a phone the Arena panel is hidden while Build shows, and the result must still open. */}
+      <nav className="darwin__nav" aria-label="Darwin areas">
+        <button
+          type="button"
+          className="darwin__nav-button"
+          aria-current={area === 'play' ? 'page' : undefined}
+          onClick={() => setArea('play')}
+        >
+          <GameController size={24} weight={area === 'play' ? 'fill' : 'regular'} aria-hidden="true" />
+          <span className="darwin__nav-text">Arena</span>
+        </button>
+        <button
+          type="button"
+          className="darwin__nav-button darwin__nav-build"
+          aria-current={area === 'build' ? 'page' : undefined}
+          onClick={() => setArea('build')}
+        >
+          <Hammer size={24} weight={area === 'build' ? 'fill' : 'regular'} aria-hidden="true" />
+          <span className="darwin__nav-text">Build</span>
+        </button>
+        <button type="button" className="darwin__nav-button" aria-haspopup="dialog" onClick={() => openSheet('missions')}>
+          <Flag size={24} weight="regular" aria-hidden="true" />
+          <span className="darwin__nav-text">Missions</span>
+        </button>
+      </nav>
+
+      {/* Drawers: one open at a time, and outside the panels, so one opens whichever area is showing. */}
+      <Drawer open={sheet === 'score'} onClose={closeSheet('score')} title="Score">
+        <div className="drawer-stack">
+          <GameStatusLine />
+          {note !== null && <p>{note}</p>}
+          <ScoreDetails />
+          <DetailsAsText />
+        </div>
+      </Drawer>
+      <Drawer open={sheet === 'mission'} onClose={closeSheet('mission')} title={mission === undefined ? 'Free game' : `Mission ${MISSIONS.indexOf(mission) + 1} of ${MISSIONS.length}: ${mission.title}`}>
+        <MissionPanel
+          mission={mission}
+          freeSummary={freeSummary}
+          onMissions={() => openSheet('missions')}
+          onLeave={() => {
+            leaveMission();
+            setSheet(null);
+          }}
+          onSetup={() => openSheet('setup')}
+        />
+      </Drawer>
+      <Drawer open={sheet === 'log'} onClose={closeSheet('log')} title="Event log">
+        <EventLog />
+      </Drawer>
+      <Drawer open={sheet === 'graph'} onClose={closeSheet('graph')} title="Graph">
+        <PopulationGraph />
+      </Drawer>
+      <Drawer open={sheet === 'zoom'} onClose={closeSheet('zoom')} title="Zoom">
+        <ZoomPanel />
+      </Drawer>
+      <Drawer open={sheet === 'more'} onClose={closeSheet('more')} title="More controls">
+        <div className="drawer-stack">
+          <Controls onNewGame={newGame} compact />
+          <Timeline />
+          <PauseOnMenu />
+          <GoToAddress cells={arenaCells} />
+        </div>
+      </Drawer>
       <ResultSheet
+        open={sheet === 'result' && resultReady}
+        onClose={closeSheet('result')}
         onNewGame={() => {
           setArea('play');
           playNew();
@@ -389,25 +453,26 @@ export default function DarwinScreen() {
           ...(nextMission !== undefined ? [{ label: `Next: ${nextMission.title}`, run: () => startMission(nextMission.id) }] : []),
         ]}
       />
-      <BottomSheet open={sheet === 'menu'} onClose={closeSheet('menu')} title="Menu">
+      <Drawer open={sheet === 'menu'} onClose={closeSheet('menu')} title="Menu">
+        <p className="darwin__tagline">Build a creature. Watch it fight for the memory of a 1961 computer.</p>
         <ul className="menu">
           <li>
             <button type="button" className="nb-button" onClick={() => openSheet('library')}>
               Library
             </button>
-            <span className="darwin__hint">Your creatures and programs, the famous ones from 1961, import and export.</span>
+            <span className="darwin__hint">Your creatures, the famous ones from 1961, import and export.</span>
           </li>
           <li>
             <button type="button" className="nb-button" onClick={() => openSheet('setup')}>
               Setup
             </button>
-            <span className="darwin__hint">A free game: who plays, the arena size and the rules.</span>
+            <span className="darwin__hint">A free game: who plays, the arena size, the rules.</span>
           </li>
           <li>
             <button type="button" className="nb-button" onClick={() => openSheet('guide')}>
               Guide
             </button>
-            <span className="darwin__hint">How the game works, every instruction, and the story of 1961.</span>
+            <span className="darwin__hint">How it works, every instruction, and the story of 1961.</span>
           </li>
           {coachDone && (
             <li>
@@ -425,8 +490,8 @@ export default function DarwinScreen() {
             </li>
           )}
         </ul>
-      </BottomSheet>
-      <BottomSheet open={sheet === 'guide'} onClose={closeSheet('guide')} title="Guide">
+      </Drawer>
+      <Drawer open={sheet === 'guide'} onClose={closeSheet('guide')} title="Guide">
         <Manual
           onOpenEditor={() => {
             setSheet(null);
@@ -434,7 +499,7 @@ export default function DarwinScreen() {
             setMode('code');
           }}
         />
-      </BottomSheet>
+      </Drawer>
       <MissionsSheet open={sheet === 'missions'} onClose={closeSheet('missions')} onStart={startMission} onFreeGame={() => {
         useDarwinStore.getState().setMission(null);
         setSheet('setup');

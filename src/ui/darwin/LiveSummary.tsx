@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { darwinRunner, useDarwinStore } from '../../store/darwinRuntime';
 import { announcePlan } from './arena/inspect';
 import { arenaText } from './arenaText';
+import { groupNumbers } from './playModel';
 
 /**
  * The text alternative of the arena (requirement 7.8): a polite live region that says how the game stands at a calm
@@ -32,12 +33,19 @@ export function LiveSummary() {
     return () => window.clearTimeout(handle);
   }, [text, running]);
 
+  return (
+    <p className="darwin__live" aria-live="polite">
+      {spoken}
+    </p>
+  );
+}
+
+/** The same numbers and the arena as plain text; it sits in the score drawer. */
+export function DetailsAsText() {
+  const view = useDarwinStore((s) => s.view);
   const session = darwinRunner.session;
   return (
     <>
-      <p className="darwin__live" aria-live="polite">
-        {spoken}
-      </p>
       <details className="darwin__details">
         <summary>Details as text</summary>
         {session === null ? (
@@ -63,7 +71,7 @@ export function LiveSummary() {
                 ))}
               </tbody>
             </table>
-            <p>{view.result ?? view.summary}</p>
+            <p>{groupNumbers(view.result ?? view.summary)}</p>
             <pre className="darwin__arena" aria-label="The arena, one character per cell">
               {arenaText(session.game, session.game.arena.size >= 2000 ? 100 : 50)}
             </pre>

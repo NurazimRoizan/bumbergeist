@@ -48,7 +48,9 @@ export interface MissionVerdict {
   readonly stars: Stars;
   /** Which of the three star lines were met. */
   readonly met: readonly [boolean, boolean, boolean];
-  /** One plain sentence: what happened. */
+  /** What happened, in short lines (spec darwin-game-shell 6.7): one idea each. */
+  readonly lines: readonly string[];
+  /** The same lines as one text. */
   readonly sentence: string;
   readonly outcome: MissionOutcome;
 }
@@ -61,22 +63,26 @@ export const missionVerdict = (mission: Mission, game: Game): MissionVerdict => 
   const stars = missionStars(mission, outcome, game.config.species[0]?.size ?? 0);
   const met: [boolean, boolean, boolean] = [stars >= 1, stars >= 2, stars >= 3];
   const removed = game.species[0]?.stats.exterminated ?? null;
-  let sentence: string;
+  const lines: string[] = [];
   if (removed !== null) {
-    sentence = `The umpire removed your creature at instruction ${n(game.t)}: it ${violationText(removed)}.`;
+    lines.push(`The umpire removed your creature at instruction ${n(game.t)}.`, `It ${violationText(removed)}.`);
   } else if (outcome.winner === 1) {
-    sentence = `You won at instruction ${n(outcome.t)}, holding ${n(outcome.player.cells)} cells with ${n(outcome.player.copies)} copies made.`;
+    const copies = outcome.player.copies;
+    lines.push(`You won at instruction ${n(outcome.t)}.`, `${n(outcome.player.cells)} cells, ${copies === 0 ? 'no copies' : copies === 1 ? '1 copy' : `${n(copies)} copies`}.`);
   } else if (outcome.winner === 2) {
-    sentence = `${mission.opponentName} removed all your creatures at instruction ${n(outcome.t)}.`;
+    lines.push(`${mission.opponentName} removed all your creatures at instruction ${n(outcome.t)}.`);
   } else if (outcome.player.alive > 0) {
-    sentence = `Time ran out with your creature still alive, holding ${n(outcome.player.cells)} cells.`;
+    lines.push('Time ran out with your creature still alive.', `It held ${n(outcome.player.cells)} cells.`);
   } else {
-    sentence = 'Nobody was left at the end.';
+    lines.push('Nobody was left at the end.');
   }
-  if (stars === 1 || stars === 2) sentence += ` Next star: ${mission.starText[stars]}`;
-  if (stars === 0) sentence += ` Hint: ${mission.hint}`;
-  return { stars, met, sentence, outcome };
+  if (stars === 1 || stars === 2) lines.push(`Next star: ${mission.starText[stars]}`);
+  if (stars === 0) lines.push(`Hint: ${mission.hint}`);
+  return { stars, met, lines, sentence: lines.join(' '), outcome };
 };
+
+/** Numbers of four digits or more with their thousands separators ("1038" becomes "1,038"), for text from the engine. */
+export const groupNumbers = (text: string): string => text.replace(/\d{4,}/g, (digits) => Number(digits).toLocaleString('en-US'));
 
 /** "2 of 3 stars", for screen readers; the stars themselves are drawn. */
 export const starsLabel = (stars: number): string => `${stars} of 3 stars`;
@@ -108,30 +114,42 @@ export const blameInGame = (game: Game, brain: Brain): Blame | null => {
   };
 };
 
-/** An event in the game's words (requirement 5.2). It starts with the instruction number, like the machine log. */
-export const friendlyEventText = (game: Game, event: GameEvent): string => {
-  const name = (species: number): string => game.species[species - 1]?.def.name ?? `Creature ${species}`;
-  const of = (id: number | null): string => (id === null ? 'nobody' : name(game.individualSpecies[id] ?? 0));
-  // A plain number, as in the machine log, so a line can be read back as the moment to jump to.
-  const at = `${event.t}:`;
+/** A piece of an event sentence: plain words, or a side (shown with its colour swatch). */
+export type EventPart = string | { readonly side: number };
+
+/**
+ * An event in the game's words (requirement 5.2, spec darwin-game-shell 6.6) as pieces, so the log can put each side's
+ * colour swatch before its name. `friendlyEventText` joins the same pieces back into one line.
+ */
+export const eventParts = (game: Game, event: GameEvent): readonly EventPart[] => {
+  const sideOf = (id: number | null): EventPart => (id === null || game.individualSpecies[id] === undefined ? 'nobody' : { side: game.individualSpecies[id] });
+  const side = (species: number): EventPart => ({ side: species });
   switch (event.kind) {
     case 'probe':
-      return `${at} ${name(event.species)} looked at cell ${n(event.loc)} and saw ${event.hisno === 0 ? 'empty space' : event.hisno === event.species ? 'a friend' : name(event.hisno)}.`;
+      return [side(event.species), ` looked at cell ${n(event.loc)} and saw `, event.hisno === 0 ? 'empty space' : event.hisno === event.species ? 'a friend' : side(event.hisno), '.'];
     case 'kill':
       return event.victim === event.individual
-        ? `${at} a ${name(event.species)} at cell ${n(event.loc)} removed itself.`
+        ? ['a ', side(event.species), ` at cell ${n(event.loc)} removed itself.`]
         : event.victimSpecies === event.species
-          ? `${at} a ${name(event.species)} removed one of its own at cell ${n(event.loc)}.`
-          : `${at} ${name(event.species)} removed a ${name(event.victimSpecies)} at cell ${n(event.loc)}.`;
+          ? ['a ', side(event.species), ` removed one of its own at cell ${n(event.loc)}.`]
+          : [side(event.species), ' removed a ', side(event.victimSpecies), ` at cell ${n(event.loc)}.`];
     case 'claim':
-      return `${at} ${name(event.species)} made a copy at cell ${n(event.origin)}.`;
+      return [side(event.species), ` made a copy at cell ${n(event.origin)}.`];
     case 'control':
-      if (event.reason === 'start') return `${at} ${of(event.to)} moves first.`;
-      if (event.reason === 'protected-probe') return `${at} someone looked at a hidden cell, so the turn passed to ${of(event.to)}.`;
-      return `${at} the turn passed to ${of(event.to)}.`;
+      if (event.reason === 'start') return [sideOf(event.to), ' moves first.'];
+      if (event.reason === 'protected-probe') return ['someone looked at a hidden cell, so the turn passed to ', sideOf(event.to), '.'];
+      return ['the turn passed to ', sideOf(event.to), '.'];
     case 'exterminated':
-      return `${at} the umpire removed every ${name(event.species)}: it ${violationText(event.violation)}.`;
+      return ['the umpire removed every ', side(event.species), `: it ${violationText(event.violation)}.`];
     case 'end':
-      return `${at} ${event.result.winner === 'draw' ? 'the game ended in a draw' : `${name(event.result.winner)} won`}.`;
+      return event.result.winner === 'draw' ? ['the game ended in a draw.'] : [side(event.result.winner), ' won.'];
   }
+};
+
+/** An event in the game's words, in one line. It starts with the plain instruction number, like the machine log. */
+export const friendlyEventText = (game: Game, event: GameEvent): string => {
+  const name = (species: number): string => game.species[species - 1]?.def.name ?? `Creature ${species}`;
+  return `${event.t}: ${eventParts(game, event)
+    .map((part) => (typeof part === 'string' ? part : name(part.side)))
+    .join('')}`;
 };

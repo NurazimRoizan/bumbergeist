@@ -58,5 +58,5 @@ export const programInfo = (text: string, arenaSize: number, protectedLimit: num
   const result = assemble(text, { arenaSize, protectedLimit, sizeCap: sizeCap(arenaSize) });
   if (!result.ok) return `Does not play with the current setup: line ${result.errors[0].line}, ${result.errors[0].message}`;
   const s = result.species;
-  return `${s.size} words, entry ${s.entry}, ${s.protectedOffsets.length} protected.`;
+  return `${s.size} words${s.entry === 0 ? '' : `, entry ${s.entry}`}, ${s.protectedOffsets.length} protected.`;
 };

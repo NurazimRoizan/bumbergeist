@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { brainTextFor, createGame, createIdMaker, missionConfig, MISSIONS, starterBrain, step } from '../../core/darwin';
 import type { Brain, Mission } from '../../core/darwin';
-import { blameInGame, friendlyEventText, missionVerdict, sameGame, sideNumbers, startersOf, starsLabel } from './playModel';
+import { blameInGame, eventParts, friendlyEventText, groupNumbers, missionVerdict, sameGame, sideNumbers, startersOf, starsLabel } from './playModel';
 import { runTest } from './testRun';
 
 const gameOf = (mission: Mission, brain: Brain, run = true) => {
@@ -34,11 +34,14 @@ describe('play helpers', () => {
     const win = missionVerdict(MISSIONS[0], gameOf(MISSIONS[0], starterBrain(createIdMaker())));
     expect(win.stars).toBe(3);
     expect(win.met).toEqual([true, true, true]);
-    expect(win.sentence).toMatch(/^You won at instruction [\d,]+, holding [\d,]+ cells/);
+    expect(win.lines).toHaveLength(2);
+    expect(win.lines[0]).toMatch(/^You won at instruction [\d,]+\.$/);
+    expect(win.lines[1]).toMatch(/^[\d,]+ cells, (no copies|1 copy|[\d,]+ copies)\.$/);
 
     const empty = missionVerdict(MISSIONS[0], gameOf(MISSIONS[0], { name: 'Empty', hide: 0, steps: [] }));
     expect(empty.stars).toBe(0);
-    expect(empty.sentence).toMatch(/^The umpire removed your creature at instruction [\d,]+: it ran too long without asking the umpire anything/);
+    expect(empty.lines[0]).toMatch(/^The umpire removed your creature at instruction [\d,]+\.$/);
+    expect(empty.lines[1]).toMatch(/^It ran too long without asking the umpire anything/);
     expect(empty.sentence).toContain(`Hint: ${MISSIONS[0].hint}`);
 
     const partial = missionVerdict(MISSIONS[7], gameOf(MISSIONS[7], starterBrain(createIdMaker())));
@@ -65,6 +68,27 @@ describe('play helpers', () => {
     expect(lines.some((line) => /moves first\.$/.test(line))).toBe(true);
     expect(lines.at(-1)).toMatch(/^\d+: My creature won\.$/);
     for (const line of lines) expect(Number(line.split(':')[0])).not.toBeNaN();
+  });
+
+  it('gives the same event as pieces, with each side marked, and the same words as the one-line text', () => {
+    const game = gameOf(MISSIONS[0], starterBrain(createIdMaker()));
+    for (const event of game.events) {
+      const parts = eventParts(game, event);
+      const words = parts.map((part) => (typeof part === 'string' ? part : (game.species[part.side - 1]?.def.name ?? ''))).join('');
+      expect(friendlyEventText(game, event)).toBe(`${event.t}: ${words}`);
+    }
+    const kill = game.events.find((event) => event.kind === 'kill' && event.victimSpecies !== event.species);
+    expect(kill).toBeDefined();
+    if (kill !== undefined) {
+      const sides = eventParts(game, kill).filter((part) => typeof part !== 'string');
+      expect(sides).toEqual([{ side: 1 }, { side: 2 }]);
+    }
+  });
+
+  it('groups numbers of four digits or more in engine text, and leaves the rest alone', () => {
+    expect(groupNumbers('won after 1038 instructions')).toBe('won after 1,038 instructions');
+    expect(groupNumbers('holds 5460 cells in 140 individuals, 2000000 limit')).toBe('holds 5,460 cells in 140 individuals, 2,000,000 limit');
+    expect(groupNumbers('cell 999')).toBe('cell 999');
   });
 
   it('runs a test game in slices and ends where a full run ends', () => {

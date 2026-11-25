@@ -11,7 +11,7 @@ export function Coach({ step, onNext, onSkip }: { step: CoachStep; onNext: () =>
   return (
     <aside className="darwin-tour" aria-label="Quick tour">
       <p className="darwin-tour__count">
-        Quick tour, step {index + 1} of {COACH_STEPS.length}
+        Tour: step {index + 1} of {COACH_STEPS.length}
       </p>
       <p className="darwin-tour__text" aria-live="polite">
         {COACH_STEPS[index]?.text}

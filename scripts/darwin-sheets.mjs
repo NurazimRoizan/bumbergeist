@@ -24,16 +24,23 @@ const report = await withPage({}, async ({ evaluate, waitFor, click, setViewport
       await evaluate(`document.querySelector('.home__darwin').click()`);
       await waitFor(`!!document.querySelector('.darwin')`);
       for (const name of SHEETS) {
+        // Through the Menu, as a player does.
+        await click('Menu');
+        await waitFor(`!!document.querySelector('dialog[open]')`);
+        await sleep(300);
         await click(name);
         await waitFor(`!!document.querySelector('dialog[open]')`);
-        await sleep(500);
+        await sleep(800);
         const measured = await evaluate(`(() => {
           const d = document.querySelector('dialog[open]');
           const r = d.getBoundingClientRect();
           const small = [...d.querySelectorAll('button, select, input:not([type=checkbox]):not([type=file]):not([type=radio]), summary')]
             .filter((el) => { const b = el.getBoundingClientRect(); return b.width > 0 && b.height > 0 && (b.height < 43.5 || b.width < 43.5); })
             .map((el) => (el.getAttribute('aria-label') || el.textContent || el.tagName).trim().slice(0, 30) + ' ' + Math.round(el.getBoundingClientRect().width) + 'x' + Math.round(el.getBoundingClientRect().height));
-          return { fitsHeight: r.height <= innerHeight + 1, sideways: d.scrollWidth - d.clientWidth, small: small.slice(0, 8), title: d.querySelector('.bottom-sheet__title')?.textContent };
+          const stage = document.querySelector('.darwin__main').getBoundingClientRect();
+          const placement = d.classList.contains('bottom-sheet--side') ? 'side' : d.classList.contains('bottom-sheet--bottom') ? 'bottom' : 'other';
+          const placedRight = placement === 'side' ? Math.abs(r.right - innerWidth) < 2 && Math.round(r.width) <= 480 : placement === 'bottom' ? Math.abs(r.bottom - innerHeight) < 2 && r.width >= innerWidth - 2 && r.height <= innerHeight * 0.85 : false;
+          return { rect: [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)], placement, placedRight, fitsHeight: r.height <= innerHeight + 1, sideways: d.scrollWidth - d.clientWidth, small: small.slice(0, 8), title: d.querySelector('.bottom-sheet__title')?.textContent };
         })()`);
         await screenshot(`docs/darwin-sheet-${name.toLowerCase()}-${width}-${theme}.png`);
         rows.push({ theme, width, sheet: name, ...measured });

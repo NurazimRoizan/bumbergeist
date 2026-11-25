@@ -10,7 +10,7 @@ import { errorsByLine, insertTab, isDirty, lineCount, lineRange, statusText } fr
 import { rowCounts, sameRows, splitLines } from './editorRows';
 
 /** The line height of the gutter and the text box in darwin.css (21px). The measuring below divides by it. */
-const LINE_HEIGHT = 21;
+const LINE_HEIGHT = 24;
 
 /**
  * The program editor (requirement 8.1, 8.2, 8.6): a plain text box with line numbers and error markers, assembled

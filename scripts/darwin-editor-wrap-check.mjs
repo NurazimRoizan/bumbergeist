@@ -30,6 +30,13 @@ const report = await withPage({}, async ({ evaluate, waitFor, setViewport, navig
   await navigate('/');
   await waitFor(`!!document.querySelector('.home__darwin')`);
   await evaluate(`document.querySelector('.home__darwin').click()`);
+  await waitFor(`!!document.querySelector('.darwin__nav-build')`);
+  // Build opens on blocks (darwin-playable); the editor is behind the Code switch.
+  await evaluate(`(() => { document.querySelector('.darwin__nav-build').click(); return true; })()`);
+  await waitFor(`!!document.querySelector('[aria-label="Show the code"]')`);
+  await evaluate(`document.querySelector('[aria-label="Show the code"]').click()`);
+  await sleep(300);
+  await evaluate(`[...document.querySelectorAll('.darwin__mode-button')].find((b) => b.textContent.trim() === 'Code editor').click()`);
   await waitFor(`!!document.querySelector('.editor__text')`);
   await evaluate(`(() => {
     const box = document.querySelector('.editor__text');
