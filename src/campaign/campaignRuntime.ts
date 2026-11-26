@@ -1,5 +1,5 @@
 import { useGameStore } from '../store/useGameStore';
-import { createCampaignStore } from './campaignStore';
+import { createCampaignStore, keepMaxSpeedInSync } from './campaignStore';
 import { createProgressStorage } from './progressStorage';
 
 /**
@@ -7,3 +7,6 @@ import { createProgressStorage } from './progressStorage';
  * records nothing until `useCampaignStore.getState().attach()` is called once at startup (`main.tsx`).
  */
 export const useCampaignStore = createCampaignStore({ game: useGameStore, storage: createProgressStorage() });
+
+// Earned speed: the game store's top speed follows the saved progress from the first moment, on every screen.
+keepMaxSpeedInSync(useCampaignStore, useGameStore);

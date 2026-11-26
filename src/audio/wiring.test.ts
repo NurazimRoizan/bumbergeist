@@ -122,6 +122,11 @@ describe('game effects (requirements 3.1, 3.4)', () => {
 
   it('plays the cues cuesForEffect gives, with their delays', () => {
     const { engine, game } = setup();
+    // A Frog Peek looks 2 tiles from the head: put the enemy 2 tiles below the player's head (cell 24) and peek DOWN.
+    game.getState().setPlayerBelt([{ type: 'PEEK_HOP', direction: 'DOWN' }, { type: 'BONK_HAMMER', direction: 'UP' }]);
+    game.getState().setEditTarget('ENEMY');
+    game.getState().placeStart(24);
+    engine.calls.length = 0;
     for (let i = 0; i < 400 && !engine.plays().includes('bonkHit'); i += 1) game.getState().step();
     const plays = engine.calls.filter((c) => c.op === 'play');
     expect(plays.length).toBeGreaterThan(0);

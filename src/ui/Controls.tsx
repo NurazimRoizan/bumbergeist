@@ -1,9 +1,10 @@
-import { ArrowCounterClockwise, Pause, PersonSimpleRun, PersonSimpleWalk, Play, Rabbit, SkipForward } from '@phosphor-icons/react';
+import { ArrowCounterClockwise, Lock, Pause, PersonSimpleRun, PersonSimpleWalk, Play, Rabbit, SkipForward } from '@phosphor-icons/react';
 import type { ReactNode } from 'react';
 import { getAudio } from '../audio';
 import { selectPlayback, selectSpeed } from '../store/selectors';
 import { useGameStore } from '../store/useGameStore';
 import type { Speed } from '../store/useGameStore';
+import { speedButtonView } from './speedButtonView';
 
 /** Walk, run, rabbit: the three speeds read at a glance without numbers. */
 const SPEED_ICON: Readonly<Record<Speed, ReactNode>> = {
@@ -50,6 +51,7 @@ function ControlButton({ icon, label, ariaLabel, onClick, disabled = false, clas
 export function Controls() {
   const playback = useGameStore(selectPlayback);
   const speed = useGameStore(selectSpeed);
+  const maxSpeed = useGameStore((s) => s.maxSpeed);
   const togglePlay = useGameStore((s) => s.togglePlay);
   const step = useGameStore((s) => s.step);
   const cycleSpeed = useGameStore((s) => s.cycleSpeed);
@@ -64,6 +66,7 @@ export function Controls() {
     getAudio().play(wasPlaying ? 'pause' : 'playStart');
   };
   const onSpeed = (): void => {
+    if (maxSpeed === 1) return; // locked: the button only tells what unlocks it
     cycleSpeed();
     getAudio().play('uiTap');
   };
@@ -75,6 +78,8 @@ export function Controls() {
     step(); // the step's own effect sound comes through the wiring
     getAudio().play('uiTap');
   };
+
+  const speedView = speedButtonView(speed, maxSpeed);
 
   return (
     <div className="controls" role="group" aria-label="Playback controls" data-keep-clear="">
@@ -95,9 +100,9 @@ export function Controls() {
         disabled={isPlaying || isFinished}
       />
       <ControlButton
-        icon={SPEED_ICON[speed]}
-        label={`${speed}×`}
-        ariaLabel={`Change speed, currently ${speed} times`}
+        icon={speedView.locked ? <Lock size={30} weight="bold" /> : SPEED_ICON[speed]}
+        label={speedView.label}
+        ariaLabel={speedView.ariaLabel}
         onClick={onSpeed}
       />
       <ControlButton

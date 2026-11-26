@@ -69,7 +69,7 @@ describe('cuesForEffect: which sound for which effect', () => {
     after.species.ENEMY.lockedTargetCritterId = 'P-0';
     const stolen = peek({ critterId: 'E-0', species: 'ENEMY', hit: true, targetCritterId: 'P-0', stoleLock: true, cell: 8 });
     const cues = cuesForEffect(stolen, after, previous, 600);
-    expect(cues.map((c) => c.cue)).toEqual(['peek', 'lock', 'peekMiss']);
+    expect(cues.map((c) => c.cue)).toEqual(['peekEnemy', 'lock', 'peekMissEnemy']);
     expect(cues[2]?.delayMs).toBeGreaterThan(cues[1]?.delayMs ?? Infinity);
   });
 
@@ -89,8 +89,27 @@ describe('cuesForEffect: which sound for which effect', () => {
     expect(names({ type: 'SLIDE', critterId: 'P-0', moved: true, cells: [15, 8, 9], direction: 'LEFT', vacated: 10 })).toEqual(['slide']);
   });
 
-  it('is silent for a blocked slide', () => {
-    expect(names({ type: 'SLIDE', critterId: 'P-0', moved: false, cells: [15, 8, 9], direction: 'LEFT', vacated: null })).toEqual([]);
+  it('a blocked slide is notAllowed (the BLOCKED label)', () => {
+    expect(names({ type: 'SLIDE', critterId: 'P-0', moved: false, cells: [15, 8, 9], direction: 'LEFT', vacated: null })).toEqual(['notAllowed']);
+  });
+
+  it('the enemy Peek has its own, lower sounds; the player keeps the original ones', () => {
+    expect(names(peek({ species: 'ENEMY', critterId: 'E-0' }))).toEqual(['peekMissEnemy']);
+    expect(names(peek({ species: 'ENEMY', critterId: 'E-0', hit: true, targetCritterId: 'P-0' }))).toEqual(['peekEnemy']);
+    expect(names(peek({ species: 'PLAYER', hit: true, targetCritterId: 'E-0' }))).toEqual(['peek']);
+  });
+
+  it('a Peek blocked by a shield plays the shell clink instead of the miss sound', () => {
+    expect(names(peek({ blockedByShield: true }))).toEqual(['shell']);
+    expect(names(peek({ blockedByShield: true, species: 'ENEMY', critterId: 'E-0' }))).toEqual(['shell']);
+  });
+
+  it('Sleep still sounds when the Zzz label is dropped at the fastest speed', () => {
+    expect(names({ type: 'SLEEP_ZZZ', critterId: 'P-0' }, asleep, null, 120)).toEqual(['sleep']);
+  });
+
+  it('a Clone without room plays one notAllowed (the shake), not two', () => {
+    expect(names({ type: 'CLONE_CRAMPED', critterId: 'P-0' })).toEqual(['notAllowed']);
   });
 
   it('plays sleep for the Sleep effect only, not for the Zzz that follows most turns', () => {

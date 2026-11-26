@@ -2,16 +2,15 @@ import type { Direction } from './types';
 
 /**
  * Board geometry. Cells are numbered row-major, 0 at the top-left of an 8x8
- * board. There are three ways to move around it, on purpose:
+ * board. There are two ways to move around it, on purpose:
  *
  * - `stepCell`: a true torus. Leaving one edge re-enters on the opposite edge
  *   of the same row or column. Used for bodies, Spin, Rocket Hop and the
  *   shape of a clone window.
  * - `scanStep`: "reading order". RIGHT/LEFT walk all 64 cells row by row,
  *   DOWN/UP walk them column by column, so a repeated scan sweeps the whole
- *   board. Used for clone-window start cells.
- * - `advanceCursor`: `scanStep` for the probe cursor, plus a parity switch so
- *   even steps (Frog Peek moves 2) visit every cell, not only half of them.
+ *   board. Used for clone-window start cells only (peeks look in a straight
+ *   line from the head with `stepCell`).
  */
 export const BOARD_SIZE = 64;
 export const GRID_WIDTH = 8;
@@ -22,7 +21,7 @@ export const DIRECTIONS: readonly Direction[] = ['UP', 'RIGHT', 'DOWN', 'LEFT'];
 /**
  * Wraps any integer address onto the 64-cell ring.
  * @deprecated v1 ring arithmetic. No gameplay rule uses it since v2; prefer
- * `stepCell`, `scanStep` or `advanceCursor`.
+ * `stepCell` or `scanStep`.
  */
 export const wrapAddress = (addr: number): number =>
   ((addr % BOARD_SIZE) + BOARD_SIZE) % BOARD_SIZE;
@@ -117,22 +116,4 @@ const fromScanPosition = (position: number, direction: Direction): number => {
 export const scanStep = (index: number, direction: Direction, distance = 1): number => {
   const signed = isForward(direction) ? distance : -distance;
   return fromScanPosition(mod(toScanPosition(index, direction) + signed, BOARD_SIZE), direction);
-};
-
-/**
- * Moves a probe cursor. Odd distances equal `scanStep`. For an even distance,
- * each time the step passes the end of the scan order the cursor also swaps to
- * the neighbouring position of the other parity (flips the lowest bit), so it
- * walks the evens, then the odds, then the evens again, and 64 steps of 2 visit
- * every cell exactly once. Distances are expected to be 1..63.
- */
-export const advanceCursor = (index: number, direction: Direction, distance: number): number => {
-  const usable = Number.isInteger(distance) && distance > 0 && distance < BOARD_SIZE;
-  if (!usable || distance % 2 !== 0) return scanStep(index, direction, distance);
-
-  const position = toScanPosition(index, direction);
-  const raw = isForward(direction) ? position + distance : position - distance;
-  const wrapped = raw >= BOARD_SIZE || raw < 0;
-  const moved = mod(raw, BOARD_SIZE);
-  return fromScanPosition(wrapped ? moved ^ 1 : moved, direction);
 };

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  advanceCursor,
   areTorusAdjacent,
   BOARD_SIZE,
   DIRECTIONS,
@@ -132,48 +131,6 @@ describe('scanStep (reading order)', () => {
         expect(seen.size).toBe(BOARD_SIZE);
       }
     }
-  });
-});
-
-describe('advanceCursor', () => {
-  it('equals scanStep for odd distances', () => {
-    for (let i = 0; i < BOARD_SIZE; i++) {
-      for (const d of DIRECTIONS) expect(advanceCursor(i, d, 5)).toBe(scanStep(i, d, 5));
-    }
-  });
-
-  it('equals scanStep for an even distance until the end of the scan order is passed', () => {
-    expect(advanceCursor(8, 'RIGHT', 2)).toBe(10);
-    expect(advanceCursor(60, 'RIGHT', 2)).toBe(62);
-    expect(advanceCursor(10, 'LEFT', 2)).toBe(8);
-  });
-
-  it('switches parity when an even step wraps (v1 would have stayed on the same parity)', () => {
-    expect(advanceCursor(62, 'RIGHT', 2)).toBe(1); // v1: 0
-    expect(advanceCursor(63, 'RIGHT', 2)).toBe(0); // v1: 1
-    expect(advanceCursor(1, 'LEFT', 2)).toBe(62); // v1: 63
-    expect(advanceCursor(0, 'LEFT', 2)).toBe(63); // v1: 62
-  });
-
-  it('visits all 64 cells exactly once in 64 steps of 2, from every start cell and direction', () => {
-    for (const d of DIRECTIONS) {
-      for (let start = 0; start < BOARD_SIZE; start++) {
-        const seen = new Set<number>();
-        let cell = start;
-        for (let i = 0; i < BOARD_SIZE; i++) {
-          seen.add(cell);
-          cell = advanceCursor(cell, d, 2);
-        }
-        expect(seen.size).toBe(BOARD_SIZE);
-        expect(cell).toBe(start); // and the walk is a closed cycle of 64
-      }
-    }
-  });
-
-  it('falls back to scanStep for unusable distances', () => {
-    expect(advanceCursor(5, 'RIGHT', 0)).toBe(5);
-    expect(advanceCursor(5, 'RIGHT', 64)).toBe(5);
-    expect(advanceCursor(5, 'RIGHT', -2)).toBe(3);
   });
 });
 

@@ -1,5 +1,7 @@
 # Design: Core Simulation Engine
 
+> **Amended by `peek-from-head`.** Frog Peek and Far Peek no longer walk a persistent probe cursor in reading order. They look 2 or 5 tiles from the head in a straight line (`peekCell`), and `advanceCursor` was removed. Where this document describes the scan, the cursor or its parity switch, read it as history. The miss-repeat and patience rules are unchanged, and the player's own patience is now adjustable. See `.kiro/specs/peek-from-head/`.
+
 Covers `requirements.md` in this folder. All code goes in `src/core/`, framework-agnostic and Vitest-testable per the project structure rules. Strict TypeScript, no `any`.
 
 ## 1. Architecture

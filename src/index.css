@@ -1193,6 +1193,12 @@ body.is-dragging .nb-button {
   gap: var(--gap);
 }
 
+/* The patience control beside the belt on levels and puzzles: the sandbox stepper with the number between the buttons. */
+.patience {
+  align-items: center;
+  justify-content: center;
+}
+
 /* Four buttons in a line: left, up, down, right. */
 .dpad--row {
   display: flex;

@@ -13,14 +13,14 @@ import { recipeEnd, recipePeak, recipeProblems, pitchRange, TONAL_FREQ_MAX, TONA
 const ALL = CUE_NAMES.flatMap((cue) => THEME_IDS.map((theme) => ({ cue, theme, recipe: getRecipe(cue, theme) })));
 
 describe('catalog completeness', () => {
-  it('has the 21 cues the spec lists', () => {
-    expect(CUE_NAMES).toHaveLength(21);
-    expect(new Set(CUE_NAMES).size).toBe(21);
+  it('has the 23 cues (the 21 of the spec plus two enemy peek sounds)', () => {
+    expect(CUE_NAMES).toHaveLength(23);
+    expect(new Set(CUE_NAMES).size).toBe(23);
     expect(Object.keys(CATALOG).sort()).toEqual([...CUE_NAMES].sort());
   });
 
   it('has a recipe for every cue in both themes', () => {
-    expect(ALL).toHaveLength(42);
+    expect(ALL).toHaveLength(46);
     for (const { recipe } of ALL) expect(recipe.voices.length).toBeGreaterThan(0);
   });
 

@@ -10,7 +10,19 @@ import type { CueStyle, LabelStyle, SceneThemeKey } from './sceneConfig';
  */
 
 /** Every floating label the effect player can show (kept in step with `OverlayLabel` by the type below). */
-export const ALL_LABELS: readonly OverlayLabel[] = ['BONK', 'MISS', 'ZZZ', 'SHELL', 'LOCK_LOST', 'TOO_FAR'];
+export const ALL_LABELS: readonly OverlayLabel[] = [
+  'BONK',
+  'MISS',
+  'ZZZ',
+  'SHELL',
+  'LOCK_LOST',
+  'TOO_FAR',
+  'SPOTTED',
+  'NO_TARGET',
+  'BLOCKED',
+  'NO_ROOM',
+  'SHIELDED',
+];
 
 // Compile-time guard: adding a label to `OverlayLabel` without listing it above is a type error.
 type MissingLabel = Exclude<OverlayLabel, (typeof ALL_LABELS)[number]>;

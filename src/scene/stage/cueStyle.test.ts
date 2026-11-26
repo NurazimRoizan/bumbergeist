@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { contrastRatio } from '../../ui/theme/contrast';
+import { THEMES as UI_THEMES } from '../../ui/theme/themes';
 import { ALLOWED_LABEL_TEXT, ALL_LABELS, MIN_LABEL_CONTRAST, cueStyleOf, labelStyleOf, validateCueStyle } from './cueStyle';
 import { SCENE_CONFIGS } from './sceneConfig';
 import type { CueStyle, SceneThemeKey } from './sceneConfig';
@@ -19,6 +20,14 @@ describe.each(THEMES)('cue style (%s)', (theme) => {
       expect(entry.fill).toMatch(/^#[0-9a-fA-F]{6}$/);
       expect(entry.stroke).toMatch(/^#[0-9a-fA-F]{6}$/);
     }
+  });
+
+  it('has a player and an enemy side colour that differ and stand out from the scene background (B5)', () => {
+    const { PLAYER, ENEMY } = style.sides;
+    expect(PLAYER).not.toBe(ENEMY);
+    const background = UI_THEMES[theme].palette.sceneBackground;
+    expect(contrastRatio(PLAYER, background)).toBeGreaterThanOrEqual(MIN_LABEL_CONTRAST);
+    expect(contrastRatio(ENEMY, background)).toBeGreaterThanOrEqual(MIN_LABEL_CONTRAST);
   });
 
   it('only uses allowed label text', () => {

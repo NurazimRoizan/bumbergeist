@@ -119,7 +119,11 @@ describe('snapshotFrom with the real stores', () => {
     signals = signalsFrom(snapshotFrom(game.getState(), editor.getState()), FIXED_KEY);
     expect(signals.has('beltFixed')).toBe(true);
 
-    // Step the real match (Level 1; the fixed belt is not a winning belt there, only the signals are checked).
+    // Step the real match. The sandbox start has nothing in reach of a Frog Peek, so the enemy is moved 2 tiles below the
+    // player's head (cell 24) and the belt looks DOWN: only the signals are checked, not the lesson's own belt.
+    game.getState().setPlayerBelt([{ type: 'PEEK_HOP', direction: 'DOWN' }, { type: 'BONK_HAMMER', direction: 'UP' }]);
+    game.getState().setEditTarget('ENEMY');
+    game.getState().placeStart(24);
     const seen = new Set<string>();
     for (let i = 0; i < 400 && game.getState().sim.winner === null; i++) {
       game.getState().step();

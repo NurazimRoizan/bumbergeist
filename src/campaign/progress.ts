@@ -151,3 +151,24 @@ export function newlyUnlocked(before: Progress, after: Progress, levels: readonl
   const was = unlockedStickers(before, levels);
   return [...unlockedStickers(after, levels)].filter((t) => !was.has(t));
 }
+
+/** A playback speed multiplier. The same 1 | 2 | 4 as the game store's `Speed`, written out so this file stays out of the store layer. */
+export type UnlockableSpeed = 1 | 2 | 4;
+
+/** The level that has to be won to play at each faster speed (earned speed: fast play is a reward, not a default). */
+export const SPEED_UNLOCKS: Readonly<Record<2 | 4, string>> = { 2: 'C1-6', 4: 'C2-6' };
+
+/** The fastest speed a player may use: 4 after winning C2-6, else 2 after winning C1-6, else 1. A win has at least 1 star. */
+export function unlockedSpeeds(progress: Progress, levels: readonly CampaignLevel[] = LEVELS): UnlockableSpeed {
+  const known = new Set(levels.map((l) => l.id));
+  const open = (id: string): boolean => known.has(id) && isWon(progress, id);
+  if (open(SPEED_UNLOCKS[4])) return 4;
+  return open(SPEED_UNLOCKS[2]) ? 2 : 1;
+}
+
+/** The speed this result allows for the first time (for the "Faster play!" note), or null. */
+export function newlyUnlockedSpeed(before: Progress, after: Progress, levels: readonly CampaignLevel[] = LEVELS): UnlockableSpeed | null {
+  const was = unlockedSpeeds(before, levels);
+  const now = unlockedSpeeds(after, levels);
+  return now > was ? now : null;
+}

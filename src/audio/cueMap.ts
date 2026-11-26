@@ -7,10 +7,13 @@
  *
  * Which sound goes with which cue, in plain words:
  *  - Peek hit `peek` (plus `lock` when it spotted something, and `peekMiss` when it stole the other side's lock);
- *    Peek miss `peekMiss`.
+ *    Peek miss `peekMiss`; Peek blocked by a shield `shell`. The enemy's Peek uses the lower `peekEnemy` and
+ *    `peekMissEnemy` instead of `peek` and `peekMiss`, so the two sides sound different.
+ *  - New outcome labels: `SPOTTED` rides on the peek sound, `SHIELDED` is the `shell` clink, `NO_TARGET` and `NO_ROOM`
+ *    share the sound of their wobble and shake (`bonkMiss`, `notAllowed`), `BLOCKED` is `notAllowed`.
  *  - Bonk hit `bonkHit` on the label and `popOut` just after it. Bonk too far or with nothing spotted: `bonkMiss`.
- *  - Clone hatches `clone`; Clone has no room `notAllowed`. Shell `shell`. Slide that moved `slide` (a blocked
- *    slide is silent, so a stuck Critter does not knock every tick). Asleep after the turn `sleep`.
+ *  - Clone hatches `clone`; Clone has no room `notAllowed`. Shell `shell`. Slide that moved `slide`, a blocked
+ *    slide `notAllowed`. Asleep after the turn `sleep`.
  */
 import type { SimulationState, VisualEffect } from '../core';
 import { planEffect } from '../scene/effects';
@@ -55,17 +58,20 @@ export const cuesForEffect = (
     switch (visual.kind) {
       case 'RING': {
         if (effect.type !== 'PEEK_PING') break;
+        const enemy = effect.species === 'ENEMY';
+        const hitCue: CueName = enemy ? 'peekEnemy' : 'peek';
+        const missCue: CueName = enemy ? 'peekMissEnemy' : 'peekMiss';
         if (!effect.hit) {
-          add('peekMiss', 0);
+          add(effect.blockedByShield === true ? 'shell' : missCue, 0);
           break;
         }
-        add('peek', 0);
+        add(hitCue, 0);
         const before = previous?.species[effect.species].lockedTargetCritterId ?? null;
         const after = state.species[effect.species].lockedTargetCritterId;
         const lockAt = visual.duration * LOCK_AT;
         if (after !== null && after !== before) add('lock', lockAt);
         // Lock lost has no cue of its own; the soft falling "hm?" of a miss says it, a beat after the lock.
-        if (lockLost) add('peekMiss', lockAt + visual.duration * LOST_AFTER_LOCK);
+        if (lockLost) add(missCue, lockAt + visual.duration * LOST_AFTER_LOCK);
         break;
       }
       case 'HAMMER_FLY':
@@ -76,9 +82,7 @@ export const cuesForEffect = (
         break;
       case 'LABEL':
         if (visual.label === 'BONK') add('bonkHit', delayOf(visual));
-        // Critters fall asleep at the end of nearly every turn, so the trailing Zzz after another action stays
-        // silent; only the Sleep effect itself makes a sound.
-        else if (visual.label === 'ZZZ' && effect.type === 'SLEEP_ZZZ') add('sleep', 0);
+        else if (visual.label === 'BLOCKED') add('notAllowed', delayOf(visual));
         break;
       case 'POP_OUT':
         add('popOut', delayOf(visual) + Math.min(POP_AFTER_KNOCK_MS, 0.2 * tickMs));
@@ -97,6 +101,10 @@ export const cuesForEffect = (
         break;
     }
   }
+
+  // Critters fall asleep at the end of nearly every turn, so the trailing Zzz after another action stays silent;
+  // only the Sleep effect itself makes a sound. It does not depend on the Zzz label, which is dropped at fast speeds.
+  if (effect.type === 'SLEEP_ZZZ' && state.critters[effect.critterId]?.status === 'SLEEPING') add('sleep', 0);
 
   return out.sort((a, b) => a.delayMs - b.delayMs);
 };

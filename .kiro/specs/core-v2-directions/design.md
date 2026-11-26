@@ -1,5 +1,7 @@
 > **Partly superseded by `kid-friendly-ui-revamp`.** Section 9 (UI) describes the direction buttons in `SlotActions`, `StickerDock`, `PatienceStepper` and `FacingSwitch`, which were replaced (one-tap direction pad in a popover, one sandbox panel). The engine sections are unchanged. Kept for history; the new spec and the code are the source of truth.
 
+> **Amended by `peek-from-head`.** Frog Peek and Far Peek no longer walk a persistent probe cursor in reading order. They look 2 or 5 tiles from the head in a straight line (`peekCell`), and `advanceCursor` was removed. Where this document describes the scan, the cursor or its parity switch, read it as history. The miss-repeat and patience rules are unchanged, and the player's own patience is now adjustable. See `.kiro/specs/peek-from-head/`.
+
 # Design: Core v2 - Directions, Torus Arena & Snake Movement
 
 Covers `requirements.md` in this folder. Sections 4 to 11 describe the current engine, including the later amendments to the requirements (umpire-placed starts, four facings, sandbox start cell, Bonk range, Chase Hop, give-up Peeks, adjustable patience, searching cue). Background on the original rules: `docs/references/darwin-1971-notes.md`.

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BeltEntry, StartFacing } from '../core';
 import { createClock } from './clock';
 import type { LessonMatch } from './lessonMatch';
-import { createGameStore, DEFAULT_PLAYER_BELT } from './useGameStore';
+import { createGameStore, DEFAULT_PLAYER_BELT, SANDBOX_FACING, SANDBOX_HEADS } from './useGameStore';
 
 const spin: BeltEntry = { type: 'PEEK_SPIN', direction: 'UP' };
 const LESSON: LessonMatch = {
@@ -119,8 +119,8 @@ describe('selectLesson (D63)', () => {
     get().selectOpponent('CUSTOM');
     const s = get();
     expect(s.opponentId).toBe('CUSTOM');
-    expect(s.startHead).toEqual({ PLAYER: null, ENEMY: null });
-    expect(s.facing).toEqual({ PLAYER: 'LEFT', ENEMY: 'LEFT' });
+    expect(s.startHead).toEqual(SANDBOX_HEADS);
+    expect(s.facing).toEqual(SANDBOX_FACING);
     expect(s.patience).toEqual({ PLAYER: 8, ENEMY: 8 });
     expect(s.sim.maxRounds).toBe(60);
   });

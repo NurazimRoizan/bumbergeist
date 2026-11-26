@@ -157,7 +157,7 @@ describe('leaving a lesson early', () => {
 
   it('Skip puts a campaign level back with its own settings and the player belt (D79)', () => {
     const rig = make();
-    const level = { enemyBelt: [{ type: 'PEEK_SPIN', direction: 'UP' }, { type: 'PEEK_SPIN', direction: 'UP' }], enemyHead: 44, enemyFacing: 'UP', enemyPatience: 8, playerFacing: 'RIGHT', playerHead: 29, playerPatience: 2, maxRounds: 18 } as const;
+    const level = { enemyBelt: [{ type: 'PEEK_SPIN', direction: 'UP' }, { type: 'PEEK_SPIN', direction: 'UP' }], enemyHead: 44, enemyFacing: 'UP', enemyPatience: 5, playerFacing: 'RIGHT', playerHead: 29, playerPatience: 2, maxRounds: 18 } as const;
     const belt: BeltEntry[] = [{ type: 'PEEK_HOP', direction: 'DOWN' }, { type: 'BONK_HAMMER', direction: 'UP' }, { type: 'CLONE_EGG', direction: 'LEFT' }];
     rig.game.getState().selectCampaignLevel(level, belt, 'C1-3');
     rig.controller.start('spot-and-bonk');
@@ -169,7 +169,8 @@ describe('leaving a lesson early', () => {
     expect(types(rig)).toEqual(beltOf(belt));
     expect(g.sim.maxRounds).toBe(18);
     expect(g.sim.critters['P-0']?.bodyCells[0]).toBe(29);
-    expect(g.patience.PLAYER).toBe(2);
+    expect(g.patience.ENEMY).toBe(5); // the level's own, not the lesson's
+    expect(g.patience.PLAYER).toBe(8); // the player's saved choice (default 8) replaces the level's
     rig.stop();
   });
 

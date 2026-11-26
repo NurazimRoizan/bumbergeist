@@ -24,6 +24,7 @@ import { DragLayer } from './DragLayer';
 import { registerDropHandlers } from './drag/dragController';
 import { useDragStore } from './drag/dragStore';
 import { Nudge } from './Nudge';
+import { PatienceControl } from './PatienceControl';
 import { PickerPanel } from './PickerPanel';
 import { SandboxPanel } from './SandboxPanel';
 import { usePhoneLayout } from './phone/usePhoneLayout';
@@ -384,6 +385,8 @@ export function Dock() {
         onOpenPicker={phone ? openPickerFromSlot : undefined}
         pulseEmpty={phone && !pickerSeen && !pickerOpen}
       />
+      {/* Levels and puzzles: the player's patience. The sandbox panel has its own steppers; lessons keep theirs fixed. */}
+      {(opponentId === 'CAMPAIGN' || opponentId === 'DAILY') && <PatienceControl onChange={applyPatience} />}
       {phone && selectedIndex !== null && (
         <SlotMoves
           canMoveLeft={selectedIndex > 0}

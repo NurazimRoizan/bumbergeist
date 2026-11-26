@@ -1,4 +1,5 @@
 import { CanvasTexture, SRGBColorSpace } from 'three';
+import type { SpeciesId } from '../core';
 import type { ThemeId } from '../ui/theme/themes';
 import { BADGE_HEIGHT_PX, BADGE_WIDTH_PX, getBadgeTexture } from './badgeTextures';
 import type { OverlayLabel } from './effects';
@@ -15,11 +16,15 @@ import type { HammerKind, RingShape } from './stage/sceneConfig';
 const WIDTH = BADGE_WIDTH_PX;
 const HEIGHT = BADGE_HEIGHT_PX;
 
-/** Cache key of a label texture: one per scene theme and label. */
-export const labelKey = (themeId: ThemeId, label: OverlayLabel): string => `${themeId}:${label}`;
-/** Cache keys of the hammer and ring textures. */
+/** Labels a Peek can cause; they get a band in the peeker's side colour. */
+export const PEEK_LABELS: readonly OverlayLabel[] = ['MISS', 'SPOTTED', 'SHIELDED', 'LOCK_LOST'];
+
+/** Cache key of a label texture: one per scene theme and label (and per side for the Peek labels). */
+export const labelKey = (themeId: ThemeId, label: OverlayLabel, species?: SpeciesId): string =>
+  species === undefined ? `${themeId}:${label}` : `${themeId}:${label}:${species}`;
+/** Cache keys of the hammer and ring textures (the enemy's ring is dashed). */
 export const hammerKey = (themeId: ThemeId): string => `${themeId}:HAMMER`;
-export const ringKey = (themeId: ThemeId): string => `${themeId}:RING`;
+export const ringKey = (themeId: ThemeId, dashed = false): string => `${themeId}:${dashed ? 'RING_DASHED' : 'RING'}`;
 
 /** Glyph size for a label: short symbols are drawn big, longer words smaller so they fit the pill. */
 export const labelFontPx = (text: string): number => {
@@ -51,15 +56,113 @@ const cached = (key: string, build: () => CanvasTexture): CanvasTexture => {
   return texture;
 };
 
-const drawLabel = (ctx: CanvasRenderingContext2D, label: OverlayLabel, themeId: ThemeId): void => {
-  const { text, fill, stroke } = labelStyleOf(themeId, label);
+const strokeIcon = (ctx: CanvasRenderingContext2D, color: string, width = 10): void => {
+  ctx.lineWidth = width;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+};
+
+const slash = (ctx: CanvasRenderingContext2D): void => {
   ctx.beginPath();
-  ctx.roundRect(10, 10, WIDTH - 20, HEIGHT - 20, (HEIGHT - 20) / 2);
+  ctx.moveTo(92, 98);
+  ctx.lineTo(164, 30);
+  ctx.stroke();
+};
+
+/** Icons first: the new outcome labels are pictures, so a child does not need to read them. Centered on the pill. */
+const drawIcon = (ctx: CanvasRenderingContext2D, label: OverlayLabel, color: string): boolean => {
+  strokeIcon(ctx, color);
+  switch (label) {
+    case 'SPOTTED': {
+      // An open eye: it saw something.
+      ctx.beginPath();
+      ctx.moveTo(72, 64);
+      ctx.quadraticCurveTo(128, 14, 184, 64);
+      ctx.quadraticCurveTo(128, 114, 72, 64);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(128, 64, 15, 0, Math.PI * 2);
+      ctx.fill();
+      return true;
+    }
+    case 'NO_TARGET': {
+      // A crosshair with a slash: nothing to aim at.
+      ctx.beginPath();
+      ctx.arc(128, 64, 26, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+        ctx.moveTo(128 + dx * 20, 64 + dy * 20);
+        ctx.lineTo(128 + dx * 40, 64 + dy * 40);
+      }
+      ctx.stroke();
+      slash(ctx);
+      return true;
+    }
+    case 'BLOCKED': {
+      // An arrow that runs into a wall.
+      ctx.beginPath();
+      ctx.moveTo(78, 64);
+      ctx.lineTo(136, 64);
+      ctx.moveTo(116, 44);
+      ctx.lineTo(138, 64);
+      ctx.lineTo(116, 84);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.roundRect(150, 26, 24, 76, 6);
+      ctx.fill();
+      return true;
+    }
+    case 'NO_ROOM': {
+      // An egg with a slash: no space to hatch it.
+      ctx.beginPath();
+      ctx.ellipse(128, 68, 24, 31, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      slash(ctx);
+      return true;
+    }
+    case 'SHIELDED': {
+      // A little shield: the peek bounced off.
+      ctx.beginPath();
+      ctx.moveTo(100, 32);
+      ctx.lineTo(156, 32);
+      ctx.lineTo(156, 64);
+      ctx.quadraticCurveTo(156, 90, 128, 100);
+      ctx.quadraticCurveTo(100, 90, 100, 64);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(128, 46);
+      ctx.lineTo(128, 80);
+      ctx.stroke();
+      return true;
+    }
+    default:
+      return false;
+  }
+};
+
+const drawLabel = (ctx: CanvasRenderingContext2D, label: OverlayLabel, themeId: ThemeId, side: string | null): void => {
+  const { text, fill, stroke } = labelStyleOf(themeId, label);
+  // A Peek label wears the peeker's side colour as a band around the pill.
+  const inset = side === null ? 10 : 18;
+  if (side !== null) {
+    ctx.beginPath();
+    ctx.roundRect(4, 4, WIDTH - 8, HEIGHT - 8, (HEIGHT - 8) / 2);
+    ctx.fillStyle = side;
+    ctx.fill();
+  }
+  ctx.beginPath();
+  ctx.roundRect(inset, inset, WIDTH - 2 * inset, HEIGHT - 2 * inset, (HEIGHT - 2 * inset) / 2);
   ctx.fillStyle = fill;
   ctx.fill();
   ctx.lineWidth = 9;
   ctx.strokeStyle = stroke;
   ctx.stroke();
+  if (text === '' && drawIcon(ctx, label, stroke)) return;
   ctx.font = `900 ${labelFontPx(text)}px system-ui, sans-serif`;
   ctx.fillStyle = stroke;
   ctx.textAlign = 'center';
@@ -81,10 +184,14 @@ const drawLabel = (ctx: CanvasRenderingContext2D, label: OverlayLabel, themeId: 
  * The art of one floating label. `ZZZ` and `SHELL` are the head badges (drawn by themed-critters), so they reuse them;
  * the others are drawn here from the theme's cue style.
  */
-export const getLabelTexture = (themeId: ThemeId, label: OverlayLabel): CanvasTexture => {
+export const getLabelTexture = (themeId: ThemeId, label: OverlayLabel, species?: SpeciesId): CanvasTexture => {
   if (label === 'ZZZ') return getBadgeTexture('SLEEPING', themeId);
   if (label === 'SHELL') return getBadgeTexture('SHIELDED', themeId);
-  return cached(labelKey(themeId, label), () => make(WIDTH, HEIGHT, (ctx) => drawLabel(ctx, label, themeId)));
+  // Only the Peek labels have a side band; for the others the species is ignored.
+  const side = species !== undefined && PEEK_LABELS.includes(label) ? species : undefined;
+  return cached(labelKey(themeId, label, side), () =>
+    make(WIDTH, HEIGHT, (ctx) => drawLabel(ctx, label, themeId, side === undefined ? null : cueStyleOf(themeId).sides[side])),
+  );
 };
 
 const HAMMER_PX = 128;
@@ -216,14 +323,35 @@ const RING_DRAW: Readonly<Record<RingShape, (ctx: CanvasRenderingContext2D, inne
   bubble: drawBubbleRing,
 };
 
+/** Number of gaps cut into the enemy's dashed ring (and as many dashes between them). */
+export const RING_DASH_COUNT = 10;
+
+/** Erases every other wedge of the ring, so the enemy's ring is dashed: it differs from the player's in shape, not only colour. */
+const cutDashes = (ctx: CanvasRenderingContext2D): void => {
+  const step = (Math.PI * 2) / (RING_DASH_COUNT * 2);
+  ctx.save();
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.fillStyle = '#000000';
+  for (let i = 0; i < RING_DASH_COUNT; i += 1) {
+    const start = i * 2 * step;
+    ctx.beginPath();
+    ctx.moveTo(C, C);
+    ctx.arc(C, C, C * 1.5, start, start + step);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+};
+
 /**
  * The ring's texture. The ring mesh is a flat annulus whose UVs map the whole disc of its OUTER radius onto the texture,
  * so the inner hole sits at `innerRadius / outerRadius` of the way out.
  */
-export const getRingTexture = (themeId: ThemeId): CanvasTexture =>
-  cached(ringKey(themeId), () =>
+export const getRingTexture = (themeId: ThemeId, dashed = false): CanvasTexture =>
+  cached(ringKey(themeId, dashed), () =>
     make(RING_PX, RING_PX, (ctx) => {
       const { ring } = cueStyleOf(themeId);
       RING_DRAW[ring.shape](ctx, ring.innerRadius / ring.outerRadius);
+      if (dashed) cutDashes(ctx);
     }),
   );

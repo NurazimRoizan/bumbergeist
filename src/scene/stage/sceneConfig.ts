@@ -7,6 +7,7 @@
  * Values are starting points from design.md section 2, tuned in the browser.
  * Re-exported through `ThemeDefinition.scene` in `src/ui/theme/themes.ts`.
  */
+import type { SpeciesId } from '../../core';
 import type { OverlayLabel } from '../effects';
 
 /** Same literal union as `ThemeId` in the theme registry; kept local so this file imports nothing from it. */
@@ -71,6 +72,11 @@ export interface LabelStyle {
 }
 
 export interface CueStyle {
+  /**
+   * The colour of each side's Peek (ring, beam and label outline). Taken from the theme palette and at least 3:1
+   * against the scene background (checked in cueStyle.test.ts). The ring shape differs too (solid / dashed).
+   */
+  readonly sides: Readonly<Record<SpeciesId, string>>;
   readonly ring: {
     readonly color: string;
     readonly innerRadius: number;
@@ -134,6 +140,7 @@ const SPOOKY_DARK_SCENE: SceneThemeConfig = {
     { kind: 'wisps', count: 6, color: '#CFC4FF', size: 0.22, opacity: 0.3 },
   ],
   cues: {
+    sides: { PLAYER: '#D6F3FF', ENEMY: '#FF8A1F' },
     ring: { color: '#FFB347', innerRadius: 0.34, outerRadius: 0.48, shape: 'ring' },
     hammer: 'candyMallet',
     labels: {
@@ -143,6 +150,11 @@ const SPOOKY_DARK_SCENE: SceneThemeConfig = {
       SHELL: { text: '', fill: '#3A2E68', stroke: '#F4EEFF' },
       LOCK_LOST: { text: '!', fill: '#FF5C93', stroke: '#15112B' },
       TOO_FAR: { text: 'TOO FAR', fill: '#221A42', stroke: '#F4EEFF' },
+      SPOTTED: { text: '', fill: '#7CF5B0', stroke: '#15112B' },
+      NO_TARGET: { text: '', fill: '#2D2354', stroke: '#F4EEFF' },
+      BLOCKED: { text: '', fill: '#FFE066', stroke: '#15112B' },
+      NO_ROOM: { text: '', fill: '#B79BFF', stroke: '#15112B' },
+      SHIELDED: { text: '', fill: '#3A2E68', stroke: '#F4EEFF' },
     },
     popOut: { kind: 'smoke', color: '#9C94C4' },
   },
@@ -176,6 +188,7 @@ const BATH_LIGHT_SCENE: SceneThemeConfig = {
     { kind: 'sparkles', count: 12, color: '#FFC21F', size: 0.2, opacity: 1 },
   ],
   cues: {
+    sides: { PLAYER: '#1F7AB0', ENEMY: '#E5483A' },
     ring: { color: '#FFFFFF', innerRadius: 0.34, outerRadius: 0.48, shape: 'bubble' },
     hammer: 'squeakyHammer',
     labels: {
@@ -185,6 +198,11 @@ const BATH_LIGHT_SCENE: SceneThemeConfig = {
       SHELL: { text: '', fill: '#FDEFD3', stroke: '#1F2A44' },
       LOCK_LOST: { text: '!', fill: '#E5336B', stroke: '#FFFFFF' },
       TOO_FAR: { text: 'TOO FAR', fill: '#FFFFFF', stroke: '#1F2A44' },
+      SPOTTED: { text: '', fill: '#8EF0B8', stroke: '#1F2A44' },
+      NO_TARGET: { text: '', fill: '#FFFFFF', stroke: '#1F2A44' },
+      BLOCKED: { text: '', fill: '#FFD43B', stroke: '#1F2A44' },
+      NO_ROOM: { text: '', fill: '#FDEFD3', stroke: '#1F2A44' },
+      SHIELDED: { text: '', fill: '#E6F4FF', stroke: '#1F2A44' },
     },
     popOut: { kind: 'bubbles', color: '#FFFFFF' },
   },

@@ -23,6 +23,8 @@ export const CUE_NAMES = [
   'pause',
   'peek',
   'peekMiss',
+  'peekEnemy',
+  'peekMissEnemy',
   'lock',
   'bonkHit',
   'bonkMiss',
@@ -55,6 +57,8 @@ const levels: Readonly<Record<CueName, number>> = {
   pause: 0.45,
   peek: 0.5,
   peekMiss: 0.38, // D30: the most repeated sound, kept soft
+  peekEnemy: 0.5,
+  peekMissEnemy: 0.38,
   lock: 0.5,
   bonkHit: 0.65,
   bonkMiss: 0.45,
@@ -226,6 +230,31 @@ export const CATALOG: Readonly<Record<CueName, ThemeRecipes>> = {
       tone('sine', 262, 0, 0.42, 1, { to: 220, attack: 0.07 }),
       tone('sine', 131, 0, 0.42, 0.35, { attack: 0.09 }),
       noise('lowpass', 700, 300, 0, 0.36, 0.25, 0.7, 0.09),
+    ],
+  ),
+
+  // The enemy's Peek: the same idea one octave lower, and softer-edged (triangle), so it is told apart by ear (B4).
+  peekEnemy: both(
+    'peekEnemy',
+    [noise('bandpass', 200, 600, 0, 0.22, 0.6, 1, 0.05), tone('triangle', 784, 0.15, 0.09, 0.8)],
+    [
+      tone('triangle', 300, 0, 0.22, 1, { to: 450, attack: 0.02 }),
+      tone('triangle', 350, 0.2, 0.05, 0.5, { to: 700 }),
+      tone('triangle', 400, 0.26, 0.05, 0.4, { to: 750 }),
+    ],
+  ),
+
+  peekMissEnemy: both(
+    'peekMissEnemy',
+    [
+      tone('triangle', 131, 0, 0.42, 1, { to: 117, attack: 0.07 }),
+      tone('sine', 82.5, 0, 0.42, 0.35, { attack: 0.09 }),
+      noise('lowpass', 260, 140, 0, 0.36, 0.25, 0.7, 0.09),
+    ],
+    [
+      tone('triangle', 196, 0, 0.42, 1, { to: 165, attack: 0.07 }),
+      tone('sine', 98, 0, 0.42, 0.35, { attack: 0.09 }),
+      noise('lowpass', 500, 220, 0, 0.36, 0.25, 0.7, 0.09),
     ],
   ),
 

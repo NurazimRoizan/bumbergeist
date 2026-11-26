@@ -4,12 +4,15 @@ import { LEVELS, STARTER_STICKERS, levelById } from './levels';
 import {
   EMPTY_PROGRESS,
   currentLevelId,
+  SPEED_UNLOCKS,
   newlyUnlocked,
+  newlyUnlockedSpeed,
   parseProgress,
   recordOf,
   recordResult,
   serializeProgress,
   unlockedLevels,
+  unlockedSpeeds,
   unlockedStickers,
   usableStickers,
   withLastBelt,
@@ -19,7 +22,8 @@ import type { MatchOutcome } from './stars';
 const L1 = levelById('C1-1')!;
 const L6 = levelById('C1-6')!;
 const BELT: BeltEntry[] = [{ type: 'PEEK_HOP', direction: 'DOWN' }, { type: 'BONK_HAMMER', direction: 'UP' }];
-const win = (patch: Partial<MatchOutcome> = {}): MatchOutcome => ({ winner: 'PLAYER', reason: 'KNOCKOUT', rounds: 10, belt: BELT, ...patch });
+// A knockout inside the level's par, so it earns 3 stars whatever the level's numbers are.
+const win = (patch: Partial<MatchOutcome> = {}): MatchOutcome => ({ winner: 'PLAYER', reason: 'KNOCKOUT', rounds: L1.par.rounds, belt: BELT, ...patch });
 const loss: MatchOutcome = { winner: 'ENEMY', reason: 'KNOCKOUT', rounds: 5, belt: BELT };
 
 /** Progress where levels 1..n are won (1 star each, on tiles). */
@@ -71,17 +75,17 @@ describe('parseProgress', () => {
 
 describe('recordResult', () => {
   it('records stars, the best rounds, the shortest winning belt and the last belt', () => {
-    const p = recordResult(EMPTY_PROGRESS, L1, win({ rounds: 12 }));
-    expect(recordOf(p, L1.id)).toEqual({ stars: 3, bestRounds: 12, bestLength: 2, lastBelt: BELT });
+    const p = recordResult(EMPTY_PROGRESS, L1, win());
+    expect(recordOf(p, L1.id)).toEqual({ stars: 3, bestRounds: L1.par.rounds, bestLength: 2, lastBelt: BELT });
   });
 
   it('never lowers stars or worsens the bests, but always keeps the last belt', () => {
-    const three = recordResult(EMPTY_PROGRESS, L1, win({ rounds: 8 }));
+    const three = recordResult(EMPTY_PROGRESS, L1, win());
     const longer: BeltEntry[] = [...BELT, { type: 'CLONE_EGG', direction: 'RIGHT' }];
     const slow = recordResult(three, L1, win({ reason: 'TIME_LIMIT', rounds: 20, belt: longer }));
-    expect(recordOf(slow, L1.id)).toEqual({ stars: 3, bestRounds: 8, bestLength: 2, lastBelt: longer });
+    expect(recordOf(slow, L1.id)).toEqual({ stars: 3, bestRounds: L1.par.rounds, bestLength: 2, lastBelt: longer });
     const lost = recordResult(slow, L1, loss);
-    expect(recordOf(lost, L1.id)).toEqual({ stars: 3, bestRounds: 8, bestLength: 2, lastBelt: BELT });
+    expect(recordOf(lost, L1.id)).toEqual({ stars: 3, bestRounds: L1.par.rounds, bestLength: 2, lastBelt: BELT });
   });
 
   it('a loss on a new level records 0 stars and no bests', () => {
@@ -146,5 +150,42 @@ describe('currentLevelId', () => {
     expect(currentLevelId(EMPTY_PROGRESS)).toBe('C1-1');
     expect(currentLevelId(wonUpTo(3))).toBe('C1-4');
     expect(currentLevelId(wonUpTo(LEVELS.length))).toBe(LEVELS.at(-1)!.id);
+  });
+});
+
+describe('earned speed', () => {
+  const L12 = levelById('C2-6')!;
+  it('names the levels that unlock 2x and 4x', () => {
+    expect(SPEED_UNLOCKS).toEqual({ 2: 'C1-6', 4: 'C2-6' });
+    expect(L6.id).toBe(SPEED_UNLOCKS[2]);
+  });
+
+  it('is 1x on empty progress and before C1-6 is won', () => {
+    expect(unlockedSpeeds(EMPTY_PROGRESS)).toBe(1);
+    expect(unlockedSpeeds(wonUpTo(5))).toBe(1);
+  });
+
+  it('is 2x after C1-6 and 4x after C2-6', () => {
+    expect(unlockedSpeeds(wonUpTo(6))).toBe(2);
+    expect(unlockedSpeeds(recordResult(wonUpTo(11), L12, win()))).toBe(4);
+    expect(unlockedSpeeds(wonUpTo(12))).toBe(4);
+  });
+
+  it('needs a win: a lost try (0 stars) on C1-6 or C2-6 unlocks nothing', () => {
+    expect(unlockedSpeeds(recordResult(wonUpTo(5), L6, loss))).toBe(1);
+    expect(unlockedSpeeds(recordResult(wonUpTo(6), L12, loss))).toBe(2);
+  });
+
+  it('only counts levels in the list it is given', () => {
+    expect(unlockedSpeeds(wonUpTo(6), LEVELS.filter((l) => l.id !== 'C1-6'))).toBe(1);
+  });
+
+  it('newlyUnlockedSpeed reports the first win that opens a speed, once', () => {
+    const before = wonUpTo(5);
+    const after = recordResult(before, L6, win());
+    expect(newlyUnlockedSpeed(before, after)).toBe(2);
+    expect(newlyUnlockedSpeed(after, recordResult(after, L6, win()))).toBeNull();
+    expect(newlyUnlockedSpeed(before, recordResult(before, L6, loss))).toBeNull();
+    expect(newlyUnlockedSpeed(wonUpTo(11), wonUpTo(12))).toBe(4);
   });
 });

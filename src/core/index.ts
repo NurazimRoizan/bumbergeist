@@ -3,7 +3,6 @@
  * Framework-agnostic: no React, Three.js, Zustand or timers in src/core.
  */
 export {
-  advanceCursor,
   areTorusAdjacent,
   BOARD_SIZE,
   DIRECTIONS,

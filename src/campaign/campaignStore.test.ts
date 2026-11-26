@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BeltEntry } from '../core';
 import { createClock } from '../store/clock';
 import { createGameStore } from '../store/useGameStore';
-import { beltForLevel, createCampaignStore } from './campaignStore';
+import { beltForLevel, createCampaignStore, keepMaxSpeedInSync } from './campaignStore';
 import { LEVELS, levelById } from './levels';
 import { EMPTY_PROGRESS, recordResult, withLastBelt } from './progress';
 import { PROGRESS_STORAGE_KEY, createProgressStorage } from './progressStorage';
@@ -142,7 +142,7 @@ describe('campaign store', () => {
   });
 
   it('reset() forgets progress in memory without saving (Reset saved data clears the key itself)', () => {
-    const seed = recordResult(EMPTY_PROGRESS, L1, { winner: 'PLAYER', reason: 'KNOCKOUT', rounds: 5, belt: L1.solution });
+    const seed = recordResult(EMPTY_PROGRESS, L1, { winner: 'PLAYER', reason: 'KNOCKOUT', rounds: L1.par.rounds, belt: L1.solution });
     const rig = make(seed);
     expect(rig.campaign.getState().progress.levels[L1.id]?.stars).toBe(3);
     const saved = rig.store.data.get(PROGRESS_STORAGE_KEY);
@@ -164,10 +164,48 @@ describe('campaign store', () => {
     rig.game.getState().setPlayerBelt(l6.solution);
     playOut(rig);
     expect(rig.campaign.getState().lastResult?.newStickers).toEqual(['SHELL_HIDE']);
+    expect(rig.campaign.getState().lastResult?.unlockedSpeed).toBe(2); // C1-6 also opens 2x
     rig.campaign.getState().retry();
     rig.game.getState().setPlayerBelt(l6.solution);
     playOut(rig);
     expect(rig.campaign.getState().lastResult?.newStickers).toEqual([]);
+    expect(rig.campaign.getState().lastResult?.unlockedSpeed).toBeNull();
+    rig.stop();
+  });
+});
+
+describe('keepMaxSpeedInSync', () => {
+  const winUpTo = (n: number) =>
+    LEVELS.slice(0, n).reduce((p, level) => recordResult(p, level, { winner: 'PLAYER', reason: 'KNOCKOUT', rounds: 1, belt: level.solution }), EMPTY_PROGRESS);
+
+  it('sets the top speed from saved progress at once, without the campaign screen', () => {
+    const rig = make(winUpTo(6));
+    keepMaxSpeedInSync(rig.campaign, rig.game);
+    expect(rig.game.getState().maxSpeed).toBe(2);
+    rig.stop();
+  });
+
+  it('stays at 1x for a new player, and follows a win', () => {
+    const rig = make(winUpTo(5));
+    const stopSync = keepMaxSpeedInSync(rig.campaign, rig.game);
+    expect(rig.game.getState().maxSpeed).toBe(1);
+    const l6 = LEVELS[5]!;
+    rig.campaign.getState().startLevel(l6.id);
+    rig.game.getState().setPlayerBelt(l6.solution);
+    playOut(rig);
+    expect(rig.game.getState().maxSpeed).toBe(2);
+    stopSync();
+    rig.stop();
+  });
+
+  it('Reset saved data (campaign reset) locks the speed again and drops the current speed', () => {
+    const rig = make(winUpTo(6));
+    keepMaxSpeedInSync(rig.campaign, rig.game);
+    rig.game.getState().cycleSpeed();
+    expect(rig.game.getState().speed).toBe(2);
+    rig.campaign.getState().reset();
+    expect(rig.game.getState().maxSpeed).toBe(1);
+    expect(rig.game.getState().speed).toBe(1);
     rig.stop();
   });
 });

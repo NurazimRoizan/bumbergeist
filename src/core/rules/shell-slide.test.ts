@@ -19,8 +19,7 @@ describe('SHELL_HIDE', () => {
 
   it('shield blocks the enemy peek for one enemy turn, then expires on our next wake', () => {
     let s = makeState(['SHELL_HIDE', 'PEEK_HOP'], ['PEEK_FAR', 'PEEK_FAR']);
-    place(s, 'E-0', 1); // enemy cursor 1 + 5 = 6... aim at player via cursor below
-    getCritter(s, 'E-0').probeCursor = 3; // 3 + 5 = 8 (player head)
+    place(s, 'E-0', 11); // enemy head: row 1, column 3; Far Peek RIGHT looks 5 tiles on, round the edge, at cell 8 (player head)
     s = stepSimulation(s).nextState; // P shells
     const afterEnemy = stepSimulation(s);
     expect(afterEnemy.eventEffect).toMatchObject({ type: 'PEEK_PING', hit: false, cell: 8 });

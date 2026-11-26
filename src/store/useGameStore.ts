@@ -26,6 +26,8 @@ import type {
 import { defaultEntry, entriesOfTypes } from './beltModel';
 import { createClock, type Clock } from './clock';
 import { buildLessonState } from './lessonMatch';
+import { createPatienceStorage } from './patiencePreference';
+import type { PatienceStorage } from './patiencePreference';
 import { settledEnd } from './settle';
 import { beltFollowsRules } from '../daily/puzzle';
 import type { DailyRules } from '../daily/puzzle';
@@ -44,12 +46,22 @@ export type ActiveOpponentId = OpponentId | 'LESSON' | 'CAMPAIGN' | 'DAILY';
 /** Belt actions accept plain sticker types (default direction) or entries with a chosen direction. */
 export type BeltInput = StickerType | BeltEntry;
 
-export const TICK_MS: Readonly<Record<Speed, number>> = { 1: 600, 2: 300, 4: 120 };
+// 1x is slow on purpose: a new player has time to see what each sticker did (owner feedback). 2x and 4x are unchanged.
+export const TICK_MS: Readonly<Record<Speed, number>> = { 1: 900, 2: 300, 4: 120 };
 export const DEFAULT_PLAYER_BELT: readonly BeltEntry[] = entriesOfTypes([
   'PEEK_HOP',
   'BONK_HAMMER',
   'CLONE_EGG',
 ]);
+/**
+ * Where the sandbox starts (peek-from-head spec, open item): the player at the umpire's default (cell 8, facing left)
+ * and the enemy standing at cells 12 and 20 (head 20, facing down). The default belt then plays a short story: the
+ * Frog Peek RIGHT misses once, its second try (4 tiles) spots the enemy, the Bonk is too far (4 tiles, reach is 3),
+ * the Egg hatches, and a few turns later a Bonk lands. Found with the engine, about 10 turns; both belts are the
+ * default ones. Lessons, levels and puzzles bring their own start cells and never read these.
+ */
+export const SANDBOX_FACING: Readonly<Record<SpeciesId, StartFacing>> = { PLAYER: 'LEFT', ENEMY: 'DOWN' };
+export const SANDBOX_HEADS: Readonly<Record<SpeciesId, number | null>> = { PLAYER: null, ENEMY: 20 };
 export const DEFAULT_CUSTOM_ENEMY_BELT: readonly BeltEntry[] = entriesOfTypes(['PEEK_HOP', 'BONK_HAMMER']);
 
 /** The effect of the latest tick plus the state it produced. */
@@ -64,6 +76,8 @@ export interface GameStore {
   sim: SimulationState;
   playback: PlaybackState;
   speed: Speed;
+  /** The fastest speed the player has earned (campaign wins, see `unlockedSpeeds`); `speed` never goes above it. */
+  maxSpeed: Speed;
   opponentId: ActiveOpponentId;
   /** The name of the lesson being played while opponentId is LESSON, else null. */
   lessonName: string | null;
@@ -78,7 +92,10 @@ export interface GameStore {
   facing: Readonly<Record<SpeciesId, StartFacing>>;
   /** Custom start cell (head) per species, or null for the umpire's layout. Sandbox only. */
   startHead: Readonly<Record<SpeciesId, number | null>>;
-  /** Peek patience per species (misses in a row before the belt moves on). Set in the sandbox; lessons, levels and puzzles bring their own. */
+  /**
+   * Peek patience per species (misses in a row before the belt moves on). The player's is their saved choice in every mode
+   * but lessons; the enemy's is the level's or puzzle's own, and only the sandbox lets the player change it.
+   */
   patience: Readonly<Record<SpeciesId, number>>;
   /** Which species the belt editor and the start-cell tap act on (the Enemy only in the sandbox). */
   editTarget: SpeciesId;
@@ -96,7 +113,10 @@ export interface GameStore {
   pause(): void;
   togglePlay(): void;
   step(): void;
+  /** Skips the speeds above `maxSpeed`. */
   cycleSpeed(): void;
+  /** Sets the fastest allowed speed; a higher current `speed` drops to it (and the running clock restarts once). */
+  setMaxSpeed(speed: Speed): void;
   reset(): void;
   selectOpponent(id: OpponentId): void;
   /**
@@ -132,7 +152,10 @@ export interface GameStore {
   setCustomEnemyBelt(items: readonly BeltInput[]): void;
   /** Sets a species' start facing and returns to a fresh idle match. Only applies in the sandbox. */
   setFacing(species: SpeciesId, facing: StartFacing): void;
-  /** Sandbox only: how many Peek misses in a row a species puts up with (1 to 16). Restarts the match. */
+  /**
+   * How many Peek misses in a row a species puts up with (1 to 16). Restarts the match. PLAYER works in the sandbox, a
+   * campaign level and a daily puzzle, and is saved for the next match; ENEMY only in the sandbox; lessons ignore both.
+   */
   setPatience(species: SpeciesId, misses: number): void;
   /** Chooses which species the belt editor and start-cell taps act on. */
   setEditTarget(species: SpeciesId): void;
@@ -174,7 +197,7 @@ export const buildMatch = (
  * Store factory. The app uses the singleton below; tests create isolated
  * stores with their own clock.
  */
-export const createGameStore = (clock: Clock = createClock()) =>
+export const createGameStore = (clock: Clock = createClock(), patienceStorage: PatienceStorage = createPatienceStorage()) =>
   create<GameStore>()(
     subscribeWithSelector((set, get) => {
       /** Replaces the match with a fresh one and returns to idle. */
@@ -243,7 +266,9 @@ export const createGameStore = (clock: Clock = createClock()) =>
         playerBelt: readonly BeltEntry[],
         kind: Pick<GameStore, 'opponentId' | 'lessonName' | 'campaign' | 'daily' | 'beltLimit'>,
       ): void => {
-        const built = buildLessonState(match, playerBelt);
+        // Lessons keep their fixed patience (their scripts need exact events); levels and puzzles use the player's.
+        const own = kind.opponentId === 'LESSON' ? match : { ...match, playerPatience: patienceStorage.load() };
+        const built = buildLessonState(own, playerBelt);
         if (!built.ok) return;
         applyFreshMatch(built.value, {
           ...kind,
@@ -254,21 +279,28 @@ export const createGameStore = (clock: Clock = createClock()) =>
 
       const playerEntries = (): BeltEntry[] => entriesOf(get().sim.species.PLAYER.belt);
 
+      /** The player's saved patience over a species' patience (the enemy keeps its own). Read each time, so a Reset saved data is seen. */
+      const withSavedPatience = (patience: Readonly<Record<SpeciesId, number>>): Readonly<Record<SpeciesId, number>> => ({
+        ...patience,
+        PLAYER: patienceStorage.load(),
+      });
+
       return {
         // A neutral first board: the sandbox with its defaults. The app puts the next campaign level on it at startup
         // (main.tsx, D115), so no player ever sees it by itself.
-        sim: buildMatch(DEFAULT_PLAYER_BELT, 'CUSTOM', DEFAULT_CUSTOM_ENEMY_BELT, DEFAULT_FACING),
+        sim: buildMatch(DEFAULT_PLAYER_BELT, 'CUSTOM', DEFAULT_CUSTOM_ENEMY_BELT, SANDBOX_FACING, SANDBOX_HEADS, withSavedPatience(DEFAULT_PATIENCE)),
         playback: 'idle',
         speed: 1,
+        maxSpeed: 1,
         opponentId: 'CUSTOM',
         lessonName: null,
         campaign: null,
         daily: null,
         beltLimit: null,
         customEnemyBelt: DEFAULT_CUSTOM_ENEMY_BELT,
-        facing: DEFAULT_FACING,
-        startHead: DEFAULT_HEADS,
-        patience: DEFAULT_PATIENCE,
+        facing: SANDBOX_FACING,
+        startHead: SANDBOX_HEADS,
+        patience: withSavedPatience(DEFAULT_PATIENCE),
         editTarget: 'PLAYER',
         published: null,
         matchId: 0,
@@ -300,8 +332,21 @@ export const createGameStore = (clock: Clock = createClock()) =>
         },
 
         cycleSpeed() {
-          set((s) => ({ speed: NEXT_SPEED[s.speed] }));
+          // Walk the ring until an allowed speed (1 is always allowed, so this ends).
+          const { speed, maxSpeed } = get();
+          let next = NEXT_SPEED[speed];
+          while (next > maxSpeed) next = NEXT_SPEED[next];
+          if (next === speed) return;
+          set({ speed: next });
           if (get().playback === 'playing') startClock(); // restart at the new interval
+        },
+
+        setMaxSpeed(maxSpeed) {
+          const { speed, maxSpeed: current } = get();
+          if (maxSpeed === current) return;
+          const lowered = speed > maxSpeed;
+          set(lowered ? { maxSpeed, speed: maxSpeed } : { maxSpeed });
+          if (lowered && get().playback === 'playing') startClock();
         },
 
         reset() {
@@ -313,9 +358,9 @@ export const createGameStore = (clock: Clock = createClock()) =>
           // The facings, start cells and patience a lesson, a campaign level or a daily puzzle left in the store are theirs,
           // not the sandbox's, so the sandbox then starts from its defaults; picking the sandbox again keeps its own.
           const keepSandbox = id === 'CUSTOM' && opponentId === 'CUSTOM';
-          const nextFacing = keepSandbox ? facing : DEFAULT_FACING;
-          const nextHeads = keepSandbox ? startHead : DEFAULT_HEADS;
-          const nextPatience = keepSandbox ? patience : DEFAULT_PATIENCE;
+          const nextFacing = keepSandbox ? facing : SANDBOX_FACING;
+          const nextHeads = keepSandbox ? startHead : SANDBOX_HEADS;
+          const nextPatience = keepSandbox ? patience : withSavedPatience(DEFAULT_PATIENCE);
           applyFreshMatch(buildMatch(playerEntries(), id, customEnemyBelt, nextFacing, nextHeads, nextPatience), {
             opponentId: id,
             lessonName: null,
@@ -328,14 +373,14 @@ export const createGameStore = (clock: Clock = createClock()) =>
         },
 
         resetSandbox() {
-          applyFreshMatch(buildMatch(DEFAULT_PLAYER_BELT, 'CUSTOM', DEFAULT_CUSTOM_ENEMY_BELT, DEFAULT_FACING, DEFAULT_HEADS, DEFAULT_PATIENCE), {
+          applyFreshMatch(buildMatch(DEFAULT_PLAYER_BELT, 'CUSTOM', DEFAULT_CUSTOM_ENEMY_BELT, SANDBOX_FACING, SANDBOX_HEADS, withSavedPatience(DEFAULT_PATIENCE)), {
             opponentId: 'CUSTOM',
             lessonName: null,
             campaign: null,
             daily: null,
             beltLimit: null,
             customEnemyBelt: DEFAULT_CUSTOM_ENEMY_BELT,
-            facing: DEFAULT_FACING,
+            facing: SANDBOX_FACING,
             editTarget: 'PLAYER',
           });
         },
@@ -419,7 +464,8 @@ export const createGameStore = (clock: Clock = createClock()) =>
 
         setPatience(species, misses) {
           const { sim, opponentId, facing, patience } = get();
-          if (opponentId !== 'CUSTOM') return; // lessons, levels and puzzles keep their tuned patience
+          // Lessons keep their fixed patience; the enemy's is the level's or puzzle's own (sandbox only).
+          if (opponentId === 'LESSON' || (species === 'ENEMY' && opponentId !== 'CUSTOM')) return;
           if (!Number.isInteger(misses) || misses < MIN_PEEK_PATIENCE || misses > MAX_PEEK_PATIENCE) return;
           const result = createInitialState(
             sim.species.PLAYER.belt,
@@ -430,6 +476,7 @@ export const createGameStore = (clock: Clock = createClock()) =>
             { ...patience, [species]: misses },
           );
           if (!result.ok) return;
+          if (species === 'PLAYER') patienceStorage.save(misses);
           applyFreshMatch(result.value);
         },
 

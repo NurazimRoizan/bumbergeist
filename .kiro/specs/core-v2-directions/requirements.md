@@ -1,5 +1,7 @@
 # Requirements: Core v2 - Directions, Torus Arena & Snake Movement
 
+> **Amended by `peek-from-head`.** Frog Peek and Far Peek no longer walk a persistent probe cursor in reading order. They look 2 or 5 tiles from the head in a straight line (`peekCell`), and `advanceCursor` was removed. Where this document describes the scan, the cursor or its parity switch, read it as history. The miss-repeat and patience rules are unchanged, and the player's own patience is now adjustable. See `.kiro/specs/peek-from-head/`.
+
 ## Introduction
 
 Core v1 treats the arena as a ring of 64 addresses drawn as an 8×8 grid. Everything is forward-only: Peeks scan forward, Rocket Hop slides left, Clone Egg lays the baby after the tail. A body is always a contiguous run of addresses, and both critters start lying flat. This spec makes the rules match the grid and gives the player control of direction.

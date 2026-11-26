@@ -1,19 +1,21 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { DoubleSide } from 'three';
-import type { BufferGeometry, Mesh, MeshBasicMaterial, MeshStandardMaterial, RingGeometry, Sprite } from 'three';
+import type { BufferGeometry, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, RingGeometry, Sprite } from 'three';
 import type { SimulationState } from '../core';
 import { TICK_MS, useGameStore } from '../store/useGameStore';
 import { setEffectSettler } from './effectBridge';
 import { createEffectRunner } from './effectRunner';
-import type { EffectRunner, OverlayObjects } from './effectRunner';
+import type { EffectRunner, OverlayLooks, OverlayObjects } from './effectRunner';
 import { planEffect } from './effects';
 import type { OverlayLabel } from './effects';
 import { getHammerTexture, getLabelTexture, getRingTexture } from './labelTextures';
 import { useSceneRegistry } from './sceneRegistry';
 import { useSceneThemeStore } from './sceneThemeStore';
-import { cueStyleOf } from './stage/cueStyle';
+import { ALL_LABELS, cueStyleOf } from './stage/cueStyle';
 
-const LABELS: readonly OverlayLabel[] = ['BONK', 'MISS', 'ZZZ', 'SHELL', 'LOCK_LOST', 'TOO_FAR'];
+const LABELS = ALL_LABELS;
+/** Thickness of the Peek beam strip, in tiles. */
+const BEAM_WIDTH = 0.12;
 /** A Critter has at most 6 cells, so six puffs cover any smash. */
 const GHOST_COUNT = 6;
 const GHOST_INDICES = Array.from({ length: GHOST_COUNT }, (_, i) => i);
@@ -41,6 +43,9 @@ export function EffectPlayer() {
   const labelRefs = useRef<Partial<Record<OverlayLabel, Sprite | null>>>({});
   const hammerRef = useRef<Sprite>(null);
   const runnerRef = useRef<EffectRunner | null>(null);
+  const beamRefs = useRef<(Mesh<PlaneGeometry, MeshBasicMaterial> | null)[]>([]);
+  /** The scene's theme as the runner's looks read it, so a theme change needs no new runner. */
+  const themeRef = useRef(sceneThemeId);
 
   const hammerTexture = useMemo(() => getHammerTexture(sceneThemeId), [sceneThemeId]);
   const ringTexture = useMemo(() => getRingTexture(sceneThemeId), [sceneThemeId]);
@@ -48,6 +53,7 @@ export function EffectPlayer() {
 
   // A theme change: finish whatever is playing, then give the ring and the puffs the new theme's look (by ref).
   useEffect(() => {
+    themeRef.current = sceneThemeId;
     runnerRef.current?.settleAll();
     const { ring, popOut } = cueStyleOf(sceneThemeId);
     const ringMesh = ringRef.current;
@@ -71,15 +77,31 @@ export function EffectPlayer() {
   useEffect(() => {
     const ring = ringRef.current;
     const ghosts = ghostRefs.current.filter((g): g is Mesh<BufferGeometry, MeshStandardMaterial> => g !== null);
-    const [bonk, miss, zzz, shell, lockLost, tooFar] = LABELS.map((label) => labelRefs.current[label] ?? null);
+    const sprites: Partial<Record<OverlayLabel, Sprite>> = {};
+    for (const label of LABELS) {
+      const sprite = labelRefs.current[label];
+      if (sprite) sprites[label] = sprite;
+    }
     const hammer = hammerRef.current;
-    if (!registry || !ring || !hammer || !bonk || !miss || !zzz || !shell || !lockLost || !tooFar) return;
+    const beamA = beamRefs.current[0];
+    const beamB = beamRefs.current[1];
+    if (!registry || !ring || !hammer || !beamA || !beamB || LABELS.some((label) => !sprites[label])) return;
 
+    const looks: OverlayLooks = {
+      ring: (species) => ({
+        color: cueStyleOf(themeRef.current).sides[species],
+        map: getRingTexture(themeRef.current, species === 'ENEMY'),
+      }),
+      label: (label, species) => getLabelTexture(themeRef.current, label, species),
+      beamColor: (species) => cueStyleOf(themeRef.current).sides[species],
+    };
     const overlay: OverlayObjects = {
       ring,
       ghosts,
-      labels: { BONK: bonk, MISS: miss, ZZZ: zzz, SHELL: shell, LOCK_LOST: lockLost, TOO_FAR: tooFar },
+      labels: sprites as Readonly<Record<OverlayLabel, Sprite>>,
       hammer,
+      beams: [beamA, beamB],
+      looks,
     };
     const runner = createEffectRunner(registry.segments, overlay);
     runnerRef.current = runner;
@@ -135,6 +157,20 @@ export function EffectPlayer() {
         >
           <sphereGeometry args={[POP_RADIUS, 16, 12]} />
           <meshStandardMaterial transparent />
+        </mesh>
+      ))}
+
+      {[0, 1].map((i) => (
+        <mesh
+          key={i}
+          ref={(mesh: Mesh<PlaneGeometry, MeshBasicMaterial> | null) => {
+            beamRefs.current[i] = mesh;
+          }}
+          visible={false}
+          renderOrder={8}
+        >
+          <planeGeometry args={[1, BEAM_WIDTH]} />
+          <meshBasicMaterial transparent depthTest={false} side={DoubleSide} />
         </mesh>
       ))}
 

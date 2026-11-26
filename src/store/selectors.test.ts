@@ -22,7 +22,7 @@ import {
   selectTiles,
   selectWinner,
 } from './selectors';
-import { createGameStore } from './useGameStore';
+import { createGameStore, SANDBOX_FACING } from './useGameStore';
 
 const fresh = () => createGameStore(createClock());
 
@@ -169,7 +169,7 @@ describe('selectors', () => {
       store.getState().selectOpponent('CUSTOM'); // facing can only be changed in the sandbox
     store.getState().setFacing('PLAYER', 'DOWN');
       expect(selectFacingOf('PLAYER')(store.getState())).toBe('DOWN');
-      expect(selectFacingOf('ENEMY')(store.getState())).toBe('LEFT');
+      expect(selectFacingOf('ENEMY')(store.getState())).toBe(SANDBOX_FACING.ENEMY);
     });
   });
 });

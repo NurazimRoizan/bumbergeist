@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createClock } from './clock';
-import { createGameStore, DEFAULT_PLAYER_BELT, TICK_MS } from './useGameStore';
+import { createGameStore, DEFAULT_PLAYER_BELT, SANDBOX_FACING, SANDBOX_HEADS, TICK_MS } from './useGameStore';
 import type { StickerType } from '../core';
 import { LEVELS } from '../campaign/levels';
 
@@ -9,9 +9,11 @@ const LEVEL_1 = LEVELS[0]!;
 const toLevel = (get: () => ReturnType<ReturnType<typeof createGameStore>['getState']>): void =>
   get().selectCampaignLevel(LEVEL_1.match, DEFAULT_PLAYER_BELT, LEVEL_1.id);
 
-const setup = () => {
+/** maxSpeed 4 by default: most tests need every speed open (the lock itself is tested in earned speed). */
+const setup = (maxSpeed: 1 | 2 | 4 = 4) => {
   const clock = createClock();
   const store = createGameStore(clock);
+  store.getState().setMaxSpeed(maxSpeed);
   return { clock, store, get: store.getState };
 };
 
@@ -37,7 +39,7 @@ describe('initial state', () => {
 });
 
 describe('play / pause / step transitions', () => {
-  it('play ticks at 600 ms, publishing increasing seq numbers', () => {
+  it('play ticks at the 1x tick, publishing increasing seq numbers', () => {
     const { get, clock } = setup();
     get().play();
     expect(get().playback).toBe('playing');
@@ -54,14 +56,14 @@ describe('play / pause / step transitions', () => {
   it('pause stops ticking and play resumes', () => {
     const { get, clock } = setup();
     get().play();
-    vi.advanceTimersByTime(600);
+    vi.advanceTimersByTime(TICK_MS[1]);
     get().pause();
     expect(get().playback).toBe('paused');
     expect(clock.isRunning()).toBe(false);
     vi.advanceTimersByTime(5000);
     expect(get().published?.seq).toBe(1);
     get().play();
-    vi.advanceTimersByTime(600);
+    vi.advanceTimersByTime(TICK_MS[1]);
     expect(get().published?.seq).toBe(2);
     get().stopClock();
   });
@@ -127,7 +129,7 @@ describe('finishing a match', () => {
   it('a tick that decides the match enters finished and stops the clock', () => {
     const { get, clock } = setup();
     get().play();
-    vi.advanceTimersByTime(600 * 3000);
+    vi.advanceTimersByTime(TICK_MS[1] * 3000);
     expect(get().sim.winner).not.toBeNull();
     expect(get().playback).toBe('finished');
     expect(clock.isRunning()).toBe(false);
@@ -223,7 +225,7 @@ describe('speed', () => {
   });
 
   it.each([
-    [1, 600],
+    [1, TICK_MS[1]],
     [2, 300],
     [4, 120],
   ] as const)('speed %ix ticks every %i ms', (speed, ms) => {
@@ -242,7 +244,7 @@ describe('speed', () => {
   it('changing speed mid-play restarts one interval without double ticks', () => {
     const { get } = setup();
     get().play();
-    vi.advanceTimersByTime(600); // seq 1
+    vi.advanceTimersByTime(TICK_MS[1]); // seq 1
     get().cycleSpeed(); // 2x -> 300 ms
     expect(vi.getTimerCount()).toBe(1);
     vi.advanceTimersByTime(299);
@@ -270,6 +272,60 @@ describe('speed', () => {
     get().reset();
     toLevel(get);
     expect(get().speed).toBe(4);
+  });
+});
+
+describe('earned speed', () => {
+  it('starts locked to 1x: cycleSpeed does nothing', () => {
+    const { get } = setup(1);
+    expect(get().maxSpeed).toBe(1);
+    get().cycleSpeed();
+    expect(get().speed).toBe(1);
+  });
+
+  it('cycleSpeed skips speeds above maxSpeed', () => {
+    const two = setup(2);
+    const seen = [two.get().speed];
+    for (let i = 0; i < 3; i++) {
+      two.get().cycleSpeed();
+      seen.push(two.get().speed);
+    }
+    expect(seen).toEqual([1, 2, 1, 2]);
+  });
+
+  it('a lower maxSpeed drops the current speed and restarts the running clock once', () => {
+    const { get } = setup(4);
+    get().cycleSpeed();
+    get().cycleSpeed(); // 4x
+    get().play();
+    vi.advanceTimersByTime(120); // seq 1
+    get().setMaxSpeed(2);
+    expect(get().speed).toBe(2);
+    expect(vi.getTimerCount()).toBe(1);
+    vi.advanceTimersByTime(299);
+    expect(get().published?.seq).toBe(1);
+    vi.advanceTimersByTime(1);
+    expect(get().published?.seq).toBe(2);
+    get().stopClock();
+  });
+
+  it('setMaxSpeed leaves the clock alone when the speed does not change', () => {
+    const { get } = setup(4);
+    get().play();
+    vi.advanceTimersByTime(TICK_MS[1]); // seq 1
+    vi.advanceTimersByTime(TICK_MS[1] / 2); // half way to the next tick
+    get().setMaxSpeed(2); // still at 1x
+    vi.advanceTimersByTime(TICK_MS[1] / 2);
+    expect(get().published?.seq).toBe(2);
+    get().stopClock();
+  });
+
+  it('a higher maxSpeed keeps the current speed', () => {
+    const { get } = setup(1);
+    get().setMaxSpeed(4);
+    expect(get().speed).toBe(1);
+    get().cycleSpeed();
+    expect(get().speed).toBe(2);
   });
 });
 
@@ -407,7 +463,7 @@ describe('player belt editing', () => {
     const { get, clock } = setup();
     get().setPlayerBelt(['PEEK_HOP', 'BONK_HAMMER']);
     get().play();
-    vi.advanceTimersByTime(600);
+    vi.advanceTimersByTime(TICK_MS[1]);
     const before = get();
 
     get().removeStickerAt(0); // would leave 1 sticker
@@ -554,10 +610,30 @@ describe('directions and facings (v2)', () => {
     expect(get().playback).toBe('idle');
   });
 
-  it('starts with both facings LEFT', () => {
+  it('the sandbox start plays a short story with the default belts: a miss, a spot, a Bonk that is too far, a win', () => {
     const { get } = setup();
-    expect(get().facing).toEqual({ PLAYER: 'LEFT', ENEMY: 'LEFT' });
-    expect(get().sim.startFacing).toEqual({ PLAYER: 'LEFT', ENEMY: 'LEFT' });
+    const seen: string[] = [];
+    for (let i = 0; i < 60 && get().sim.winner === null; i++) {
+      get().step();
+      const effect = get().published?.effect;
+      if (effect?.type === 'PEEK_PING') seen.push(effect.hit ? 'spot' : 'miss');
+      if (effect?.type === 'BONK_FIZZLE') seen.push(effect.reason === 'OUT_OF_RANGE' ? 'too-far' : 'no-target');
+      if (effect?.type === 'EGG_HATCH') seen.push('egg');
+    }
+    expect(get().sim.winner).toBe('PLAYER');
+    expect(seen.indexOf('miss')).toBeGreaterThanOrEqual(0);
+    expect(seen.indexOf('spot')).toBeGreaterThan(seen.indexOf('miss')); // the sweep finds it after at least one miss
+    expect(seen).toContain('too-far'); // spotted from 4 tiles, the hammer reaches 3
+    expect(seen).toContain('egg');
+    // Long enough to watch, short enough not to drag: between 6 and 20 turns.
+    expect(get().sim.turnNumber).toBeGreaterThanOrEqual(6);
+    expect(get().sim.turnNumber).toBeLessThanOrEqual(20);
+  });
+
+  it('starts with the sandbox facings (the player LEFT, the enemy DOWN)', () => {
+    const { get } = setup();
+    expect(get().facing).toEqual(SANDBOX_FACING);
+    expect(get().sim.startFacing).toEqual(SANDBOX_FACING);
   });
 
   it('setFacing(PLAYER) lays the Player out vertically, resets to idle, stops the clock and bumps matchId (sandbox)', () => {
@@ -597,18 +673,18 @@ describe('directions and facings (v2)', () => {
     get().selectOpponent('CUSTOM');
     get().setFacing('ENEMY', 'DOWN');
     expect(get().facing.ENEMY).toBe('DOWN');
-    expect(get().sim.critters['E-0']?.bodyCells).toEqual([31, 23]);
+    expect(get().sim.critters['E-0']?.bodyCells).toEqual([20, 12]); // the sandbox enemy's head is cell 20; facing down, its body is above
   });
 
-  it('a level brings its own facings, and the sandbox after a level starts from LEFT again', () => {
+  it('a level brings its own facings, and the sandbox after a level starts from its own facings again', () => {
     const { get } = setup();
     get().setFacing('ENEMY', 'DOWN');
     get().setFacing('PLAYER', 'DOWN');
     toLevel(get);
     expect(get().facing).toEqual({ PLAYER: LEVEL_1.match.playerFacing, ENEMY: LEVEL_1.match.enemyFacing });
     get().selectOpponent('CUSTOM');
-    expect(get().facing).toEqual({ PLAYER: 'LEFT', ENEMY: 'LEFT' });
-    expect(get().sim.startFacing).toEqual({ PLAYER: 'LEFT', ENEMY: 'LEFT' });
+    expect(get().facing).toEqual(SANDBOX_FACING);
+    expect(get().sim.startFacing).toEqual(SANDBOX_FACING);
   });
   it('the custom Enemy belt keeps its directions', () => {
     const { get } = setup();
@@ -645,7 +721,7 @@ describe('start cell (sandbox)', () => {
 
     get().setEditTarget('ENEMY');
     expect(get().placeStart(46)).toBe(true);
-    expect(get().sim.critters['E-0']?.bodyCells).toEqual([46, 47]); // wraps nothing; body to the right
+    expect(get().sim.critters['E-0']?.bodyCells).toEqual([46, 38]); // the sandbox enemy faces down: the body is above its head
   });
 
   it('placeStart refuses an overlap with the other Critter and changes nothing', () => {
@@ -690,7 +766,7 @@ describe('start cell (sandbox)', () => {
     expect(get().startHead).toEqual({ PLAYER: null, ENEMY: null });
   });
 
-  it('a level uses its own start cells, the edit target is the Player, and the sandbox afterwards uses the umpire layout', () => {
+  it('a level uses its own start cells, the edit target is the Player, and the sandbox afterwards uses its own layout', () => {
     const { get } = setup();
     get().selectOpponent('CUSTOM');
     get().placeStart(27);
@@ -700,7 +776,7 @@ describe('start cell (sandbox)', () => {
     get().setEditTarget('ENEMY');
     expect(get().editTarget).toBe('PLAYER');
     get().selectOpponent('CUSTOM');
-    expect(get().startHead).toEqual({ PLAYER: null, ENEMY: null });
+    expect(get().startHead).toEqual(SANDBOX_HEADS);
     toLevel(get);
     get().setEditTarget('ENEMY');
     expect(get().editTarget).toBe('PLAYER');
@@ -708,12 +784,12 @@ describe('start cell (sandbox)', () => {
 });
 
 describe('Peek patience (sandbox)', () => {
-  it('is ignored outside the sandbox', () => {
+  it('the enemy patience is ignored outside the sandbox', () => {
     const { get } = setup();
     toLevel(get);
     const sim = get().sim;
     const before = get().patience;
-    get().setPatience('PLAYER', 3);
+    get().setPatience('ENEMY', 3);
     expect(get().sim).toBe(sim);
     expect(get().patience).toEqual(before);
   });

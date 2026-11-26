@@ -4,6 +4,8 @@ The daily puzzle is looked up by date from a committed pool of puzzles, `src/dai
 
 ## STATUS: the pool is partial (162 of 406)
 
+**The 162 puzzles were regenerated from scratch for the peek rule of spec `.kiro/specs/peek-from-head`** (Frog and Far Peek look from the head, and a missed peek that repeats looks one step further each time). Run 1: `npm run daily-gen -- --count 162 --seed 1 --time-limit 75` stopped at 101 puzzles (the machine was busy with other work). Run 2: the same command with `--resume --time-limit 90` finished 162 of 162 in 15 minutes. Puzzles from before the rule change are not valid and must not be kept with `--resume`. Every puzzle is proved with the engine at the default player patience (8); the player may change their own patience, which does not change a puzzle's par or stars. To reach 406, continue from this pool with `--resume`.
+
 **TODO (owner reminder): generate the rest.** The pool holds 162 puzzles (slots 1 to 162, 2026-01-01 to 2026-06-11 by day number): 81 in the first part, then a second quarter of the remainder on the owner's request (81 more, two runs with `--count 162`). The target is 406 (58 weeks, decision D105). Until then the pool wraps after 162 days (23 weeks), which is playable but repeats early. The rest is 244 puzzles.
 
 ```

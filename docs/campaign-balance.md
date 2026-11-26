@@ -14,6 +14,46 @@ npm run level-lab -- --max-length 4 --stickers PEEK_HOP,PEEK_FAR,BONK_HAMMER,CLO
 
 The lab was checked against the old balance report: the starter belt and `FAR, BONK` and `FAR, CHASE, BONK` against L1 to L4 give the same winners, rounds and tiles as `balance-report-v2.md` (core v2.1).
 
+## Peek from the head, sweeping along its line (spec `peek-from-head`)
+
+Frog Peek and Far Peek now look at one tile in a straight line from the head, and a missed peek that repeats looks one step further each time (Frog Peek 2, 4, 6 tiles; Far Peek 5, 10, 15), instead of walking a hidden scan cursor. Every level's enemy start cell and facing was searched (`src/campaign/lab/migrate.report.test.ts`, applied by `scripts/apply-migration.mjs`), and every solution, par and start belt was re-proved with the engine. The player's start cell and facing, the enemy belts, the stickers and the flags (gift, re-order, over the edge, practice, star goals) are as designed before. The re-order level (C2-3) keeps its enemy belt but the player now faces UP, which is what lets the default order always lose and another order win. Every level stores a player patience of 8 (the player now chooses their own).
+
+Search: `npm run level-lab -- --budget 4000` (belts of 2 to 4 stickers, the first 4000 belts in lab order, the same on both sides of the table; "old rule" is the hidden scan cursor):
+
+| Level | Win rate, old rule | Win rate now | Knockouts, old rule | Knockouts now |
+|---|---|---|---|---|
+| C1-1 Sleepy start | 45.88% | 60.35% | 74 | 624 |
+| C1-2 Little bonker | 10.55% | 28.33% | 42 | 236 |
+| C1-3 Copy crowd | 34.17% | 35.3% | 167 | 102 |
+| C1-4 Corner snoop | 9.85% | 40.2% | 151 | 147 |
+| C1-5 Look around | 96.25% | 97.4% | 474 | 942 |
+| C1-6 Look up | 61.53% | 60.28% | 250 | 619 |
+| C2-1 Hide away | 24.58% | 3.15% | 161 | 65 |
+| C2-2 Corner crowd | 26.7% | 35% | 228 | 197 |
+| C2-3 Mix it up | 13.6% | 13.6% | 38 | 25 |
+| C2-4 Rocket ride | 8.43% | 19.45% | 22 | 94 |
+| C2-5 Shell bonker | 22.65% | 34.73% | 109 | 449 |
+| C2-6 Over the edge | 5.5% | 18.52% | 121 | 187 |
+| C3-1 Far away | 47.25% | 51.9% | 115 | 191 |
+| C3-2 Bottom corner | 24.3% | 14.6% | 134 | 244 |
+| C3-3 Snoop again | 31.13% | 24.1% | 162 | 59 |
+| C3-4 Dizzy day | 12.28% | 20.45% | 125 | 131 |
+| C3-5 The big one | 33.53% | 25.37% | 201 | 210 |
+| C4-1 Chase it | 32.6% | 16.1% | 203 | 91 |
+| C4-2 Hunter | 52.45% | 54.2% | 130 | 138 |
+| C4-3 Top corner | 25.28% | 32.32% | 155 | 35 |
+| C4-4 Snoop sprint | 7.7% | 17.25% | 145 | 301 |
+| C5-1 No eggs | 9.73% | 12.73% | 389 | 509 |
+| C5-2 Far eggs | 2.17% | 6.43% | 17 | 137 |
+| C5-3 Dizzy eggs | 2.03% | 7.48% | 6 | 157 |
+| C5-4 Peek party | 22.77% | 12.75% | 636 | 356 |
+| C5-5 Big hop | 28.35% | 13.18% | 192 | 82 |
+| C5-6 Last egg | 2.03% | 5.33% | 10 | 177 |
+
+Reading it: knockouts exist in every level, so 3 stars stay possible. C2-1 (Hide away) is the one level that became much harder for a random belt (24.6% to 3.2%); it is worth a play-test. The win rate is how forgiving a level is to a random belt, not how hard it is for a child. A Far Peek of 5 on an 8-wide board wraps: from columns 0 to 2 its first try looks 5 tiles to the right, from columns 3 to 7 it goes round the edge and lands 3 tiles to the left of the head; the beam is drawn round the edge. A Far Peek sweeps all 8 tiles of its line in 8 tries, a Frog Peek only the even tiles.
+
+The sections below describe the old rule (a peek that continued from where the last one landed) and are kept as history.
+
 ## What the lab found
 
 ### With the chapter 1 stickers (Peek, Bonk, Clone Egg), belts of 2 to 4 stickers (7371 belts per level, every belt searched)

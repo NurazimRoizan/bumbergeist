@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { assertInvariants } from '../state';
-import { MAX_PEEK_MISSES } from './peek';
+import { MAX_PEEK_MISSES, peekCell } from './peek';
 import { stepSimulation } from '../step';
 import { addCritter, getCritter, makeState, place } from '../test-utils';
 
@@ -73,28 +73,63 @@ describe('PEEK_HOP', () => {
     getCritter(s, 'E-0').status = 'SHIELDED';
     s.species.ENEMY.lockedTargetCritterId = 'P-0';
     const { nextState, eventEffect } = stepSimulation(s);
-    expect(eventEffect).toMatchObject({ hit: false });
+    expect(eventEffect).toMatchObject({ hit: false, blockedByShield: true });
     expect(nextState.species.PLAYER.lockedTargetCritterId).toBeNull();
     expect(nextState.species.ENEMY.lockedTargetCritterId).toBe('P-0');
+  });
+
+  it('flags blockedByShield only for a shielded enemy, not for an empty tile, a hit or an own shielded Critter', () => {
+    const empty = makeState(['PEEK_HOP', 'BONK_HAMMER'], ['PEEK_HOP', 'PEEK_HOP']);
+    const emptyEffect = stepSimulation(empty).eventEffect;
+    expect(emptyEffect).toMatchObject({ hit: false });
+    expect('blockedByShield' in emptyEffect && emptyEffect.blockedByShield).toBeFalsy();
+
+    const hit = makeState(['PEEK_HOP', 'BONK_HAMMER'], ['PEEK_HOP', 'PEEK_HOP']);
+    place(hit, 'E-0', 10);
+    const hitEffect = stepSimulation(hit).eventEffect;
+    expect(hitEffect).toMatchObject({ hit: true });
+    expect('blockedByShield' in hitEffect && hitEffect.blockedByShield).toBeFalsy();
+
+    const own = makeState(['PEEK_HOP', 'BONK_HAMMER'], ['PEEK_HOP', 'PEEK_HOP']);
+    addCritter(own, 'P-1', 'PLAYER', 10);
+    getCritter(own, 'P-1').status = 'SHIELDED';
+    const ownEffect = stepSimulation(own).eventEffect;
+    expect(ownEffect).toMatchObject({ hit: false });
+    expect('blockedByShield' in ownEffect && ownEffect.blockedByShield).toBeFalsy();
   });
 });
 
 describe('PEEK_FAR', () => {
-  it('advances by 5 and wraps around the ring end', () => {
+  it('looks 5 tiles from the head and wraps round the end of the row', () => {
     const s = makeState(['PEEK_FAR', 'BONK_HAMMER'], ['PEEK_HOP', 'PEEK_HOP']);
-    place(s, 'P-0', 62);
-    place(s, 'E-0', 3); // 62 + 5 = 67 -> 3
+    place(s, 'P-0', 62); // row 7, column 6: 5 tiles right is column 11 -> 3 on the same row
+    place(s, 'E-0', 59);
     const { nextState } = stepSimulation(s);
-    expect(getCritter(nextState, 'P-0').probeCursor).toBe(3);
+    expect(getCritter(nextState, 'P-0').probeCursor).toBe(59);
     expect(nextState.species.PLAYER.lockedTargetCritterId).toBe('E-0');
   });
 
-  it('accumulates the cursor across turns', () => {
+  it('looks 5 tiles further on every miss in a row, always from the head (requirement 2.3)', () => {
     let s = makeState(['PEEK_FAR', 'PEEK_FAR'], ['PEEK_HOP', 'PEEK_HOP']);
-    s = stepSimulation(s).nextState; // P: 8 -> 13
+    s = stepSimulation(s).nextState; // P: head 8 + 5 = 13 (a miss, so the belt repeats this slot)
+    expect(getCritter(s, 'P-0').probeCursor).toBe(13);
     s = stepSimulation(s).nextState; // E
-    s = stepSimulation(s).nextState; // P: 13 -> 18
-    expect(getCritter(s, 'P-0').probeCursor).toBe(18);
+    s = stepSimulation(s).nextState; // P again: head 8 + 10 -> column 2 of row 1 = 10
+    expect(getCritter(s, 'P-0').probeCursor).toBe(10);
+  });
+
+  it('a Far Peek sweeps all 8 tiles of its line in 8 tries (5 and 8 share no factor)', () => {
+    let s = makeState(['PEEK_FAR', 'SHELL_HIDE'], ['SHELL_HIDE', 'SHELL_HIDE']);
+    getCritter(s, 'P-0').bodyCells = [8, 9]; // facing left: head 8, row 1, column 0
+    s.species.PLAYER.maxPeekMisses = 16;
+    const seen: number[] = [];
+    for (let i = 0; i < 8; i++) {
+      const { nextState, eventEffect } = stepSimulation(s);
+      if (eventEffect.type === 'PEEK_PING') seen.push(eventEffect.cell);
+      s = stepSimulation(nextState).nextState; // E
+    }
+    expect(seen).toEqual([13, 10, 15, 12, 9, 14, 11, 8]);
+    expect(new Set(seen).size).toBe(8);
   });
 });
 
@@ -166,7 +201,7 @@ describe('a Peek stops repeating when the search is pointless', () => {
 
   it('a hit resets the streak', () => {
     const s = missingState();
-    place(s, 'E-0', 10);
+    place(s, 'E-0', 12); // after 5 misses the Frog Peek looks 12 tiles from the head: column 4 of row 1 = 12
     getCritter(s, 'P-0').missStreak = 5;
     expect(getCritter(stepSimulation(s).nextState, 'P-0').missStreak).toBe(0);
   });
@@ -193,11 +228,11 @@ describe('missed Peek keeps its belt slot', () => {
 
   it('retries the Peek next turn instead of fizzling a Bonk, then bonks after the hit', () => {
     let s = makeState(['PEEK_HOP', 'BONK_HAMMER'], ['PEEK_HOP', 'PEEK_HOP']);
-    place(s, 'E-0', 12); // HOP cursor: 8 -> 10 (miss) -> 12 (hit)
+    place(s, 'E-0', 12); // HOP looks at 10 first (head 8 + 2: a miss), then at 12 (head 8 + 4: a hit)
     s = stepSimulation(s).nextState; // P misses at 10, stays on the Peek
     s = stepSimulation(s).nextState; // E acts
     expect(getCritter(s, 'P-0').pc).toBe(0);
-    s = stepSimulation(s).nextState; // P peeks again: hits at 12 and continues
+    s = stepSimulation(s).nextState; // P peeks again, 2 tiles further: hits at 12 and continues
     expect(s.species.PLAYER.lockedTargetCritterId).toBe('E-0');
     s = stepSimulation(s).nextState; // same turn: bonk
     expect(s.winner).toBe('PLAYER');
@@ -236,11 +271,11 @@ describe('combo guardrail', () => {
   });
 
   it('a miss after hits ends the turn and resets the combo', () => {
-    let s = makeState(['PEEK_HOP', 'PEEK_HOP'], ['PEEK_HOP', 'PEEK_HOP']);
+    let s = makeState([{ type: 'PEEK_HOP', direction: 'RIGHT' }, { type: 'PEEK_HOP', direction: 'DOWN' }], ['PEEK_HOP', 'PEEK_HOP']);
     place(s, 'E-0', 10);
     s = stepSimulation(s).nextState; // hit at 10
     expect(s.comboStepsThisTurn).toBe(1);
-    s = stepSimulation(s).nextState; // 12: miss
+    s = stepSimulation(s).nextState; // DOWN looks at 24: miss
     expect(s.turnQueue[0]).toBe('E-0');
     expect(s.comboStepsThisTurn).toBe(0);
   });
@@ -252,13 +287,13 @@ describe('directional Peeks (v2)', () => {
   const far = (direction: 'UP' | 'RIGHT' | 'DOWN' | 'LEFT') =>
     makeState([{ type: 'PEEK_FAR', direction }, 'BONK_HAMMER'], ['PEEK_HOP', 'PEEK_HOP']);
 
-  // The cursor walks the scan order ("reading order"): rows for RIGHT/LEFT, columns for DOWN/UP.
-  // Head is 8 (row 1, col 0), so scan position 8 for rows and 1 for columns.
+  // A peek looks in a straight line from the head, wrapping inside its row or column (requirement 1.1).
+  // Head is 8 (row 1, column 0).
   it.each([
     ['RIGHT', 10, 10],
-    ['LEFT', 6, 5],
-    ['DOWN', 24, 24], // column 0, row 3
-    ['UP', 55, 54], // column-major position 1 - 2 wraps to the end of the scan (parity switch), cell 55
+    ['LEFT', 14, 14], // column 0 - 2 wraps to column 6
+    ['DOWN', 24, 24], // row 3
+    ['UP', 56, 56], // row 1 - 2 wraps to row 7
   ] as const)('PEEK_HOP %s probes cell %i and hits an enemy there', (direction, cell, enemyHead) => {
     const s = hop(direction);
     place(s, 'E-0', enemyHead); // body enemyHead, enemyHead + 1
@@ -271,10 +306,10 @@ describe('directional Peeks (v2)', () => {
 
   it.each([
     ['RIGHT', 13],
-    ['LEFT', 3],
-    ['DOWN', 48], // column-major position 1 + 5 = 6: column 0, row 6
-    ['UP', 39], // position 1 - 5 = -4 -> 60: column 7, row 4
-  ] as const)('PEEK_FAR %s moves the cursor 5 along the scan', (direction, expected) => {
+    ['LEFT', 11], // column 0 - 5 wraps to column 3
+    ['DOWN', 48], // row 1 + 5 = row 6
+    ['UP', 32], // row 1 - 5 wraps to row 4
+  ] as const)('PEEK_FAR %s looks 5 tiles from the head', (direction, expected) => {
     const { nextState } = stepSimulation(far(direction));
     expect(getCritter(nextState, 'P-0').probeCursor).toBe(expected);
   });
@@ -285,24 +320,79 @@ describe('directional Peeks (v2)', () => {
     expect(getCritter(nextState, 'P-0').pc).toBe(0);
   });
 
-  it('a repeated Frog Peek sweeps the whole board, including cells v1 could never reach', () => {
-    // v1: from head 8 the +2 cursor only ever visited even cells. Now 64 hops visit all 64.
+  it('a repeated Frog Peek looks 2 tiles further each try, in every direction (requirement 2.3)', () => {
+    const expected = {
+      RIGHT: [10, 12, 14, 8],
+      LEFT: [14, 12, 10, 8],
+      DOWN: [24, 40, 56, 8],
+      UP: [56, 40, 24, 8],
+    } as const;
     for (const direction of ['UP', 'RIGHT', 'DOWN', 'LEFT'] as const) {
-      const s = makeState(
+      let s = makeState(
         [{ type: 'PEEK_HOP', direction }, { type: 'PEEK_HOP', direction }],
         ['SHELL_HIDE', 'SHELL_HIDE'],
       );
-      s.maxRounds = 1000; // the default 60-round limit would stop the match after 60 probes
-      const probed = new Set<number>();
-      let state = s;
-      for (let i = 0; i < 64 * 2 + 4 && probed.size < 64; i++) {
-        const { nextState, eventEffect } = stepSimulation(state);
-        if (eventEffect.type === 'PEEK_PING') probed.add(eventEffect.cell);
-        state = nextState;
+      const looked: number[] = [];
+      for (let i = 0; i < 4; i++) {
+        const { nextState, eventEffect } = stepSimulation(s);
+        if (eventEffect.type === 'PEEK_PING') looked.push(eventEffect.cell);
+        s = stepSimulation(nextState).nextState; // E
       }
-      // The Enemy's own cells and the Player's body still count as probed cells (they are misses).
-      expect(probed.size).toBe(64);
+      expect(looked, direction).toEqual(expected[direction]);
     }
+  });
+
+  it('reports the distance it looked, and none for a Dizzy Peek', () => {
+    const frog = stepSimulation(makeState(['PEEK_HOP', 'BONK_HAMMER'], ['PEEK_HOP', 'PEEK_HOP']));
+    expect(frog.eventEffect).toMatchObject({ type: 'PEEK_PING', distance: 2 });
+    const spin = stepSimulation(makeState(['PEEK_SPIN', 'BONK_HAMMER'], ['PEEK_HOP', 'PEEK_HOP']));
+    expect(spin.eventEffect).not.toHaveProperty('distance');
+  });
+
+  it('starts again from the first step when the belt moves on: after giving up, and after a hit', () => {
+    // Patience 3: tries at 2, 4 and 6 tiles, then the belt moves on to the Shell; the next trip round starts at 2 again.
+    let s = makeState(['PEEK_HOP', 'SHELL_HIDE'], ['SHELL_HIDE', 'SHELL_HIDE']);
+    s.species.PLAYER.maxPeekMisses = 3;
+    const cells: number[] = [];
+    for (let i = 0; i < 6; i++) {
+      const { nextState, eventEffect } = stepSimulation(s);
+      if (eventEffect.type === 'PEEK_PING') cells.push(eventEffect.cell);
+      s = stepSimulation(nextState).nextState; // E
+    }
+    // P: peek 10, peek 12, peek 14 (gives up), shell, then the next trip: peek 10 again.
+    expect(cells.slice(0, 3)).toEqual([10, 12, 14]);
+    expect(getCritter(s, 'P-0').missStreak).toBeLessThan(3);
+
+    // A hit after two misses: the next Peek slot of the same turn starts at its own first step.
+    const h = makeState([{ type: 'PEEK_HOP', direction: 'RIGHT' }, { type: 'PEEK_HOP', direction: 'DOWN' }], ['PEEK_HOP', 'PEEK_HOP']); // not a Shell: a shielded enemy cannot be spotted
+    place(h, 'E-0', 12); // row 1, column 4: the third RIGHT try (head 8 + 6 = 14) misses, the second (12) hits
+    let t2 = stepSimulation(h).nextState; // 10: miss
+    t2 = stepSimulation(t2).nextState; // E
+    const hit = stepSimulation(t2); // 12: hit, the turn goes on
+    expect(hit.eventEffect).toMatchObject({ hit: true, cell: 12, distance: 4 });
+    const next = stepSimulation(hit.nextState); // the DOWN Peek: its own first step, 2 tiles down = 24
+    expect(next.eventEffect).toMatchObject({ type: 'PEEK_PING', cell: 24, distance: 2 });
+  });
+
+  it('follows the head: after a Rocket Hop the same Peek looks at a different tile', () => {
+    let s = makeState(
+      [{ type: 'BOOT_SLIDE', direction: 'UP' }, { type: 'PEEK_FAR', direction: 'RIGHT' }],
+      ['SHELL_HIDE', 'SHELL_HIDE'],
+    );
+    s = stepSimulation(s).nextState; // P hops up: head 8 -> 0
+    s = stepSimulation(s).nextState; // E
+    const { eventEffect } = stepSimulation(s); // P: Far Peek RIGHT from head 0 -> column 5 of row 0 = 5 (from head 8 it would be 13)
+    expect(eventEffect).toMatchObject({ type: 'PEEK_PING', cell: 5 });
+  });
+
+  it('the peek cell is a pure function of the head, the direction and the distance', () => {
+    const critter = makeState(['PEEK_HOP', 'BONK_HAMMER'], ['PEEK_HOP', 'PEEK_HOP']).critters['P-0']!;
+    expect(peekCell(critter, 'RIGHT', 2)).toBe(10);
+    expect(peekCell(critter, 'LEFT', 5)).toBe(11);
+    expect(peekCell(critter, 'UP', 2)).toBe(56);
+    expect(peekCell(critter, 'DOWN', 5)).toBe(48);
+    critter.probeCursor = 40; // earlier peeks leave no trace on the next one
+    expect(peekCell(critter, 'RIGHT', 2)).toBe(10);
   });
 });
 

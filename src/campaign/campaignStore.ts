@@ -3,9 +3,9 @@ import { subscribeWithSelector } from 'zustand/middleware';
 import { countTiles, entriesOf } from '../core';
 import type { BeltEntry, SimulationState, StickerType } from '../core';
 import type { LessonMatch } from '../store/lessonMatch';
-import type { ActiveOpponentId, PlaybackState } from '../store/useGameStore';
+import type { ActiveOpponentId, PlaybackState, Speed } from '../store/useGameStore';
 import { LEVELS, levelById } from './levels';
-import { EMPTY_PROGRESS, currentLevelId, newlyUnlocked, recordOf, recordResult, unlockedLevels, usableStickers, withLastBelt } from './progress';
+import { EMPTY_PROGRESS, currentLevelId, newlyUnlocked, newlyUnlockedSpeed, recordOf, recordResult, unlockedLevels, unlockedSpeeds, usableStickers, withLastBelt } from './progress';
 import type { Progress } from './progress';
 import type { ProgressStorage } from './progressStorage';
 import { starsFor } from './stars';
@@ -47,6 +47,8 @@ export interface LevelResult {
   readonly previousBestRounds: number | null;
   /** Stickers this match unlocked for the first time ("New sticker!"). */
   readonly newStickers: readonly StickerType[];
+  /** The faster speed this match allowed for the first time ("Faster play!"), or null. */
+  readonly unlockedSpeed: Speed | null;
   /** The next level, when this match opened or had opened it; null after the last level or a loss on a new level. */
   readonly nextLevelId: string | null;
   /** Losses in a row on this level, this one included (0 after a win). For the hint (requirement 7.5). */
@@ -99,6 +101,21 @@ export function beltForLevel(progress: Progress, level: CampaignLevel, levels: r
   return last !== null && last.every((e) => usable.has(e.type)) ? last : level.startBelt;
 }
 
+/**
+ * Keeps the game store's fastest allowed speed equal to what the saved progress has earned: now, and on every change of
+ * progress (a win, Reset saved data). It lives here, not in ttach, so the speed is right even when the campaign
+ * screen is never opened. Returns the function that stops it.
+ */
+export function keepMaxSpeedInSync(
+  campaign: { getState(): { readonly progress: Progress }; subscribe(listener: (state: { readonly progress: Progress }) => void): () => void },
+  game: { getState(): { setMaxSpeed(speed: Speed): void } },
+  levels: readonly CampaignLevel[] = LEVELS,
+): () => void {
+  const sync = (): void => game.getState().setMaxSpeed(unlockedSpeeds(campaign.getState().progress, levels));
+  sync();
+  return campaign.subscribe(sync); // plain subscribe: a repeated value changes nothing in the game store
+}
+
 export const createCampaignStore = ({ game, storage, levels = LEVELS }: CampaignDeps) => {
   const find = (id: string): CampaignLevel | undefined => (levels === LEVELS ? levelById(id) : levels.find((l) => l.id === id));
   const after = (level: CampaignLevel): CampaignLevel | undefined => levels.find((l) => l.number === level.number + 1);
@@ -138,6 +155,7 @@ export const createCampaignStore = ({ game, storage, levels = LEVELS }: Campaign
             previousStars: prior.stars,
             previousBestRounds: prior.bestRounds,
             newStickers: newlyUnlocked(before, progress, levels),
+            unlockedSpeed: newlyUnlockedSpeed(before, progress, levels),
             nextLevelId: next !== undefined && unlockedLevels(progress, levels).has(next.id) ? next.id : null,
             lossStreak: streak,
           },

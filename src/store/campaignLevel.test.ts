@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BeltEntry } from '../core';
 import { createClock } from './clock';
 import type { LessonMatch } from './lessonMatch';
-import { createGameStore } from './useGameStore';
+import { createGameStore, SANDBOX_FACING, SANDBOX_HEADS } from './useGameStore';
 
 const spin: BeltEntry = { type: 'PEEK_SPIN', direction: 'UP' };
 const LEVEL: LessonMatch = {
@@ -43,7 +43,7 @@ describe('selectCampaignLevel (D79)', () => {
     expect(s.sim.critters['P-0']?.bodyCells[0]).toBe(29);
     expect(s.sim.critters['E-0']?.bodyCells[0]).toBe(44);
     expect(s.sim.maxRounds).toBe(18);
-    expect(s.patience).toEqual({ PLAYER: 2, ENEMY: 5 });
+    expect(s.patience).toEqual({ PLAYER: 8, ENEMY: 5 }); // the player's is the saved choice (default 8), the enemy's the level's
     expect(s.facing).toEqual({ PLAYER: 'RIGHT', ENEMY: 'UP' });
     expect(enemyTypes(s)).toEqual(['PEEK_SPIN', 'PEEK_SPIN', 'PEEK_SPIN']);
   });
@@ -70,7 +70,7 @@ describe('selectCampaignLevel (D79)', () => {
     expect(s.sim.turnNumber).toBe(0);
     expect(s.sim.maxRounds).toBe(18);
     expect(s.sim.critters['P-0']?.bodyCells[0]).toBe(29);
-    expect(s.patience).toEqual({ PLAYER: 2, ENEMY: 5 });
+    expect(s.patience).toEqual({ PLAYER: 8, ENEMY: 5 }); // the player's is the saved choice (default 8), the enemy's the level's
   });
 
   it('keeps the enemy read-only and the sandbox settings off', () => {
@@ -79,12 +79,12 @@ describe('selectCampaignLevel (D79)', () => {
     const id = get().matchId;
     get().setSpeciesBelt('ENEMY', ['BONK_HAMMER', 'BONK_HAMMER']);
     get().setFacing('PLAYER', 'DOWN');
-    get().setPatience('PLAYER', 9);
+    get().setPatience('ENEMY', 9);
     get().setEditTarget('ENEMY');
     expect(get().placeStart(0)).toBe(false);
     expect(enemyTypes(get())).toEqual(['PEEK_SPIN', 'PEEK_SPIN', 'PEEK_SPIN']);
     expect(get().facing.PLAYER).toBe('RIGHT');
-    expect(get().patience.PLAYER).toBe(2);
+    expect(get().patience.ENEMY).toBe(5);
     expect(get().matchId).toBe(id);
   });
 
@@ -94,9 +94,9 @@ describe('selectCampaignLevel (D79)', () => {
     get().selectOpponent('CUSTOM');
     expect(get().opponentId).toBe('CUSTOM');
     expect(get().campaign).toBeNull();
-    expect(get().facing).toEqual({ PLAYER: 'LEFT', ENEMY: 'LEFT' });
+    expect(get().facing).toEqual(SANDBOX_FACING);
     expect(get().patience).toEqual({ PLAYER: 8, ENEMY: 8 });
-    expect(get().startHead).toEqual({ PLAYER: null, ENEMY: null });
+    expect(get().startHead).toEqual(SANDBOX_HEADS);
     get().selectCampaignLevel(LEVEL, BELT, 'C1-2');
     get().resetSandbox();
     expect(get().campaign).toBeNull();

@@ -8,14 +8,14 @@ import type { LevelResult } from '../../campaign/campaignStore';
 import { getSticker } from '../../core';
 import { useScreenStore } from '../../store/screenStore';
 import { stickerName } from '../stickerCopy';
-import { starGoalText } from './resultCopy';
+import { speedUnlockedText, starGoalText } from './resultCopy';
 
 const prefersReducedMotion = (): boolean =>
   typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
  * The campaign part of the winner banner (campaign requirements 7.4 and 7.5): the stars of this match (popping in one
- * by one, 450 ms apart, none under reduced motion), the best so far, a new sticker, how to earn 3 stars, the hint after
+ * by one, 450 ms apart, none under reduced motion), the best so far, a new sticker, a new speed, how to earn 3 stars, the hint after
  * two losses in a row (D95), and the buttons: Next level and Map after a win, Try again and Map after a loss or a tie.
  */
 export function CampaignResult({ result }: { result: LevelResult }) {
@@ -73,6 +73,9 @@ export function CampaignResult({ result }: { result: LevelResult }) {
           <span aria-hidden="true">{getSticker(type).emoji}</span> New sticker! {stickerName(type)}
         </span>
       ))}
+      {result.unlockedSpeed !== null && result.unlockedSpeed !== 1 && (
+        <span className="campaign-result__new">{speedUnlockedText(result.unlockedSpeed)}</span>
+      )}
       {won && result.stars < 3 && <span className="campaign-result__line">{starGoalText(level)}</span>}
       {showHint && (
         <span className="campaign-result__hint">

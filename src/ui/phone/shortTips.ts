@@ -11,8 +11,8 @@ import type { StickerType } from '../../core';
 export const MAX_SHORT_TIP_LENGTH = 34;
 
 export const SHORT_TIPS: Readonly<Record<StickerType, string>> = {
-  PEEK_HOP: 'Peeks 2 tiles your way!',
-  PEEK_FAR: 'Peeks 5 tiles far away!',
+  PEEK_HOP: 'Peeks 2 tiles, then 2 more!',
+  PEEK_FAR: 'Peeks 5 tiles, then 5 more!',
   PEEK_SPIN: 'Checks the 4 tiles around you!',
   BONK_HAMMER: 'Bonks a spotted bad guy (3 tiles)!',
   CLONE_EGG: 'Hatches a baby copy of you!',

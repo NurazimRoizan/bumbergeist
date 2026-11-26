@@ -54,7 +54,7 @@ export interface Critter {
   bodyCells: number[];
   /** Instruction pointer into the species' Sticker Belt. */
   pc: number;
-  /** Relative memory scan cursor (0..63), initialized to bodyCells[0]. */
+  /** The last tile this Critter looked at with a peek (0..63); its head before the first peek. A peek never starts from it: it starts from the head. */
   probeCursor: number;
   status: CritterStatus;
   /** Consecutive Peek misses; a Peek stops repeating after too many (see rules/peek.ts). */
@@ -123,6 +123,10 @@ export type VisualEffect =
       direction: Direction | null;
       /** True when an existing enemy Target Lock was revoked by this hit. */
       stoleLock: boolean;
+      /** True only for a miss on an enemy tile whose Critter is SHIELDED; absent or false otherwise. */
+      blockedByShield?: boolean;
+      /** How many tiles from the head a Frog or Far Peek looked (it grows with each miss in a row); absent for Dizzy Peek. */
+      distance?: number;
       /** comboStepsThisTurn after this step. */
       comboStep: number;
     }

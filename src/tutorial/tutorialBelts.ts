@@ -6,13 +6,15 @@ import type { LessonMatch } from './lessonMatch';
  * engine over every enemy start cell, facing, direction and round limit, and kept here as data. Each lesson has a
  * START belt (what the child begins with) and a FIXED belt (what the child ends up with). The reasoning:
  *
- * - The Peek's direction is a SWEEP ORDER, not an aim: its cursor walks the board in reading order, left and right
- *   row by row, up and down column by column. So "turn it down" works because the quiet enemy sits below the player
- *   (the player starts in the middle of the board, cell 27, `PLAYER_START`; the camera looks from the front).
- * - Mega Bonk reaches only 3 tiles. Peek Hop and Bonk alone cannot win Level 1 (the enemy starts 5 tiles away),
- *   which is why the lessons use opponents of their own instead of the four presets (D62, D63).
- * - The quiet enemy peeks with Dizzy Peek only, so it never spots the player (a hit would steal the player's lock)
- *   and never moves. It is three stickers long, so on tiles it beats a two-sticker player (3 against 2).
+ * - A Peek looks at ONE tile in a straight line from the head: Frog Peek 2 tiles, Far Peek 5 tiles, in the sticker's
+ *   direction, wrapping round the board edges (spec `peek-from-head`). A missed Peek repeats up to the patience. So
+ *   "turn it down" works because the quiet enemy sits two tiles below the player (the player starts in the middle of
+ *   the board, cell 27, `PLAYER_START`; the camera looks from the front).
+ * - A hit Peek is always within Mega Bonk's reach (3 tiles: 5 steps on an 8-wide board is 3 the other way round),
+ *   so a Critter that stands still never whiffs a Bonk. The lessons use opponents of their own (D62, D63).
+ * - The quiet enemies (lessons 2 and 3) peek with Dizzy Peek only, so they never spot the player (a hit would steal
+ *   the player's lock) and never move; lesson 1's also hops left every third turn. They are at least three stickers
+ *   long, so on tiles they beat a two-sticker player.
  * - The round limit is short (10 to 14 rounds) so that a wrong belt does not win by sweeping the whole board
  *   given time; it ends on tiles with the enemy ahead.
  *
@@ -66,9 +68,11 @@ export const LESSON_PLANS: readonly LessonPlan[] = [
     name: 'Spot and bonk',
     goal: 'Knock them out!',
     teaches: ['PEEK_HOP', 'BONK_HAMMER'],
-    // Enemy head 44 (row 6, column 5) facing up, two rows below the player. Only turning the Peek DOWN finds it
-    // within 12 rounds: spotted and bonked on turn 8.
-    match: { enemyBelt: SPIN3, enemyHead: 44, enemyFacing: 'UP', enemyPatience: 8, playerFacing: 'LEFT', playerHead: PLAYER_START, playerPatience: 8, maxRounds: 12 },
+    // Enemy head 41 (row 5, columns 1 to 3) facing left. Its first sticker is a Rocket Hop Left, then Dizzy Peeks with a
+    // hop left every third turn. A repeated Frog Peek sweeps down its column (2, 4, 6 tiles from the head), so only
+    // the Peek turned DOWN reaches the enemy's row in time: spotted and bonked, while every other direction misses
+    // until the round limit (asserted by the engine tests).
+    match: { enemyBelt: [e('BOOT_SLIDE', 'LEFT'), e('PEEK_SPIN'), e('PEEK_SPIN')], enemyHead: 41, enemyFacing: 'LEFT', enemyPatience: 8, playerFacing: 'LEFT', playerHead: PLAYER_START, playerPatience: 8, maxRounds: 12 },
     startBelt: [e('PEEK_HOP', 'RIGHT'), e('BONK_HAMMER')],
     fixedBelt: [e('PEEK_HOP', 'DOWN'), e('BONK_HAMMER')],
     startFailure: 'nothing-spotted',
@@ -79,13 +83,14 @@ export const LESSON_PLANS: readonly LessonPlan[] = [
     name: 'Far away',
     goal: 'Knock them out!',
     teaches: ['PEEK_FAR', 'BOOT_CHASE'],
-    // Enemy head 57 facing left, six stickers long, along the bottom row (columns 2 to 7). Far Peek (its default
-    // direction, Right) spots it, but it is more than 3 tiles away, so the Bonk whiffs ("too far") until a Chase Hop,
-    // added at the end of the belt, walks the Critter closer: bonk on turn 14. The enemy is six tiles long on purpose:
-    // with a three-tile enemy a Clone Egg also won (on tiles, 6 against 3). Now no other sticker wins (asserted).
-    match: { enemyBelt: SPIN6, enemyHead: 57, enemyFacing: 'LEFT', enemyPatience: 8, playerFacing: 'LEFT', playerHead: PLAYER_START, playerPatience: 8, maxRounds: 8 },
-    startBelt: [e('PEEK_FAR', 'RIGHT'), e('BONK_HAMMER')],
-    fixedBelt: [e('PEEK_FAR', 'RIGHT'), e('BONK_HAMMER'), e('BOOT_CHASE')],
+    // Enemy head 57 facing left, six stickers long, along the bottom row (columns 1 to 6). Far Peek Down looks 5, 10,
+    // 15 tiles down from the head on its three tries: the third one lands on the enemy (cell 59), which is more than 3
+    // tiles away, so the Bonk whiffs ("too far") until a Chase Hop, added at the end of the belt, walks the Critter
+    // closer. The enemy is six tiles long so a Clone Egg does not win on tiles, and 7 rounds is too short for any
+    // other sticker to win (asserted).
+    match: { enemyBelt: SPIN6, enemyHead: 57, enemyFacing: 'LEFT', enemyPatience: 8, playerFacing: 'LEFT', playerHead: PLAYER_START, playerPatience: 8, maxRounds: 7 },
+    startBelt: [e('PEEK_FAR', 'DOWN'), e('BONK_HAMMER')],
+    fixedBelt: [e('PEEK_FAR', 'DOWN'), e('BONK_HAMMER'), e('BOOT_CHASE')],
     startFailure: 'too-far',
     winReason: 'KNOCKOUT',
   },
@@ -130,22 +135,22 @@ export const LESSON_PLANS: readonly LessonPlan[] = [
     name: 'Hide!',
     goal: 'Stay safe and win!',
     teaches: ['SHELL_HIDE'],
-    // The enemy hunts: Peek, Chase Hop, Mega Bonk, starting at head 59 facing left (bottom row). The start belt gets
-    // bonked on turn 5. With a Hidey Shell added, the spot is wiped and the Critter cannot be spotted while it hides:
-    // the player bonks first, on turn 12. Swapping the Shell for any other sticker loses (asserted). This lesson is
-    // the reason the player starts at cell 27: of the four middle cells, only 26 and 27 give a hunter layout that works.
+    // The enemy hunts: Far Peek Left, Mega Bonk, Chase Hop, patience 1, starting at head 48 facing left. The start belt
+    // is spotted and bonked; with a Hidey Shell added, the Critter is in its shell when the enemy looks, and the
+    // player's Frog Peek Right (sweeping 2, 4, ... tiles) then spots the enemy and bonks it. Swapping the Shell for
+    // any other sticker loses (asserted). Found by an engine search under the head rule.
     match: {
-      enemyBelt: [e('PEEK_HOP', 'DOWN'), e('BOOT_CHASE'), e('BONK_HAMMER')],
-      enemyHead: 59,
+      enemyBelt: [e('PEEK_FAR', 'LEFT'), e('BONK_HAMMER'), e('BOOT_CHASE')],
+      enemyHead: 48,
       enemyFacing: 'LEFT',
-      enemyPatience: 8,
+      enemyPatience: 1,
       playerFacing: 'LEFT',
       playerHead: PLAYER_START,
       playerPatience: 8,
-      maxRounds: 20,
+      maxRounds: 14,
     },
-    startBelt: [e('PEEK_HOP', 'DOWN'), e('BONK_HAMMER')],
-    fixedBelt: [e('PEEK_HOP', 'DOWN'), e('BONK_HAMMER'), e('SHELL_HIDE')],
+    startBelt: [e('PEEK_HOP', 'RIGHT'), e('BONK_HAMMER')],
+    fixedBelt: [e('PEEK_HOP', 'RIGHT'), e('BONK_HAMMER'), e('SHELL_HIDE')],
     startFailure: 'bonked',
     winReason: 'KNOCKOUT',
   },
