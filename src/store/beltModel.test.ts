@@ -4,6 +4,7 @@ import type { BeltEntry, SimulationState, StickerType } from '../core';
 import {
   buildSlots,
   canAddSticker,
+  canEditTries,
   canRemoveSticker,
   appendSticker,
   critterSizeText,
@@ -16,6 +17,7 @@ import {
   parseBeltKey,
   removeAt,
   setDirectionAt,
+  setPatienceAt,
   SLOT_COUNT,
   toBeltKey,
 } from './beltModel';
@@ -265,5 +267,83 @@ describe('nextSlotIndex for the Enemy', () => {
     expect(nextSlotIndex(sim, 'ENEMY')).toBe(1);
     sim.turnQueue = ['P-0'];
     expect(nextSlotIndex(sim, 'ENEMY')).toBeNull();
+  });
+});
+
+describe('own tries on a slot (per-sticker-patience)', () => {
+  const belt: BeltEntry[] = [
+    { type: 'PEEK_HOP', direction: 'RIGHT' },
+    { type: 'BONK_HAMMER', direction: 'UP' },
+    { type: 'PEEK_SPIN', direction: 'UP' },
+    { type: 'CLONE_EGG', direction: 'DOWN' },
+  ];
+
+  it('setPatienceAt sets the tries of a peek slot and leaves the others alone', () => {
+    const next = setPatienceAt(belt, 0, 5, 8);
+    expect(next[0]).toEqual({ type: 'PEEK_HOP', direction: 'RIGHT', patience: 5 });
+    expect(next.slice(1)).toEqual(belt.slice(1));
+    expect(belt[0]).toEqual({ type: 'PEEK_HOP', direction: 'RIGHT' }); // the input is not touched
+  });
+
+  it('a value equal to the default, or null, removes the slot\'s own value (no patience key at all)', () => {
+    const own = setPatienceAt(belt, 2, 3, 8);
+    for (const back of [setPatienceAt(own, 2, 8, 8), setPatienceAt(own, 2, null, 8)]) {
+      expect(back).toEqual(belt);
+      expect(Object.keys(back[2] ?? {})).toEqual(['type', 'direction']);
+    }
+    expect(setPatienceAt(own, 2, 5, 5)).toEqual(belt); // the default can be a level's, not only 8
+  });
+
+  it('a non-peek slot, a bad index or an invalid value returns the belt unchanged', () => {
+    expect(setPatienceAt(belt, 1, 4, 8)).toEqual(belt);
+    expect(setPatienceAt(belt, 3, 4, 8)).toEqual(belt);
+    expect(setPatienceAt(belt, 9, 4, 8)).toEqual(belt);
+    expect(setPatienceAt(belt, 0, 0, 8)).toEqual(belt);
+    expect(setPatienceAt(belt, 0, 17, 8)).toEqual(belt);
+    expect(setPatienceAt(belt, 0, 2.5, 8)).toEqual(belt);
+  });
+
+  it('setDirectionAt keeps a slot\'s tries', () => {
+    const own = setPatienceAt(belt, 0, 4, 8);
+    expect(setDirectionAt(own, 0, 'LEFT')[0]).toEqual({ type: 'PEEK_HOP', direction: 'LEFT', patience: 4 });
+  });
+
+  it('buildSlots shows the own tries of a peek, null otherwise', () => {
+    const slots = buildSlots(setPatienceAt(belt, 2, 3, 8));
+    expect(slots.map((s) => s.patience)).toEqual([null, null, 3, null, null, null]);
+  });
+
+  it('the belt key carries ~N only when set, and parses back', () => {
+    const own = setPatienceAt(setPatienceAt(belt, 0, 5, 8), 2, 3, 8);
+    expect(toBeltKey(own)).toBe('PEEK_HOP:RIGHT~5,BONK_HAMMER,PEEK_SPIN~3,CLONE_EGG:DOWN');
+    expect(parseBeltKey(toBeltKey(own))).toEqual(own);
+  });
+
+  it('existing keys are unchanged', () => {
+    expect(toBeltKey(belt)).toBe('PEEK_HOP:RIGHT,BONK_HAMMER,PEEK_SPIN,CLONE_EGG:DOWN');
+    expect(parseBeltKey('PEEK_HOP:RIGHT,BONK_HAMMER,PEEK_SPIN,CLONE_EGG:DOWN')).toEqual(belt);
+  });
+
+  it.each(['PEEK_HOP:RIGHT~0', 'PEEK_HOP:RIGHT~17', 'PEEK_HOP:RIGHT~x', 'PEEK_HOP:RIGHT~', 'PEEK_HOP:RIGHT~2.5', 'BONK_HAMMER~4'])(
+    'ignores an invalid or misplaced tries value in %s',
+    (key) => {
+      const [entry] = parseBeltKey(key);
+      expect(entry).toBeDefined();
+      expect(entry?.patience).toBeUndefined();
+      expect(Object.keys(entry ?? {})).toEqual(['type', 'direction']);
+    },
+  );
+
+  it('only a peek in a match the player can edit gets the stepper (no Bonk, Egg, Shell, Hop, Chase, empty slot or lesson)', () => {
+    const peeks: StickerType[] = ['PEEK_HOP', 'PEEK_FAR', 'PEEK_SPIN'];
+    const others: StickerType[] = ['BONK_HAMMER', 'CLONE_EGG', 'SHELL_HIDE', 'BOOT_SLIDE', 'BOOT_CHASE'];
+    for (const type of peeks) {
+      expect(canEditTries(type, 'CUSTOM')).toBe(true);
+      expect(canEditTries(type, 'CAMPAIGN')).toBe(true);
+      expect(canEditTries(type, 'DAILY')).toBe(true);
+      expect(canEditTries(type, 'LESSON')).toBe(false);
+    }
+    for (const type of others) expect(canEditTries(type, 'CUSTOM')).toBe(false);
+    expect(canEditTries(null, 'CUSTOM')).toBe(false);
   });
 });

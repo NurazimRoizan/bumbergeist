@@ -9,15 +9,13 @@ import { useGameStore } from '../store/useGameStore';
 const MESSAGES: Readonly<Record<UndoEntry['kind'], string>> = {
   BELT: 'Stickers changed',
   FACING: 'Start direction changed',
-  PATIENCE: 'Patience changed',
 };
 
 /** Puts the value from before the edit back through the same store action the edit used. */
 const applyUndo = (entry: UndoEntry): void => {
   const game = useGameStore.getState();
   if (entry.kind === 'BELT') game.setSpeciesBelt(entry.species, entry.previous);
-  else if (entry.kind === 'FACING') game.setFacing(entry.species, entry.previous);
-  else game.setPatience(entry.species, entry.previous);
+  else game.setFacing(entry.species, entry.previous);
 };
 
 /**

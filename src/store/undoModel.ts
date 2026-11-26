@@ -6,8 +6,7 @@ export const UNDO_WINDOW_MS = 5000;
 /** What to put back, with the value as it was before the edit. Pure data, no store access. */
 export type UndoEntry =
   | { kind: 'BELT'; species: SpeciesId; previous: readonly BeltEntry[]; expiresAt: number }
-  | { kind: 'FACING'; species: SpeciesId; previous: StartFacing; expiresAt: number }
-  | { kind: 'PATIENCE'; species: SpeciesId; previous: number; expiresAt: number };
+  | { kind: 'FACING'; species: SpeciesId; previous: StartFacing; expiresAt: number };
 
 export const captureBelt = (species: SpeciesId, previous: readonly BeltEntry[], now: number): UndoEntry => ({
   kind: 'BELT',
@@ -18,13 +17,6 @@ export const captureBelt = (species: SpeciesId, previous: readonly BeltEntry[], 
 
 export const captureFacing = (species: SpeciesId, previous: StartFacing, now: number): UndoEntry => ({
   kind: 'FACING',
-  species,
-  previous,
-  expiresAt: now + UNDO_WINDOW_MS,
-});
-
-export const capturePatience = (species: SpeciesId, previous: number, now: number): UndoEntry => ({
-  kind: 'PATIENCE',
   species,
   previous,
   expiresAt: now + UNDO_WINDOW_MS,

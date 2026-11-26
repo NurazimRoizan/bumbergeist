@@ -5,6 +5,7 @@ import type { BeltEntry, Direction, SpeciesId, StartFacing, StickerType } from '
 import {
   appendSticker,
   canAddSticker,
+  canEditTries,
   canRemoveSticker,
   critterSizeText,
   defaultEntry,
@@ -14,17 +15,17 @@ import {
   parseBeltKey,
   removeAt,
   setDirectionAt,
+  setPatienceAt,
 } from '../store/beltModel';
 import { useEditorStore, validSelectionIndex } from '../store/editorStore';
 import { selectBeltKeyOf, selectHasHammerOf, selectMatchId, selectOpponentId, selectPlayback } from '../store/selectors';
-import { captureBelt, captureFacing, capturePatience } from '../store/undoModel';
+import { captureBelt, captureFacing } from '../store/undoModel';
 import { useGameStore } from '../store/useGameStore';
 import { Belt } from './Belt';
 import { DragLayer } from './DragLayer';
 import { registerDropHandlers } from './drag/dragController';
 import { useDragStore } from './drag/dragStore';
 import { Nudge } from './Nudge';
-import { PatienceControl } from './PatienceControl';
 import { PickerPanel } from './PickerPanel';
 import { SandboxPanel } from './SandboxPanel';
 import { usePhoneLayout } from './phone/usePhoneLayout';
@@ -101,10 +102,16 @@ export function Dock() {
   const hasHammer = useGameStore(HAMMER_SELECTORS[target]);
   const types = useMemo(() => parseBeltKey(beltKey), [beltKey]);
 
+  // The species default tries (the level's, or 8): what a peek slot without its own number uses.
+  const defaultTries = useGameStore((s) => s.sim.species[target].maxPeekMisses);
+
   const selectedIndex = validSelectionIndex(selection, matchId, target, types.length);
   const selectedEntry = selectedIndex === null ? undefined : types[selectedIndex];
   const selectedDirection: Direction | null =
     selectedEntry !== undefined && getSticker(selectedEntry.type).directional ? selectedEntry.direction : null;
+
+  // The tries row: a peek sticker outside a tutorial lesson, showing the slot's own number or the default.
+  const selectedTries = selectedEntry !== undefined && canEditTries(selectedEntry.type, opponentId) ? (selectedEntry.patience ?? defaultTries) : null;
 
   // A selection from another match, species or a slot that no longer exists is dropped.
   useEffect(() => {
@@ -187,9 +194,10 @@ export function Dock() {
 
   /**
    * Replaces the belt at once. If the store accepts it (it restarts the match), remember the old
-   * belt for Undo and keep `keepSelected` selected in the new match. Returns whether it applied.
+   * belt for Undo and keep `keepSelected` selected in the new match (`keepEditor`: and the phone editor open).
+   * Returns whether it applied.
    */
-  const applyBelt = (next: BeltEntry[], keepSelected: number | null, wobble: boolean): boolean => {
+  const applyBelt = (next: BeltEntry[], keepSelected: number | null, wobble: boolean, keepEditor = false): boolean => {
     const before = currentBelt();
     const matchBefore = useGameStore.getState().matchId;
     setSpeciesBelt(target, next);
@@ -197,7 +205,7 @@ export function Dock() {
     if (matchAfter === matchBefore) return false; // the store ignored it
     pushUndo(captureBelt(target, before, Date.now()), Date.now());
     if (keepSelected === null) clearSelection();
-    else select({ index: keepSelected, matchId: matchAfter, species: target }, { wobble });
+    else select({ index: keepSelected, matchId: matchAfter, species: target }, { wobble, direction: keepEditor });
     return true;
   };
 
@@ -210,19 +218,10 @@ export function Dock() {
     clearSelection();
   };
 
-  const applyPatience = (misses: number): void => {
-    const game = useGameStore.getState();
-    const previous = game.sim.species[target].maxPeekMisses;
-    game.setPatience(target, misses);
-    if (useGameStore.getState().matchId === game.matchId) return;
-    pushUndo(capturePatience(target, previous, Date.now()), Date.now());
-    clearSelection();
-  };
-
   const selectSlot = (index: number, viaKeyboard: boolean): void => {
     const entry = types[index];
     // On a phone, tapping a directional slot shows its direction cross in the panel; adding a sticker does not.
-    const opensCross = phone && entry !== undefined && getSticker(entry.type).directional;
+    const opensCross = phone && entry !== undefined && (getSticker(entry.type).directional || canEditTries(entry.type, opponentId));
     if (selectedIndex === index) {
       if (opensCross && !directionOpen) {
         select({ index, matchId, species: target }, { direction: true });
@@ -266,6 +265,12 @@ export function Dock() {
       // On a phone one tap on the cross is the whole job: the editor closes and the sticker cards come back (D38).
       if (phone) closeSelection(selectedIndex);
     }
+  };
+
+  const changeTries = (tries: number): void => {
+    if (selectedIndex === null) return;
+    // One tap on the phone is not the whole job (unlike a direction), so the editor stays open for more.
+    if (applyBelt(setPatienceAt(currentBelt(), selectedIndex, tries, defaultTries), selectedIndex, false, true)) getAudio().play('uiTap');
   };
 
   const moveSelected = (delta: -1 | 1): void => {
@@ -319,10 +324,10 @@ export function Dock() {
   const idleCaption = isCustom && matchFresh ? `Tap a tile to set where ${targetName} start!` : '';
 
   // Phone layout: the cross shows after a tap on a directional slot; otherwise the cards, while the picker is open.
-  const showCross = phone && selectedEntry !== undefined && selectedDirection !== null && directionOpen && !dragging;
+  const showCross = phone && selectedEntry !== undefined && (selectedDirection !== null || selectedTries !== null) && directionOpen && !dragging;
   const showCards = phone && pickerOpen && !showCross;
   const panelText = showCross
-    ? `${stickerName(selectedEntry.type)}: which way?`
+    ? `${stickerName(selectedEntry.type)}: ${selectedDirection === null ? 'how many tries?' : 'which way?'}`
     : captionType !== null
       ? SHORT_TIPS[captionType]
       : hint !== ''
@@ -355,8 +360,10 @@ export function Dock() {
                 <SlotEditor
                   type={selectedEntry.type}
                   direction={selectedDirection}
+                  tries={selectedTries}
                   takeFocus={focusPopover}
                   onDirection={changeDirection}
+                  onTries={changeTries}
                   onSame={() => closeSelection(selectedIndex)}
                 />
               ) : (
@@ -385,8 +392,6 @@ export function Dock() {
         onOpenPicker={phone ? openPickerFromSlot : undefined}
         pulseEmpty={phone && !pickerSeen && !pickerOpen}
       />
-      {/* Levels and puzzles: the player's patience. The sandbox panel has its own steppers; lessons keep theirs fixed. */}
-      {(opponentId === 'CAMPAIGN' || opponentId === 'DAILY') && <PatienceControl onChange={applyPatience} />}
       {phone && selectedIndex !== null && (
         <SlotMoves
           canMoveLeft={selectedIndex > 0}
@@ -401,11 +406,13 @@ export function Dock() {
           index={selectedIndex}
           beltElement={beltElement}
           direction={selectedDirection}
+          tries={selectedTries}
           canMoveLeft={selectedIndex > 0}
           canMoveRight={selectedIndex < types.length - 1}
           canRemove={canRemoveSticker(types.length)}
           takeFocus={focusPopover}
           onDirection={changeDirection}
+          onTries={changeTries}
           onMoveLeft={() => moveSelected(-1)}
           onMoveRight={() => moveSelected(1)}
           onRemove={removeSelected}
@@ -414,7 +421,7 @@ export function Dock() {
       )}
       {!phone && <Toybox full={!canAddSticker(types.length, beltLimit)} availability={availability} onAdd={addSticker} onPreview={setCaption} onLocked={explainLocked} />}
       {isCustom && (
-        <SandboxPanel target={target} onTarget={setEditTarget} onFacing={applyFacing} onPatience={applyPatience} />
+        <SandboxPanel target={target} onTarget={setEditTarget} onFacing={applyFacing} />
       )}
       <DragLayer />
     </section>

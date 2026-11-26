@@ -1,5 +1,5 @@
 import { areTorusAdjacent, BOARD_SIZE, GRID_WIDTH, oppositeOf, stepCell, toRowCol, wrapAddress } from './address';
-import { validateBelt } from './stickers';
+import { MAX_PEEK_PATIENCE, MIN_PEEK_PATIENCE, validateBelt } from './stickers';
 import type {
   BoardCell,
   Critter,
@@ -23,8 +23,8 @@ export const DEFAULT_FACING: Readonly<Record<SpeciesId, StartFacing>> = { PLAYER
 
 /** Peek patience: misses in a row before the belt moves on. Presets always use the default. */
 export const DEFAULT_PEEK_PATIENCE = 8;
-export const MIN_PEEK_PATIENCE = 1;
-export const MAX_PEEK_PATIENCE = 16;
+// The range lives in stickers.ts (a slot's own tries use it too); re-exported so callers keep importing it from here.
+export { MAX_PEEK_PATIENCE, MIN_PEEK_PATIENCE };
 export const DEFAULT_PATIENCE: Readonly<Record<SpeciesId, number>> = {
   PLAYER: DEFAULT_PEEK_PATIENCE,
   ENEMY: DEFAULT_PEEK_PATIENCE,

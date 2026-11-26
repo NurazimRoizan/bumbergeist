@@ -3,7 +3,6 @@ import type { BeltEntry } from '../core';
 import {
   captureBelt,
   captureFacing,
-  capturePatience,
   coalesce,
   isExpired,
   UNDO_WINDOW_MS,
@@ -19,9 +18,8 @@ describe('capture', () => {
     expect(entry).toEqual({ kind: 'BELT', species: 'PLAYER', previous: belt('PEEK_HOP', 'BONK_HAMMER'), expiresAt: 1000 + UNDO_WINDOW_MS });
   });
 
-  it('captures facing and patience', () => {
+  it('captures facing', () => {
     expect(captureFacing('ENEMY', 'DOWN', 0)).toMatchObject({ kind: 'FACING', previous: 'DOWN' });
-    expect(capturePatience('ENEMY', 8, 0)).toMatchObject({ kind: 'PATIENCE', previous: 8 });
   });
 });
 
@@ -56,7 +54,7 @@ describe('coalesce', () => {
 
   it('replaces the entry when the kind or the species differs', () => {
     const first = captureFacing('PLAYER', 'LEFT', 0);
-    const otherKind = capturePatience('PLAYER', 8, 10);
+    const otherKind = captureBelt('PLAYER', belt('PEEK_HOP', 'BONK_HAMMER'), 10);
     const otherSpecies = captureFacing('ENEMY', 'LEFT', 10);
     expect(coalesce(first, otherKind, 10)).toBe(otherKind);
     expect(coalesce(first, otherSpecies, 10)).toBe(otherSpecies);

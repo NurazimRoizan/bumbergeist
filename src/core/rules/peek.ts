@@ -1,6 +1,6 @@
 import { DIRECTIONS, stepCell } from '../address';
 import { DEFAULT_PEEK_PATIENCE, opponentOf } from '../state';
-import type { Critter, Direction, SimulationState } from '../types';
+import type { Critter, Direction, SimulationState, Sticker } from '../types';
 import type { RuleFn, RuleOutcome } from './types';
 
 export const MAX_COMBO_STEPS = 6;
@@ -8,8 +8,8 @@ export const HOP_OFFSET = 2;
 export const FAR_OFFSET = 5;
 /**
  * A missed Peek repeats (the belt rewinds to it) only while the Critter is still searching:
- * nothing spotted yet and fewer than species.maxPeekMisses misses in a row (8 unless the
- * Custom Sandbox changed it). After that the belt moves on, so a belt can walk (Chase Hop)
+ * nothing spotted yet and fewer than the slot's own tries (per-sticker-patience) in a row, or
+ * species.maxPeekMisses when the slot has none (8 unless a level or the Custom Sandbox says otherwise). After that the belt moves on, so a belt can walk (Chase Hop)
  * or hatch instead of searching forever.
  */
 export const MAX_PEEK_MISSES = DEFAULT_PEEK_PATIENCE;
@@ -50,6 +50,7 @@ const probe = (
   critter: Critter,
   cursor: number,
   direction: Direction | null,
+  slot: Sticker,
   distance: number | null = null,
 ): RuleOutcome => {
   critter.probeCursor = cursor;
@@ -64,12 +65,12 @@ const probe = (
   if (!hit) {
     // A missed Peek keeps its belt slot while the Critter is still searching: step.ts already
     // advanced pc, so rewind it. It gives up (moves on) once an enemy is spotted or after
-    // MAX_PEEK_MISSES misses in a row.
+    // the slot's own tries (or the species' maxPeekMisses when it has none) misses in a row.
     critter.missStreak += 1;
     const lockId = state.species[critter.species].lockedTargetCritterId;
     const lockedTarget = lockId === null ? undefined : state.critters[lockId];
     const holdsLock = lockedTarget !== undefined && lockedTarget.status !== 'DEAD';
-    if (!holdsLock && critter.missStreak < state.species[critter.species].maxPeekMisses) {
+    if (!holdsLock && critter.missStreak < (slot.patience ?? state.species[critter.species].maxPeekMisses)) {
       const beltLength = state.species[critter.species].belt.length;
       critter.pc = (critter.pc + beltLength - 1) % beltLength;
     } else {
@@ -121,13 +122,13 @@ const probe = (
 
 export const executePeekHop: RuleFn = (state, critter, slot) => {
   const distance = peekDistance(critter, HOP_OFFSET);
-  return probe(state, critter, peekCell(critter, slot.direction, distance), slot.direction, distance);
+  return probe(state, critter, peekCell(critter, slot.direction, distance), slot.direction, slot, distance);
 };
 
 export const executePeekFar: RuleFn = (state, critter, slot) => {
   const distance = peekDistance(critter, FAR_OFFSET);
-  return probe(state, critter, peekCell(critter, slot.direction, distance), slot.direction, distance);
+  return probe(state, critter, peekCell(critter, slot.direction, distance), slot.direction, slot, distance);
 };
 
-export const executePeekSpin: RuleFn = (state, critter) =>
-  probe(state, critter, chooseSpinCell(state, critter), null);
+export const executePeekSpin: RuleFn = (state, critter, slot) =>
+  probe(state, critter, chooseSpinCell(state, critter), null, slot);

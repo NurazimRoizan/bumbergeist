@@ -25,6 +25,8 @@ Enemy belts are affected the same way. An enemy that "peeks right then chases" o
 
 ## D3. Adjustable patience (requirement 3)
 
+> Amended by per-sticker-patience: the tries are per peek sticker and edited in its popup. The saved preference, `withSavedPatience`, `PatienceControl`, the sandbox patience stepper, `setPatience` and the PATIENCE undo kind were removed; only the species default (`maxPeekMisses`) remains.
+
 State:
 
 - `useGameStore.patience: Record<SpeciesId, number>` already exists and `setPatience(species, misses)` already works, but only when `opponentId === 'CUSTOM'` (the sandbox).

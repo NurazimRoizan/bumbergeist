@@ -109,7 +109,7 @@ export function createTutorialController(deps: TutorialControllerDeps): Tutorial
         const g = () => game.getState();
         for (const species of ['PLAYER', 'ENEMY'] as const) {
           if (snapshot.facing[species] !== g().facing[species]) g().setFacing(species, snapshot.facing[species]);
-          if (snapshot.patience[species] !== g().patience[species]) g().setPatience(species, snapshot.patience[species]);
+          // No patience here: the sandbox default is fixed now (own tries live on the stickers, which the belt restore keeps).
         }
         for (const species of ['PLAYER', 'ENEMY'] as const) {
           const head = snapshot.startHead[species];

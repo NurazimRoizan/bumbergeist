@@ -416,3 +416,42 @@ describe('adjustable Peek patience (species.maxPeekMisses)', () => {
     expect(seen).toEqual([[0, 1], [0, 2], [1, 0]]);
   });
 });
+
+describe('own tries per slot (per-sticker-patience)', () => {
+  const missStreaks = (belt: Parameters<typeof makeState>[0], steps: number): Array<[number, number]> => {
+    let s = makeState(belt, ['SHELL_HIDE', 'SHELL_HIDE']);
+    const seen: Array<[number, number]> = [];
+    for (let i = 0; i < steps; i++) {
+      s = stepSimulation(s).nextState; // P misses or moves on
+      const p = getCritter(s, 'P-0');
+      seen.push([p.pc, p.missStreak]);
+      s = stepSimulation(s).nextState; // E acts
+    }
+    return seen;
+  };
+
+  it("the slot's own tries beat the species default", () => {
+    const own = [{ type: 'PEEK_HOP' as const, direction: 'RIGHT' as const, patience: 2 }, 'BOOT_CHASE' as const, 'BONK_HAMMER' as const];
+    expect(missStreaks(own, 2)).toEqual([[0, 1], [1, 0]]);
+    expect(missStreaks(['PEEK_HOP', 'BOOT_CHASE', 'BONK_HAMMER'], 2)).toEqual([[0, 1], [0, 2]]);
+  });
+
+  it('two peek slots on one belt give up after their own number of misses', () => {
+    const belt = [
+      { type: 'PEEK_HOP' as const, direction: 'RIGHT' as const, patience: 2 },
+      { type: 'PEEK_FAR' as const, direction: 'RIGHT' as const, patience: 3 },
+      'BONK_HAMMER' as const,
+    ];
+    // Slot 0 repeats once, gives up at its 2nd miss (count back to 0); slot 1 repeats twice, gives up at its 3rd.
+    expect(missStreaks(belt, 5)).toEqual([[0, 1], [1, 0], [1, 1], [1, 2], [2, 0]]);
+  });
+
+  it('a belt with no own tries plays exactly like one with the default written on every peek', () => {
+    const plain = missStreaks(['PEEK_HOP', 'PEEK_SPIN', 'BONK_HAMMER'], 20);
+    const explicit = missStreaks(
+      [{ type: 'PEEK_HOP', direction: 'RIGHT', patience: 8 }, { type: 'PEEK_SPIN', direction: 'UP', patience: 8 }, 'BONK_HAMMER'],
+      20,
+    );
+    expect(explicit).toEqual(plain);
+  });
+});

@@ -37,12 +37,16 @@ export interface Sticker {
    * Non-directional stickers always hold the canonical UP, which rules ignore.
    */
   readonly direction: Direction;
+  /** Belt slot of a Peek (Frog, Far, Dizzy) only: its own tries (1 to 16). Absent: the species' maxPeekMisses. */
+  readonly patience?: number;
 }
 
 /** Plain-data form of a belt slot, used by presets, the store and the UI. */
 export interface BeltEntry {
   readonly type: StickerType;
   readonly direction: Direction;
+  /** Own tries of a peek slot, only present when set (see Sticker.patience). */
+  readonly patience?: number;
 }
 
 export type CritterStatus = 'AWAKE' | 'SLEEPING' | 'SHIELDED' | 'DEAD';
@@ -174,6 +178,7 @@ export type EngineError =
   | { code: 'BELT_TOO_SHORT'; length: number }
   | { code: 'BELT_TOO_LONG'; length: number }
   | { code: 'BELT_BAD_DIRECTION'; index: number }
+  | { code: 'BELT_BAD_PATIENCE'; index: number }
   | { code: 'BAD_PATIENCE'; species: SpeciesId }
   | { code: 'SPAWN_OVERLAP' }
   | { code: 'SPAWN_BAD_HEAD'; species: SpeciesId };

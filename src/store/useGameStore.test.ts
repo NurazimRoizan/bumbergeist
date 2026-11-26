@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createClock } from './clock';
 import { createGameStore, DEFAULT_PLAYER_BELT, SANDBOX_FACING, SANDBOX_HEADS, TICK_MS } from './useGameStore';
-import type { StickerType } from '../core';
+import { entriesOf } from '../core';
+import type { BeltEntry, StickerType } from '../core';
+import { setPatienceAt } from './beltModel';
 import { LEVELS } from '../campaign/levels';
 
 /** Campaign level 1, with the default player belt: a board that is not the sandbox (the old preset Levels are gone, D115). */
@@ -783,43 +785,64 @@ describe('start cell (sandbox)', () => {
   });
 });
 
-describe('Peek patience (sandbox)', () => {
-  it('the enemy patience is ignored outside the sandbox', () => {
-    const { get } = setup();
-    toLevel(get);
-    const sim = get().sim;
-    const before = get().patience;
-    get().setPatience('ENEMY', 3);
-    expect(get().sim).toBe(sim);
-    expect(get().patience).toEqual(before);
-  });
+describe('own tries on a peek slot (per-sticker-patience)', () => {
+  const own = (patience: number): BeltEntry[] => [
+    { type: 'PEEK_HOP', direction: 'RIGHT', patience },
+    { type: 'BONK_HAMMER', direction: 'UP' },
+    { type: 'CLONE_EGG', direction: 'RIGHT' },
+  ];
 
-  it('sets a species patience, restarts the match and survives belt edits and resets', () => {
+  it('editing a slot\'s tries restarts the match, leaves the species default alone and is kept by belt edits and resets', () => {
     const { get, clock } = setup();
     get().selectOpponent('CUSTOM');
     get().play();
     const id = get().matchId;
-    get().setPatience('PLAYER', 3);
-    expect(get().patience.PLAYER).toBe(3);
-    expect(get().sim.species.PLAYER.maxPeekMisses).toBe(3);
+    get().setPlayerBelt(own(3));
+    expect(get().sim.species.PLAYER.belt[0]?.patience).toBe(3);
+    expect(get().sim.species.PLAYER.maxPeekMisses).toBe(8);
+    expect(get().patience.PLAYER).toBe(8);
     expect(get().playback).toBe('idle');
     expect(clock.isRunning()).toBe(false);
     expect(get().matchId).toBe(id + 1);
 
-    get().addSticker('PEEK_FAR');
-    expect(get().patience.PLAYER).toBe(3);
+    get().addSticker('SHELL_HIDE');
+    expect(entriesOf(get().sim.species.PLAYER.belt)[0]).toEqual({ type: 'PEEK_HOP', direction: 'RIGHT', patience: 3 });
     get().reset();
-    expect(get().sim.species.PLAYER.maxPeekMisses).toBe(3);
+    expect(get().sim.species.PLAYER.belt[0]?.patience).toBe(3);
   });
 
-  it('rejects out-of-range values, and the sandbox after a level starts from 8 again', () => {
+  it('putting the previous belt back (what Undo does) removes the slot\'s tries again', () => {
     const { get } = setup();
     get().selectOpponent('CUSTOM');
-    get().setPatience('ENEMY', 0);
-    get().setPatience('ENEMY', 17);
-    expect(get().patience.ENEMY).toBe(8);
-    get().setPatience('ENEMY', 16);
-    expect(get().patience.ENEMY).toBe(16);
+    const before = entriesOf(get().sim.species.PLAYER.belt);
+    get().setSpeciesBelt('PLAYER', setPatienceAt(before, 0, 3, 8));
+    expect(entriesOf(get().sim.species.PLAYER.belt)[0]?.patience).toBe(3);
+    get().setSpeciesBelt('PLAYER', before);
+    expect(entriesOf(get().sim.species.PLAYER.belt)).toEqual(before);
+  });
+
+  it('an invalid value changes nothing', () => {
+    const { get } = setup();
+    get().selectOpponent('CUSTOM');
+    const sim = get().sim;
+    get().setPlayerBelt(own(0));
+    get().setPlayerBelt(own(17));
+    expect(get().sim).toBe(sim);
+  });
+
+  it('works on the sandbox enemy belt and in a campaign level, with the level\'s default behind it', () => {
+    const { get } = setup();
+    get().selectOpponent('CUSTOM');
+    get().setCustomEnemyBelt(own(2));
+    expect(get().sim.species.ENEMY.belt[0]?.patience).toBe(2);
+    toLevel(get);
+    get().setPlayerBelt(own(5));
+    expect(get().sim.species.PLAYER.belt[0]?.patience).toBe(5);
+    expect(get().patience.PLAYER).toBe(get().sim.species.PLAYER.maxPeekMisses);
+  });
+
+  it('the sandbox after a level starts from 8 again', () => {
+    const { get } = setup();
     toLevel(get);
     get().selectOpponent('CUSTOM');
     expect(get().patience).toEqual({ PLAYER: 8, ENEMY: 8 });
@@ -834,7 +857,6 @@ describe('resetSandbox (D114)', () => {
     get().setPlayerBelt(['PEEK_FAR', 'BONK_HAMMER', 'SHELL_HIDE', 'CLONE_EGG']);
     get().setCustomEnemyBelt(['PEEK_HOP', 'CLONE_EGG', 'BONK_HAMMER']);
     get().setFacing('ENEMY', 'RIGHT');
-    get().setPatience('PLAYER', 3);
     get().setEditTarget('ENEMY');
     expect(get().placeStart(5)).toBe(true);
     const before = get().matchId;

@@ -19,6 +19,7 @@ interface SlotProps {
   isSelected: boolean;
   /** The belt is parked on this Peek because the last one missed. */
   misses: number;
+  /** The Critter's default tries; a slot with its own (`slot.patience`) uses that instead. */
   patience: number;
   /** Bumped on every select, so the wobble animation restarts. */
   wobbleToken: number;
@@ -43,6 +44,8 @@ export function Slot({ slot, displayNumber, index, isNext, isSelected, misses, p
 
   const sticker = getSticker(slot.type);
   const isSearching = isNext && misses > 0;
+  // A peek with its own tries shows those; everything else shows the Critter's default.
+  const tries = slot.patience ?? patience;
   const classes = [
     'nb-button',
     'slot',
@@ -58,7 +61,7 @@ export function Slot({ slot, displayNumber, index, isNext, isSelected, misses, p
     (slot.direction === null ? '' : `, facing ${DIRECTION_WORD[slot.direction]}`) +
     `.${isSelected ? ' Selected.' : ' Tap to change it.'}` +
     (isNext ? ' Runs next.' : '') +
-    (isSearching ? ` Searching: ${misses} of ${patience} misses so far.` : '');
+    (isSearching ? ` Searching: ${misses} of ${tries} tries so far.` : '');
 
   return (
     <button
@@ -98,7 +101,7 @@ export function Slot({ slot, displayNumber, index, isNext, isSelected, misses, p
         {isSearching && !isSelected && (
           <span className="slot__search">
             {'\u{1F50E}'}
-            {misses}/{patience}
+            {misses}/{tries}
           </span>
         )}
       </span>

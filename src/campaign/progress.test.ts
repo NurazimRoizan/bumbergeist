@@ -7,6 +7,7 @@ import {
   SPEED_UNLOCKS,
   newlyUnlocked,
   newlyUnlockedSpeed,
+  parseBelt,
   parseProgress,
   recordOf,
   recordResult,
@@ -187,5 +188,27 @@ describe('earned speed', () => {
     expect(newlyUnlockedSpeed(after, recordResult(after, L6, win()))).toBeNull();
     expect(newlyUnlockedSpeed(before, recordResult(before, L6, loss))).toBeNull();
     expect(newlyUnlockedSpeed(wonUpTo(11), wonUpTo(12))).toBe(4);
+  });
+});
+describe('parseBelt keeps a valid own tries value (per-sticker-patience)', () => {
+  it('keeps patience on a peek, so a saved belt round-trips', () => {
+    const belt: BeltEntry[] = [{ type: 'PEEK_FAR', direction: 'LEFT', patience: 3 }, { type: 'BONK_HAMMER', direction: 'UP' }];
+    expect(parseBelt(JSON.parse(JSON.stringify(belt)))).toEqual(belt);
+  });
+
+  it.each([0, 17, 2.5, '4', null, true])('drops an invalid patience (%s) without rejecting the belt', (patience) => {
+    const parsed = parseBelt([{ type: 'PEEK_HOP', direction: 'UP', patience }, { type: 'BONK_HAMMER', direction: 'UP' }]);
+    expect(parsed).toEqual([{ type: 'PEEK_HOP', direction: 'UP' }, { type: 'BONK_HAMMER', direction: 'UP' }]);
+  });
+
+  it('drops patience on a sticker that cannot have it, and old belts parse as before', () => {
+    expect(parseBelt([{ type: 'BONK_HAMMER', direction: 'UP', patience: 4 }, BELT[0]])).toEqual([{ type: 'BONK_HAMMER', direction: 'UP' }, BELT[0]]);
+    expect(parseBelt(BELT)).toEqual(BELT);
+  });
+
+  it('a result remembers the tries in the last belt', () => {
+    const belt: BeltEntry[] = [{ type: 'PEEK_HOP', direction: 'DOWN', patience: 5 }, { type: 'BONK_HAMMER', direction: 'UP' }];
+    const p = recordResult(EMPTY_PROGRESS, L1, win({ belt }));
+    expect(parseProgress(serializeProgress(p)).levels['C1-1']?.lastBelt).toEqual(belt);
   });
 });

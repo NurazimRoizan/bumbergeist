@@ -170,7 +170,7 @@ describe('leaving a lesson early', () => {
     expect(g.sim.maxRounds).toBe(18);
     expect(g.sim.critters['P-0']?.bodyCells[0]).toBe(29);
     expect(g.patience.ENEMY).toBe(5); // the level's own, not the lesson's
-    expect(g.patience.PLAYER).toBe(8); // the player's saved choice (default 8) replaces the level's
+    expect(g.patience.PLAYER).toBe(2); // the level's own
     rig.stop();
   });
 
@@ -181,7 +181,6 @@ describe('leaving a lesson early', () => {
     g().selectOpponent('CUSTOM');
     g().setCustomEnemyBelt([{ type: 'PEEK_SPIN', direction: 'UP' }, { type: 'BONK_HAMMER', direction: 'UP' }, { type: 'CLONE_EGG', direction: 'DOWN' }]);
     g().setFacing('ENEMY', 'DOWN');
-    g().setPatience('PLAYER', 3);
     g().setEditTarget('ENEMY');
     expect(g().placeStart(60)).toBe(true);
     g().setEditTarget('PLAYER');

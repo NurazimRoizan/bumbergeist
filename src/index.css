@@ -1193,10 +1193,15 @@ body.is-dragging .nb-button {
   gap: var(--gap);
 }
 
-/* The patience control beside the belt on levels and puzzles: the sandbox stepper with the number between the buttons. */
-.patience {
+/* The tries row in a peek sticker's popup: magnifier, minus, the number, plus. */
+.tries-row {
   align-items: center;
   justify-content: center;
+}
+
+.tries-row__value {
+  min-width: 4.5em;
+  text-align: center;
 }
 
 /* Four buttons in a line: left, up, down, right. */
@@ -2288,8 +2293,10 @@ html[data-theme='bath-light'] .level-button {
   /* The direction cross, centered in the panel. */
   .slot-editor {
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
+    gap: 8px;
     padding: 0 12px 10px;
   }
   .slot-editor .dpad {

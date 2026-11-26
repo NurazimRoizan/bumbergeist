@@ -4,6 +4,10 @@ import type { BeltEntry, Direction, Result, Sticker, StickerType } from './types
 export const MIN_BELT_LENGTH = 2;
 export const MAX_BELT_LENGTH = 6;
 
+/** Tries a Peek puts up with: misses in a row before the belt moves on (1 to 16). Defined here because state.ts imports this file. */
+export const MIN_PEEK_PATIENCE = 1;
+export const MAX_PEEK_PATIENCE = 16;
+
 /** Direction stored on stickers that have none; rules ignore it and the UI hides it. */
 const CANONICAL_DIRECTION: Direction = 'UP';
 
@@ -95,6 +99,11 @@ export const STICKER_TYPES: readonly StickerType[] = [
   'BOOT_CHASE',
 ];
 
+/** The stickers that search, and so the only ones that can carry their own tries. */
+export const PEEK_TYPES: readonly StickerType[] = ['PEEK_HOP', 'PEEK_FAR', 'PEEK_SPIN'];
+
+export const isPeekType = (type: StickerType): boolean => PEEK_TYPES.includes(type);
+
 /** The catalog entry for a type, carrying its default direction. */
 export const getSticker = (type: StickerType): Sticker => STICKER_CATALOG[type];
 
@@ -109,15 +118,27 @@ export const isDirection = (value: string): value is Direction =>
 export const makeBelt = (items: readonly (StickerType | BeltEntry)[]): Sticker[] =>
   items.map((item) => {
     const catalog = getSticker(typeof item === 'string' ? item : item.type);
-    if (typeof item === 'string' || !catalog.directional) return catalog;
-    return item.direction === catalog.direction ? catalog : { ...catalog, direction: item.direction };
+    if (typeof item === 'string') return catalog;
+    // Own tries are kept for peeks only. A spread when present, so catalog objects are reused when there is nothing to add.
+    const patience = isPeekType(catalog.type) ? item.patience : undefined;
+    const changesDirection = catalog.directional && item.direction !== catalog.direction;
+    if (!changesDirection && patience === undefined) return catalog;
+    return {
+      ...catalog,
+      ...(changesDirection ? { direction: item.direction } : {}),
+      ...(patience === undefined ? {} : { patience }),
+    };
   });
 
-/** A belt back as plain data (type and direction per slot). */
+/** A belt back as plain data (type and direction per slot; own tries only on slots that have them, so old belts compare equal). */
 export const entriesOf = (belt: readonly Sticker[]): BeltEntry[] =>
-  belt.map((sticker) => ({ type: sticker.type, direction: sticker.direction }));
+  belt.map((sticker) =>
+    sticker.patience === undefined
+      ? { type: sticker.type, direction: sticker.direction }
+      : { type: sticker.type, direction: sticker.direction, patience: sticker.patience },
+  );
 
-/** Returns the belt unchanged when its length is 2..6 and every direction is valid, else a typed error. */
+/** Returns the belt unchanged when its length is 2..6 and every direction and own tries value is valid, else a typed error. */
 export const validateBelt = (belt: readonly Sticker[]): Result<readonly Sticker[]> => {
   if (belt.length < MIN_BELT_LENGTH) {
     return { ok: false, error: { code: 'BELT_TOO_SHORT', length: belt.length } };
@@ -127,5 +148,11 @@ export const validateBelt = (belt: readonly Sticker[]): Result<readonly Sticker[
   }
   const bad = belt.findIndex((sticker) => !isDirection(sticker.direction));
   if (bad !== -1) return { ok: false, error: { code: 'BELT_BAD_DIRECTION', index: bad } };
+  const badPatience = belt.findIndex(
+    (sticker) =>
+      sticker.patience !== undefined &&
+      (!Number.isInteger(sticker.patience) || sticker.patience < MIN_PEEK_PATIENCE || sticker.patience > MAX_PEEK_PATIENCE),
+  );
+  if (badPatience !== -1) return { ok: false, error: { code: 'BELT_BAD_PATIENCE', index: badPatience } };
   return { ok: true, value: belt };
 };

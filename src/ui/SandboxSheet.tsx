@@ -22,7 +22,7 @@ export function SandboxSheet({ open, onClose, onStartOver }: SandboxSheetProps) 
 
   return (
     <BottomSheet open={open} onClose={onClose} title="Sandbox">
-      <p className="confirm-sheet__text">Start over puts both belts, the start cells, the facings and the patience back to how they began.</p>
+      <p className="confirm-sheet__text">Start over puts both belts, the start cells, the facings and the sticker tries back to how they began.</p>
       <div className="confirm-sheet__buttons">
         <button ref={keepRef} type="button" className="nb-button nb-button--go" onClick={onClose}>
           Keep my setup

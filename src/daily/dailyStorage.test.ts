@@ -156,3 +156,15 @@ describe('daily storage', () => {
     expect(createDailyStorage(store).load()).toEqual(EMPTY_DAILY_STATE);
   });
 });
+
+describe('the attempt belt keeps a valid own tries value (per-sticker-patience)', () => {
+  const today = (belt: unknown[]) =>
+    JSON.stringify({ ...JSON.parse(serializeDailyState(FULL)), today: { date: '2026-05-04', belt, attempts: 1, won: false } });
+
+  it('keeps a valid patience and drops an invalid one', () => {
+    const state = parseDailyState(
+      today([{ type: 'PEEK_HOP', direction: 'UP', patience: 4 }, { type: 'PEEK_SPIN', direction: 'UP', patience: 99 }]),
+    );
+    expect(state.today?.belt).toEqual([{ type: 'PEEK_HOP', direction: 'UP', patience: 4 }, { type: 'PEEK_SPIN', direction: 'UP' }]);
+  });
+});

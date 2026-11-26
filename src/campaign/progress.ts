@@ -1,4 +1,4 @@
-import { MAX_BELT_LENGTH, MIN_BELT_LENGTH, STICKER_TYPES, isDirection } from '../core';
+import { MAX_BELT_LENGTH, MAX_PEEK_PATIENCE, MIN_BELT_LENGTH, MIN_PEEK_PATIENCE, STICKER_TYPES, isDirection, isPeekType } from '../core';
 import type { BeltEntry, StickerType } from '../core';
 import { LEVELS, STARTER_STICKERS } from './levels';
 import { bestStars, starsFor } from './stars';
@@ -36,13 +36,18 @@ const isPositiveInt = (n: unknown): n is number => typeof n === 'number' && Numb
 const isStickerType = (v: unknown): v is StickerType => typeof v === 'string' && STICKER_TYPES.some((t) => t === v);
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
-/** A saved belt, or null when it is not a valid belt (2 to 6 known stickers with known directions). */
+const isTries = (v: unknown): v is number =>
+  typeof v === 'number' && Number.isInteger(v) && v >= MIN_PEEK_PATIENCE && v <= MAX_PEEK_PATIENCE;
+
+/** A saved belt, or null when it is not a valid belt (2 to 6 known stickers with known directions; a bad `patience` is dropped). */
 export function parseBelt(value: unknown): BeltEntry[] | null {
   if (!Array.isArray(value) || value.length < MIN_BELT_LENGTH || value.length > MAX_BELT_LENGTH) return null;
   const belt: BeltEntry[] = [];
   for (const item of value) {
     if (!isRecord(item) || !isStickerType(item.type) || typeof item.direction !== 'string' || !isDirection(item.direction)) return null;
-    belt.push({ type: item.type, direction: item.direction });
+    // Own tries of a peek slot: kept when valid, dropped (never an error) when not.
+    const own = isPeekType(item.type) && isTries(item.patience) ? { patience: item.patience } : {};
+    belt.push({ type: item.type, direction: item.direction, ...own });
   }
   return belt;
 }
@@ -102,7 +107,7 @@ export function recordResult(progress: Progress, level: CampaignLevel, outcome: 
     stars,
     bestRounds: won ? min(before.bestRounds, outcome.rounds) : before.bestRounds,
     bestLength: won ? min(before.bestLength, outcome.belt.length) : before.bestLength,
-    lastBelt: outcome.belt.map((e) => ({ type: e.type, direction: e.direction })),
+    lastBelt: outcome.belt.map((e) => (e.patience === undefined ? { type: e.type, direction: e.direction } : { type: e.type, direction: e.direction, patience: e.patience })),
   };
   return { version: PROGRESS_VERSION, levels: { ...progress.levels, [level.id]: next } };
 }

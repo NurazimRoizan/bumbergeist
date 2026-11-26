@@ -110,3 +110,42 @@ describe('directions on stickers', () => {
     for (const d of ['up', 'NORTH', '', 'LEFT ']) expect(isDirection(d)).toBe(false);
   });
 });
+describe('own tries on a peek slot (per-sticker-patience)', () => {
+  it('makeBelt keeps patience on the three peeks and drops it from other stickers', () => {
+    const belt = makeBelt([
+      { type: 'PEEK_HOP', direction: 'LEFT', patience: 3 },
+      { type: 'PEEK_FAR', direction: 'RIGHT', patience: 5 },
+      { type: 'PEEK_SPIN', direction: 'UP', patience: 12 },
+      { type: 'BONK_HAMMER', direction: 'UP', patience: 4 },
+      { type: 'CLONE_EGG', direction: 'RIGHT', patience: 4 },
+    ]);
+    expect(belt.map((s) => s.patience)).toEqual([3, 5, 12, undefined, undefined]);
+    expect(belt[0]?.direction).toBe('LEFT');
+  });
+
+  it('a slot without patience is still the catalog object, and entriesOf has no patience key', () => {
+    const belt = makeBelt(['PEEK_HOP', { type: 'PEEK_FAR', direction: 'RIGHT' }]);
+    expect(belt[0]).toBe(STICKER_CATALOG.PEEK_HOP);
+    expect(belt[1]).toBe(STICKER_CATALOG.PEEK_FAR);
+    for (const entry of entriesOf(belt)) expect(Object.keys(entry)).toEqual(['type', 'direction']);
+  });
+
+  it('round-trips entries with and without patience', () => {
+    const entries = [
+      { type: 'PEEK_HOP' as const, direction: 'DOWN' as const, patience: 2 },
+      { type: 'PEEK_SPIN' as const, direction: 'UP' as const },
+      { type: 'BONK_HAMMER' as const, direction: 'UP' as const },
+    ];
+    expect(entriesOf(makeBelt(entries))).toEqual(entries);
+  });
+
+  it.each([1, 8, 16])('validateBelt accepts %s tries', (patience) => {
+    const belt = makeBelt([{ type: 'PEEK_HOP', direction: 'RIGHT', patience }, 'BONK_HAMMER']);
+    expect(validateBelt(belt).ok).toBe(true);
+  });
+
+  it.each([0, 17, 2.5, Number.NaN, -1])('validateBelt rejects %s tries with the slot index', (patience) => {
+    const belt = makeBelt(['BONK_HAMMER', { type: 'PEEK_FAR', direction: 'RIGHT', patience }]);
+    expect(validateBelt(belt)).toEqual({ ok: false, error: { code: 'BELT_BAD_PATIENCE', index: 1 } });
+  });
+});

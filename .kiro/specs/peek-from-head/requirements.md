@@ -43,6 +43,8 @@ Constraints from the project rules apply: strict TypeScript with no `any`; `src/
 
 ### 3. Patience is the player's choice
 
+> Amended by per-sticker-patience: the number of tries now belongs to each peek sticker (set in its popup), not to the Critter. The Critter-wide control and the saved `chompchomp.patience` preference are gone; `maxPeekMisses` stays as the default a level, lesson or the sandbox gives.
+
 3.1 The player can set their own Critter's patience from 1 to 16 in the sandbox, in every campaign level and in the daily puzzle. The default is 8.
 3.2 The choice is remembered between visits (saved on the device) and applies to every match the player starts, until they change it.
 3.3 The enemy's patience is not adjustable by the player in a level or a puzzle. It stays part of the level or puzzle data. In the sandbox both patiences stay adjustable, as today.

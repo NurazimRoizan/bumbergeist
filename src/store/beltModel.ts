@@ -1,4 +1,13 @@
-import { getSticker, isDirection, MAX_BELT_LENGTH, MIN_BELT_LENGTH, STICKER_TYPES } from '../core';
+import {
+  getSticker,
+  isDirection,
+  isPeekType,
+  MAX_BELT_LENGTH,
+  MAX_PEEK_PATIENCE,
+  MIN_BELT_LENGTH,
+  MIN_PEEK_PATIENCE,
+  STICKER_TYPES,
+} from '../core';
 import type { BeltEntry, Direction, SimulationState, SpeciesId, StickerType } from '../core';
 
 /** Pure helpers behind the Sticker Belt UI. No React, no store access. */
@@ -22,6 +31,8 @@ export interface SlotModel {
   type: StickerType | null;
   /** The chosen direction for a directional sticker; null for empty or direction-free slots. */
   direction: Direction | null;
+  /** The peek slot's own tries; null when it uses the Critter's default, and for every other sticker. */
+  patience: number | null;
   /** True for a slot past the belt limit of a daily puzzle (D98): shown locked, never filled. */
   locked: boolean;
 }
@@ -34,6 +45,7 @@ export const buildSlots = (entries: readonly BeltEntry[], limit: number = SLOT_C
       position: i + 1,
       type: entry?.type ?? null,
       direction: entry && getSticker(entry.type).directional ? entry.direction : null,
+      patience: entry && isPeekType(entry.type) ? (entry.patience ?? null) : null,
       locked: i >= limit,
     };
   });
@@ -51,31 +63,40 @@ export const hasHammer = (entries: readonly { readonly type: StickerType }[]): b
 
 const ENTRY_SEPARATOR = ',';
 const DIRECTION_SEPARATOR = ':';
+const PATIENCE_SEPARATOR = '~';
+
+export const isValidTries = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= MIN_PEEK_PATIENCE && value <= MAX_PEEK_PATIENCE;
 
 /**
  * A belt as a single string, so selectors can return a primitive. Directional
- * stickers carry their direction: `PEEK_HOP:RIGHT,BONK_HAMMER,CLONE_EGG:DOWN`.
+ * stickers carry their direction: `PEEK_HOP:RIGHT,BONK_HAMMER,CLONE_EGG:DOWN`. A peek with its own tries adds `~N`
+ * (`PEEK_HOP:RIGHT~5`, `PEEK_SPIN~3`); without one the key is what it always was.
  */
 export const toBeltKey = (entries: readonly BeltEntry[]): string =>
   entries
-    .map((entry) =>
-      getSticker(entry.type).directional ? `${entry.type}${DIRECTION_SEPARATOR}${entry.direction}` : entry.type,
-    )
+    .map((entry) => {
+      const base = getSticker(entry.type).directional ? `${entry.type}${DIRECTION_SEPARATOR}${entry.direction}` : entry.type;
+      return isPeekType(entry.type) && entry.patience !== undefined ? `${base}${PATIENCE_SEPARATOR}${entry.patience}` : base;
+    })
     .join(ENTRY_SEPARATOR);
 
 /**
  * Inverse of `toBeltKey`. Unknown sticker names are dropped; a missing or
- * invalid direction falls back to the sticker's default, so no cast is needed.
+ * invalid direction falls back to the sticker's default, so no cast is needed. An invalid or misplaced `~N` is ignored.
  */
 export const parseBeltKey = (key: string): BeltEntry[] => {
   if (key === '') return [];
   return key.split(ENTRY_SEPARATOR).flatMap((part): BeltEntry[] => {
-    const [name = '', rawDirection = ''] = part.split(DIRECTION_SEPARATOR);
+    const [body = '', rawPatience = ''] = part.split(PATIENCE_SEPARATOR);
+    const [name = '', rawDirection = ''] = body.split(DIRECTION_SEPARATOR);
     const type = STICKER_TYPES.find((t) => t === name);
     if (type === undefined) return [];
     const sticker = getSticker(type);
-    if (!sticker.directional) return [{ type, direction: sticker.direction }];
-    return [{ type, direction: isDirection(rawDirection) ? rawDirection : sticker.direction }];
+    const tries = /^\d{1,2}$/.test(rawPatience) ? Number(rawPatience) : null;
+    const own = isPeekType(type) && isValidTries(tries) ? { patience: tries } : {};
+    if (!sticker.directional) return [{ type, direction: sticker.direction, ...own }];
+    return [{ type, direction: isDirection(rawDirection) ? rawDirection : sticker.direction, ...own }];
   });
 };
 
@@ -111,15 +132,38 @@ export const appendSticker = <T>(items: readonly T[], item: T): T[] => [...items
 export const removeAt = <T>(items: readonly T[], index: number): T[] =>
   items.filter((_, i) => i !== index);
 
-/** Sets the direction of a directional slot. Direction-free or out-of-range slots return an unchanged copy. */
+/** Sets the direction of a directional slot (its own tries stay). Direction-free or out-of-range slots return an unchanged copy. */
 export const setDirectionAt = (
   entries: readonly BeltEntry[],
   index: number,
   direction: Direction,
 ): BeltEntry[] =>
   entries.map((entry, i) =>
-    i === index && getSticker(entry.type).directional ? { type: entry.type, direction } : entry,
+    i === index && getSticker(entry.type).directional ? { ...entry, direction } : entry,
   );
+
+/**
+ * Sets the own tries of a peek slot. A value equal to `defaultTries` (the Critter's default), or null, removes the slot's own
+ * value, so the belt goes back to what it was. Other stickers, out-of-range indexes and invalid values return an unchanged copy.
+ */
+export const setPatienceAt = (
+  entries: readonly BeltEntry[],
+  index: number,
+  misses: number | null,
+  defaultTries: number,
+): BeltEntry[] =>
+  entries.map((entry, i) => {
+    if (i !== index || !isPeekType(entry.type)) return entry;
+    if (misses === null || misses === defaultTries) return { type: entry.type, direction: entry.direction };
+    return isValidTries(misses) ? { type: entry.type, direction: entry.direction, patience: misses } : entry;
+  });
+
+/**
+ * Whether the popup of a slot shows the tries stepper: a peek sticker, in a match the player can edit. Tutorial lessons
+ * (opponentId 'LESSON') keep their fixed belts and get none.
+ */
+export const canEditTries = (type: StickerType | null, opponentId: string): boolean =>
+  type !== null && isPeekType(type) && opponentId !== 'LESSON';
 
 /** Inserts `item` at `index` (clamped to 0..length); later items shift right. */
 export const insertAt = <T>(items: readonly T[], index: number, item: T): T[] => {

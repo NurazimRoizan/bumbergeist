@@ -43,7 +43,7 @@ describe('selectCampaignLevel (D79)', () => {
     expect(s.sim.critters['P-0']?.bodyCells[0]).toBe(29);
     expect(s.sim.critters['E-0']?.bodyCells[0]).toBe(44);
     expect(s.sim.maxRounds).toBe(18);
-    expect(s.patience).toEqual({ PLAYER: 8, ENEMY: 5 }); // the player's is the saved choice (default 8), the enemy's the level's
+    expect(s.patience).toEqual({ PLAYER: 2, ENEMY: 5 }); // the level's own, both of them
     expect(s.facing).toEqual({ PLAYER: 'RIGHT', ENEMY: 'UP' });
     expect(enemyTypes(s)).toEqual(['PEEK_SPIN', 'PEEK_SPIN', 'PEEK_SPIN']);
   });
@@ -70,7 +70,7 @@ describe('selectCampaignLevel (D79)', () => {
     expect(s.sim.turnNumber).toBe(0);
     expect(s.sim.maxRounds).toBe(18);
     expect(s.sim.critters['P-0']?.bodyCells[0]).toBe(29);
-    expect(s.patience).toEqual({ PLAYER: 8, ENEMY: 5 }); // the player's is the saved choice (default 8), the enemy's the level's
+    expect(s.patience).toEqual({ PLAYER: 2, ENEMY: 5 }); // the level's own, both of them
   });
 
   it('keeps the enemy read-only and the sandbox settings off', () => {
@@ -79,7 +79,6 @@ describe('selectCampaignLevel (D79)', () => {
     const id = get().matchId;
     get().setSpeciesBelt('ENEMY', ['BONK_HAMMER', 'BONK_HAMMER']);
     get().setFacing('PLAYER', 'DOWN');
-    get().setPatience('ENEMY', 9);
     get().setEditTarget('ENEMY');
     expect(get().placeStart(0)).toBe(false);
     expect(enemyTypes(get())).toEqual(['PEEK_SPIN', 'PEEK_SPIN', 'PEEK_SPIN']);

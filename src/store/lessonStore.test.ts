@@ -96,7 +96,6 @@ describe('selectLesson (D63)', () => {
     const id = get().matchId;
     get().setSpeciesBelt('ENEMY', [spin, spin]);
     get().setFacing('ENEMY', 'UP');
-    get().setPatience('PLAYER', 9);
     get().setEditTarget('ENEMY');
     expect(get().placeStart(0)).toBe(false);
     expect(get().matchId).toBe(id);

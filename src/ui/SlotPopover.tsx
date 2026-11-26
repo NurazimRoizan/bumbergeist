@@ -11,6 +11,7 @@ import type { Insets, Placement } from './popoverPlacement';
 import type { Rect } from './drag/dragModel';
 import { categoryOf } from './stickerStyle';
 import { stickerName } from './stickerCopy';
+import { TriesRow } from './TriesRow';
 
 interface SlotPopoverProps {
   type: StickerType;
@@ -20,12 +21,15 @@ interface SlotPopoverProps {
   beltElement: HTMLElement | null;
   /** Current direction for a directional sticker; null for the others (no D-pad). */
   direction: Direction | null;
+  /** Tries of a peek sticker (its own or the default), or null for the others (no tries row). */
+  tries: number | null;
   canMoveLeft: boolean;
   canMoveRight: boolean;
   canRemove: boolean;
   /** Move focus into the popover on open (keyboard users). */
   takeFocus: boolean;
   onDirection: (direction: Direction) => void;
+  onTries: (tries: number) => void;
   onMoveLeft: () => void;
   onMoveRight: () => void;
   onRemove: () => void;
@@ -51,8 +55,8 @@ const readInsets = (): Insets => {
 };
 
 /**
- * Floating options for the selected slot: a direction pad (directional stickers only) and
- * Move / Remove / Done. It floats over the page, so the dock never changes size, and it keeps
+ * Floating options for the selected slot: a direction pad (directional stickers only), a tries row (peek
+ * stickers only) and Move / Remove / Done. It floats over the page, so the dock never changes size, and it keeps
  * clear of the Toybox and the controls (anything marked `data-keep-clear`).
  */
 export function SlotPopover({
@@ -60,11 +64,13 @@ export function SlotPopover({
   index,
   beltElement,
   direction,
+  tries,
   canMoveLeft,
   canMoveRight,
   canRemove,
   takeFocus,
   onDirection,
+  onTries,
   onMoveLeft,
   onMoveRight,
   onRemove,
@@ -72,6 +78,7 @@ export function SlotPopover({
 }: SlotPopoverProps) {
   const sticker = getSticker(type);
   const directional = direction !== null;
+  const hasTries = tries !== null;
   const ref = useRef<HTMLDivElement>(null);
   const [placement, setPlacement] = useState<Placement | null>(null);
   const [viewportTick, setViewportTick] = useState(0);
@@ -108,7 +115,7 @@ export function SlotPopover({
         ? prev
         : next,
     );
-  }, [beltElement, index, directional, viewportTick]);
+  }, [beltElement, index, directional, hasTries, viewportTick]); // hasTries: the extra row changes the popover's height
 
   // Focus only once the popover is placed: while it measures it is hidden, and hidden things can't take focus.
   const placed = placement !== null;
@@ -149,6 +156,7 @@ export function SlotPopover({
           tour="direction"
         />
       )}
+      {tries !== null && <TriesRow tries={tries} name={stickerName(sticker.type)} onChange={onTries} />}
       <div className="slot-popover__actions" role="group" aria-label="Sticker actions">
         <button
           type="button"
