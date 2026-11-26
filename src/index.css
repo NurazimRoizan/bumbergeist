@@ -2543,7 +2543,9 @@ html[data-theme='bath-light'] .level-button {
 
 .nb-button.home__button {
   flex-direction: row;
-  min-height: 56px;
+  justify-content: center;
+  min-height: 60px;
+  padding: var(--space-2) var(--space-4);
   min-width: 48px;
   gap: var(--space-2);
   font-size: var(--fs-md);
@@ -2564,8 +2566,8 @@ html[data-theme='bath-light'] .level-button {
 
 /* Buttons whose spec has not landed yet (D52): the same shape, a dashed edge, and a short pop-out when tapped. */
 .nb-button.home__button--soon {
-  min-height: 56px;
-  padding: var(--space-1) var(--space-2);
+  min-height: 60px;
+  padding: var(--space-2) var(--space-4);
   font-size: var(--fs-sm);
   line-height: 1.15;
   text-align: center;
@@ -4037,13 +4039,13 @@ html[data-theme='spooky-dark'] .level-card-sheet__sticker--undiscovered span {
   background: var(--color-canvas);
 }
 
-/* Home: the Darwin button's text block is left-aligned (its subtitle used to centre), icons never shrink, and a ready slot such as How to play matches Campaign and Sandbox. */
+/* Home: every button centres its icon and text, with the same height and padding; icons never shrink, and a ready slot such as How to play matches Campaign and Sandbox. */
 .home__daily-text {
   display: flex;
   min-width: 0;
   flex-direction: column;
-  align-items: flex-start;
-  text-align: left;
+  align-items: center;
+  text-align: center;
 }
 
 .nb-button.home__button > svg {
@@ -4054,4 +4056,31 @@ html[data-theme='spooky-dark'] .level-card-sheet__sticker--undiscovered span {
   padding: var(--space-2) var(--space-4);
   font-size: var(--fs-md);
   line-height: 1.2;
+}
+/* The heads-up before Darwin 1961 (home screen). */
+.darwin-warning {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  text-align: center;
+}
+
+.darwin-warning__icon {
+  color: var(--color-ink);
+}
+
+.darwin-warning__lead {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-lg);
+  font-weight: 900;
+}
+
+.darwin-warning .confirm-sheet__text {
+  margin: 0;
+}
+
+.darwin-warning .confirm-sheet__buttons {
+  width: 100%;
 }

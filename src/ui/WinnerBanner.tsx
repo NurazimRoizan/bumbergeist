@@ -1,4 +1,5 @@
 import { Alarm, BoxingGlove, Handshake } from '@phosphor-icons/react';
+import { useEffect, useState } from 'react';
 import { selectFinishReason, selectOpponentId, selectPlayback, selectWinner } from '../store/selectors';
 import { useThemeStore } from '../store/themeStore';
 import { getAudio } from '../audio';
@@ -9,6 +10,9 @@ import { DailyResult } from './daily/DailyResult';
 import { useDailyStore } from '../daily/dailyRuntime';
 import { useCampaignStore } from '../campaign/campaignRuntime';
 import { useSpeciesName } from './theme/useSpeciesName';
+
+/** How long the banner waits after the match ends, so the last hit (the hammer) can be seen first. */
+export const BANNER_DELAY_MS = 1400;
 
 /** Shown over the board when a match ends, with what to do next. */
 export function WinnerBanner() {
@@ -27,7 +31,18 @@ export function WinnerBanner() {
   // Today's puzzle's result, once the daily store has recorded this very match.
   const dailyResult = useDailyStore((s) => (opponentId === 'DAILY' && s.lastResult?.matchId === matchId ? s.lastResult : null));
 
-  if (playback !== 'finished' || winner === null) return null;
+  const finished = playback === 'finished' && winner !== null;
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (!finished) {
+      setReady(false);
+      return undefined;
+    }
+    const timer = window.setTimeout(() => setReady(true), BANNER_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [finished, matchId]);
+
+  if (!finished || !ready) return null;
 
   const isDraw = winner === 'DRAW';
 

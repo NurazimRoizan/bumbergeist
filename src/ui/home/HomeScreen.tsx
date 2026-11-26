@@ -14,6 +14,7 @@ import { ThemeToggle } from '../theme/ThemeToggle';
 import { playFromHome } from '../../tutorial/entry';
 import { LessonsSheet } from '../../tutorial/LessonsSheet';
 import { DARWIN_SUBTITLE, DARWIN_TITLE, notReadyMessage, visibleHomeSlots } from './homeSlots';
+import { DarwinWarning } from './DarwinWarning';
 import { Mascot } from './Mascot';
 
 /** How long the "not ready yet" message stays. */
@@ -104,8 +105,14 @@ export function HomeScreen() {
   };
 
   // Darwin 1961, the original rules (darwin-1961 requirement 1.1). Its code is a separate download, fetched when the screen opens.
+  // The button opens a warning first (the mode is for adults); "I'm ready" goes in.
+  const [darwinWarningOpen, setDarwinWarningOpen] = useState(false);
   const darwin = (): void => {
     getAudio().play('uiTap');
+    setDarwinWarningOpen(true);
+  };
+  const enterDarwin = (): void => {
+    setDarwinWarningOpen(false);
     useScreenStore.getState().goDarwin();
   };
 
@@ -192,6 +199,7 @@ export function HomeScreen() {
         </div>
       </div>
       <LessonsSheet />
+      <DarwinWarning open={darwinWarningOpen} onClose={() => setDarwinWarningOpen(false)} onConfirm={enterDarwin} />
     </div>
   );
 }
