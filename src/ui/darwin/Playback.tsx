@@ -203,8 +203,8 @@ export function EventLog() {
   return (
     <section className="darwin__log" aria-labelledby="darwin-log-title">
       <h3 id="darwin-log-title">Event log</h3>
-      <div className="darwin__row">
-        <label>
+      <div className="darwin__filters">
+        <label className="darwin__filters-species">
           Species{' '}
           <select value={species === null ? 'all' : String(species)} onChange={(event) => setSpecies(event.target.value === 'all' ? null : Number(event.target.value))}>
             <option value="all">All</option>

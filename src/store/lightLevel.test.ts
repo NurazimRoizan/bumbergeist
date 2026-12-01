@@ -26,7 +26,7 @@ describe('LIGHT_LEVEL_SCALE', () => {
     expect(LIGHT_LEVEL_SCALE.dim).toBeGreaterThan(0);
     expect(LIGHT_LEVEL_SCALE.dim).toBeLessThan(LIGHT_LEVEL_SCALE.normal);
     expect(LIGHT_LEVEL_SCALE.bright).toBeGreaterThan(LIGHT_LEVEL_SCALE.normal);
-    expect(LIGHT_LEVEL_SCALE.bright).toBeLessThanOrEqual(1.5);
+    expect(LIGHT_LEVEL_SCALE.bright).toBeLessThanOrEqual(2);
   });
 
   it('is in increasing order along LIGHT_LEVELS', () => {

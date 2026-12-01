@@ -12,7 +12,7 @@ const report = await withPage({ appPort: 4183, debugPort: 9337 }, async ({ evalu
   ]) {
     await setViewport(width, height, width < 500);
     await navigate('/');
-    await evaluate(`localStorage.setItem('chompchomp.darwin.seenIntro', '1')`);
+    await evaluate(`localStorage.setItem('bumbergeist.darwin.seenIntro', '1')`);
     await navigate('/');
     await waitFor(`!!document.querySelector('.home__darwin')`);
     await evaluate(`document.querySelector('.home__darwin').click()`);

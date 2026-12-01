@@ -19,7 +19,7 @@ import { useZoom, zoomStore } from './zoomStore';
 /**
  * The live arena (requirement 7, design 8). The canvas is drawn by a plain function from the game, in an animation
  * frame that only runs while something changed or an effect is playing. Drawing never sets React state or a store.
- * React state here is only the hover cell and the size of the box, which change on pointer moves and resizes, and
+ * React state here is only the size of the box, which changes on resizes, and
  * the zoom level, which changes when the player moves the slider.
  *
  * The arena fits its box (spec `darwin-game-shell` 3.1): the canvas is as big as the box the screen leaves it, and the
@@ -27,7 +27,7 @@ import { useZoom, zoomStore } from './zoomStore';
  *
  * Zoom, pan and the magnifier (3.2, 3.3): zoom keeps the rows and columns and makes the tiles bigger; the part on
  * screen is drawn through a translation (the pan). Pointer moves, drags and the wheel only change refs and ask for a
- * redraw; no React state is set per pointer move except the hover cell, which React skips when it did not change.
+ * redraw; no React state is set per pointer move.
  * While zoomed, an overview map shows the whole arena and a frame for the part in view; the magnifier shows the cells
  * around the pointer about five times bigger (a finger held for a moment on touch, the cursor on the keyboard).
  *
@@ -78,7 +78,6 @@ export function ArenaCanvas({ cells }: { cells: number }) {
   const magCanvasRef = useRef<HTMLCanvasElement>(null);
   const magLabelRef = useRef<HTMLParagraphElement>(null);
   const [box, setBox] = useState({ width: 0, height: 0 });
-  const [hover, setHover] = useState<number | null>(null);
   const cursor = useDarwinStore((s) => s.cursor);
   const version = useDarwinStore((s) => s.view.version);
   const themeId = useThemeStore((s) => s.themeId);
@@ -335,7 +334,7 @@ export function ArenaCanvas({ cells }: { cells: number }) {
   }, []);
 
   const session = darwinRunner.session;
-  const shown = hover ?? cursor;
+  const shown = cursor;
   const info = session !== null && shown !== null && shown < session.game.arena.size ? cellInfo(session.game, shown) : null;
   const cursorText = session !== null && cursor !== null && cursor < session.game.arena.size ? cellText(cellInfo(session.game, cursor)) : '';
 
@@ -409,9 +408,7 @@ export function ArenaCanvas({ cells }: { cells: number }) {
     state.pointer = point;
     state.pointerKind = event.pointerType === 'touch' ? 'touch' : 'mouse';
     const record = pointers.current.get(event.pointerId);
-    if (record === undefined) {
-      setHover(cellUnder(point));
-    } else {
+    if (record !== undefined) {
       const dx = event.clientX - record.x;
       const dy = event.clientY - record.y;
       record.x = event.clientX;
@@ -454,7 +451,6 @@ export function ArenaCanvas({ cells }: { cells: number }) {
     state.touchHold = false;
     if (event.type === 'pointerleave' || event.pointerType === 'touch') {
       state.pointer = null;
-      setHover(null);
     }
     state.overlays();
   };

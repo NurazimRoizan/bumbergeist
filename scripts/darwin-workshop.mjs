@@ -21,7 +21,7 @@ const report = await withPage({ appPort: 4183, debugPort: 9337 }, async ({ evalu
     for (const [width, height, mobile] of WIDTHS) {
       await setViewport(width, height, mobile);
       await navigate('/');
-      await evaluate(`(() => { localStorage.clear(); localStorage.setItem('chompchomp.theme', ${JSON.stringify(theme)}); localStorage.setItem('chompchomp.darwin.progress', JSON.stringify({ version: 1, coachDone: true })); return true; })()`);
+      await evaluate(`(() => { localStorage.clear(); localStorage.setItem('bumbergeist.theme', ${JSON.stringify(theme)}); localStorage.setItem('bumbergeist.darwin.progress', JSON.stringify({ version: 1, coachDone: true })); return true; })()`);
       await navigate('/');
       await waitFor(`!!document.querySelector('.home__darwin')`);
       await evaluate(`document.querySelector('.home__darwin').click()`);

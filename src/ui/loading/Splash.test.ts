@@ -50,7 +50,7 @@ describe('the splash in index.html', () => {
 
   it('reads the saved theme in a try/catch (storage may be blocked)', () => {
     const script = html.slice(html.indexOf('<script>'), html.indexOf('</script>'));
-    expect(script).toContain("localStorage.getItem('chompchomp.theme')");
+    expect(script).toContain("localStorage.getItem('bumbergeist.theme')");
     expect(script).toMatch(/try\s*{[\s\S]*}\s*catch/);
   });
 });

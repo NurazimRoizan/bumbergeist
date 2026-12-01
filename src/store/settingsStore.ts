@@ -1,9 +1,9 @@
 /**
  * The settings this game keeps of its own (home-and-settings requirement 5): the ambient light level. Theme and sound
- * stay in their own stores and keys (`chompchomp.theme`, `chompchomp.sound`); the settings sheet reads and writes
+ * stay in their own stores and keys (`bumbergeist.theme`, `bumbergeist.sound`); the settings sheet reads and writes
  * those stores directly.
  *
- * Saved as one JSON value under `chompchomp.settings`: `{ "version": 1, "lightLevel": ... }`. Reading never throws.
+ * Saved as one JSON value under `bumbergeist.settings`: `{ "version": 1, "lightLevel": ... }`. Reading never throws.
  * Earlier builds also saved the last chosen level (`lastLevel`, D46 and D53); Play now continues the campaign (D96),
  * so that field is ignored when read and no longer written, and an old save still loads its light level.
  * Like the theme and sound stores, the store itself is pure; `persistSettings` saves changes.
@@ -15,7 +15,7 @@ import type { KeyValueStore } from './keyValueStorage';
 import { DEFAULT_LIGHT_LEVEL, parseLightLevel } from './lightLevel';
 import type { LightLevel } from './lightLevel';
 
-export const SETTINGS_STORAGE_KEY = 'chompchomp.settings';
+export const SETTINGS_STORAGE_KEY = 'bumbergeist.settings';
 export const SETTINGS_VERSION = 1;
 
 export interface Settings {

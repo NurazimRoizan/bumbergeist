@@ -2,7 +2,7 @@ import type { SafeStorage } from '../../store/keyValueStorage';
 import { isThemeId } from './themes';
 import type { ThemeId } from './themes';
 
-export const THEME_STORAGE_KEY = 'chompchomp.theme';
+export const THEME_STORAGE_KEY = 'bumbergeist.theme';
 
 /** The saved theme, or null when nothing valid is saved (missing, corrupt or unreadable). */
 export const loadTheme = (storage: SafeStorage): ThemeId | null => {

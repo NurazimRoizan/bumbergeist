@@ -1,0 +1,12 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Verify before done",
+      "description": "The agent cannot finish a turn while src/core imports a UI library, the build does not type-check, or the engine, contrast or spacing tests fail.",
+      "trigger": "Stop",
+      "timeout": 240,
+      "action": { "type": "command", "command": "node scripts/kiro-verify.mjs" }
+    }
+  ]
+}

@@ -33,7 +33,7 @@ export interface PreTutorial {
 export interface TutorialStoreState {
   /** The state machine of the lesson being played (or idle, done, skipped). */
   readonly run: TutorialState;
-  /** Which lessons were finished or skipped, saved in `chompchomp.tutorial`. */
+  /** Which lessons were finished or skipped, saved in `bumbergeist.tutorial`. */
   readonly progress: TutorialProgress;
   /** Null when no course is under way. */
   readonly snapshot: PreTutorial | null;

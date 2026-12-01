@@ -141,7 +141,7 @@ export function HomeScreen() {
         </div>
 
         <main className="home__main">
-          <h1 ref={titleRef} className="home__title">chompchomp</h1>
+          <h1 ref={titleRef} className="home__title">Bumbergeist</h1>
           <Mascot rootRef={mascotRef} />
         </main>
 

@@ -14,7 +14,7 @@ function Render([string]$url, [string]$out, [int]$w, [int]$h) {
 }
 
 $public = Join-Path $root 'public'
-$tmp = Join-Path $env:TEMP 'chompchomp-brand'
+$tmp = Join-Path $env:TEMP 'bumbergeist-brand'
 New-Item -ItemType Directory -Force $tmp | Out-Null
 
 Render ([uri](Join-Path $PSScriptRoot 'og.html')).AbsoluteUri (Join-Path $public 'og-image.png') 1200 630

@@ -25,14 +25,14 @@ const throwingStore = (): KeyValueStore => ({
 
 describe('theme storage', () => {
   it('uses the documented key', () => {
-    expect(THEME_STORAGE_KEY).toBe('chompchomp.theme');
+    expect(THEME_STORAGE_KEY).toBe('bumbergeist.theme');
   });
 
   it('round-trips each theme', () => {
     const raw = memoryStore();
     const storage = createSafeStorage(raw);
     expect(saveTheme(storage, 'bath-light')).toBe(true);
-    expect(raw.data.get('chompchomp.theme')).toBe('bath-light');
+    expect(raw.data.get('bumbergeist.theme')).toBe('bath-light');
     expect(loadTheme(storage)).toBe('bath-light');
     saveTheme(storage, 'spooky-dark');
     expect(loadTheme(storage)).toBe('spooky-dark');
@@ -43,8 +43,8 @@ describe('theme storage', () => {
   });
 
   it('loads null for a corrupt saved value', () => {
-    expect(loadTheme(createSafeStorage(memoryStore({ 'chompchomp.theme': 'purple' })))).toBeNull();
-    expect(loadTheme(createSafeStorage(memoryStore({ 'chompchomp.theme': '' })))).toBeNull();
+    expect(loadTheme(createSafeStorage(memoryStore({ 'bumbergeist.theme': 'purple' })))).toBeNull();
+    expect(loadTheme(createSafeStorage(memoryStore({ 'bumbergeist.theme': '' })))).toBeNull();
   });
 
   it('never throws when the browser blocks reading or writing', () => {

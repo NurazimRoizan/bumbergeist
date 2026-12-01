@@ -1,5 +1,5 @@
-/** Every key this game saves starts with this prefix (`chompchomp.theme`, `chompchomp.sound`, `chompchomp.settings`). */
-export const SAVED_DATA_PREFIX = 'chompchomp.';
+/** Every key this game saves starts with this prefix (`bumbergeist.theme`, `bumbergeist.sound`, `bumbergeist.settings`). */
+export const SAVED_DATA_PREFIX = 'bumbergeist.';
 
 /** The subset of the Web Storage API the reset needs. `localStorage` satisfies it. */
 export interface EnumerableStorage {
@@ -21,7 +21,7 @@ export const getBrowserEnumerableStorage = (): EnumerableStorage | null => {
 };
 
 /**
- * Clears every `chompchomp.` key and nothing else (home-and-settings requirement 4.3 to 4.5). It never throws:
+ * Clears every `bumbergeist.` key and nothing else (home-and-settings requirement 4.3 to 4.5). It never throws:
  * a blocked or missing storage, a failing `key()` or a failing `removeItem` just means fewer keys were cleared.
  * Pass `null` (or `undefined`) for "no storage"; it then does nothing.
  *

@@ -8,7 +8,7 @@ import type { DailyStatus } from '../../daily/dailyStore';
 import type { WeekMark } from '../../daily/weekMarks';
 import type { ThemeId } from '../theme/themes';
 import { speciesName } from '../theme/themes';
-import { WinnerArt } from '../banner/WinnerArt';
+import { FigureSolo } from '../banner/WinnerArt';
 import { noBonkLine, threeStarLine } from '../campaign/howToWin';
 import { stickerName } from '../stickerCopy';
 import { DAILY_NAME, formatDailyDate } from './dailyCopy';
@@ -45,7 +45,7 @@ export function DailyCard({ puzzle, today, status, stars, streak, marks, themeId
     <section className="daily-card" aria-label={`${DAILY_NAME}, ${formatDailyDate(today)}`}>
       <div className="daily-card__top">
         <span className="daily-card__figure" aria-hidden="true">
-          <WinnerArt themeId={themeId} species="ENEMY" />
+          <FigureSolo themeId={themeId} species="ENEMY" />
         </span>
         <div className="daily-card__text">
           <p className="daily-card__date">{formatDailyDate(today)}</p>

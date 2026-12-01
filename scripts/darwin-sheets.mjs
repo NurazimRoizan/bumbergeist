@@ -18,7 +18,7 @@ const report = await withPage({}, async ({ evaluate, waitFor, click, setViewport
     for (const [width, height, mobile] of SIZES) {
       await setViewport(width, height, mobile);
       await navigate('/');
-      await evaluate(`(() => { localStorage.setItem('chompchomp.theme', ${JSON.stringify(theme)}); localStorage.setItem('chompchomp.darwin.seenIntro', '1'); return true; })()`);
+      await evaluate(`(() => { localStorage.setItem('bumbergeist.theme', ${JSON.stringify(theme)}); localStorage.setItem('bumbergeist.darwin.seenIntro', '1'); return true; })()`);
       await navigate('/');
       await waitFor(`!!document.querySelector('.home__darwin')`);
       await evaluate(`document.querySelector('.home__darwin').click()`);

@@ -160,7 +160,7 @@ All of these are drawn in code today; replace any of them when you have art. The
 
 | File name | Where | Placeholder today | Notes |
 |---|---|---|---|
-| `brand/logo.svg` | Top of the home screen, over the mascot | The word "chompchomp" in the display font (decision D51) | Wide, about 3:1; needs a light-theme and a dark-theme variant (or one that reads on both skies). The page title stays text. |
+| `brand/logo.svg` | Top of the home screen, over the mascot | The word "Bumbergeist" in the display font (decision D51) | Wide, about 3:1; needs a light-theme and a dark-theme variant (or one that reads on both skies). The page title stays text. |
 | `home/mascot-ghost.svg` | Home screen, dark theme | The cheering mother ghost with two little ones, drawn by `src/ui/banner/winnerFigures.tsx` | One SVG, about 290 x 160, or three separate figures |
 | `home/mascot-duck.svg` | Home screen, light theme | The mama duck with two ducklings, same file | Same size as the ghost |
 | `home/backdrop-dark.svg`, `home/backdrop-light.svg` | Behind the home screen | The game's CSS sky (`ArenaBackdrop`) with its stars, moon, sun, wisps and bubbles | Optional; a painted sky would replace the CSS one on the home screen only |

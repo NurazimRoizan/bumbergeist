@@ -12,16 +12,16 @@ describe('sound store', () => {
   it('starts from the given settings and changes them', () => {
     const store = createSoundStore({ muted: true, volume: 0, ambience: true });
     store.getState().toggleMuted();
-    store.getState().setVolume(2);
+    store.getState().setVolume(0.9);
     store.getState().setAmbience(false);
-    expect(store.getState()).toMatchObject({ muted: false, volume: 2, ambience: false });
+    expect(store.getState()).toMatchObject({ muted: false, volume: 0.9, ambience: false });
   });
 
-  it('ignores an invalid volume step', () => {
+  it('ignores a volume outside 0 to 1', () => {
     const store = createSoundStore();
-    // A settings sheet could pass a number from a slider; only 0, 1, 2 are accepted.
-    store.getState().setVolume(5 as 0);
-    expect(store.getState().volume).toBe(1);
+    store.getState().setVolume(5);
+    store.getState().setVolume(Number.NaN);
+    expect(store.getState().volume).toBe(0.5);
   });
 
   it('persists each real change, and nothing else', () => {
@@ -30,12 +30,12 @@ describe('sound store', () => {
     const stop = persistSoundSettings(store, storage);
     store.getState().setMuted(false); // no change
     store.getState().setMuted(true);
-    store.getState().setVolume(2);
+    store.getState().setVolume(0.9);
     stop();
     store.getState().setAmbience(true);
     expect(storage.saved).toEqual([
-      { muted: true, volume: 1, ambience: true },
-      { muted: true, volume: 2, ambience: true },
+      { muted: true, volume: 0.5, ambience: true },
+      { muted: true, volume: 0.9, ambience: true },
     ]);
   });
 });

@@ -1,7 +1,7 @@
 /**
  * Lets the shell and "Reset saved data" talk to Darwin 1961 without loading its code. The Darwin runtime registers
  * these when its chunk loads; until then there is no game, nothing in memory, and nothing to pause. The saved keys
- * are cleared by `resetSavedData` like every other `chompchomp.` key.
+ * are cleared by `resetSavedData` like every other `bumbergeist.` key.
  */
 export interface DarwinShellHooks {
   /** Drops the game and puts the store back to first launch. */

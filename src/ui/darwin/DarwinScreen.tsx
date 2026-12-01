@@ -1,4 +1,4 @@
-import { Flag, GameController, Hammer, House, List } from '@phosphor-icons/react';
+import { CaretRight, Flag, GameController, Hammer, House, List } from '@phosphor-icons/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getAudio } from '../../audio';
 import { createDarwinCues } from '../../audio/darwinCues';
@@ -457,28 +457,37 @@ export default function DarwinScreen() {
         <p className="darwin__tagline">Build a creature. Watch it fight for the memory of a 1961 computer.</p>
         <ul className="menu">
           <li>
-            <button type="button" className="nb-button" onClick={() => openSheet('library')}>
-              Library
+            <button type="button" className="nb-button menu__item" onClick={() => openSheet('library')}>
+              <span className="menu__text">
+                <span className="menu__title">Library</span>
+                <span className="menu__desc">Your creatures, the famous ones from 1961, import and export.</span>
+              </span>
+              <CaretRight size={20} weight="bold" aria-hidden="true" />
             </button>
-            <span className="darwin__hint">Your creatures, the famous ones from 1961, import and export.</span>
           </li>
           <li>
-            <button type="button" className="nb-button" onClick={() => openSheet('setup')}>
-              Setup
+            <button type="button" className="nb-button menu__item" onClick={() => openSheet('setup')}>
+              <span className="menu__text">
+                <span className="menu__title">Setup</span>
+                <span className="menu__desc">A free game: who plays, the arena size, the rules.</span>
+              </span>
+              <CaretRight size={20} weight="bold" aria-hidden="true" />
             </button>
-            <span className="darwin__hint">A free game: who plays, the arena size, the rules.</span>
           </li>
           <li>
-            <button type="button" className="nb-button" onClick={() => openSheet('guide')}>
-              Guide
+            <button type="button" className="nb-button menu__item" onClick={() => openSheet('guide')}>
+              <span className="menu__text">
+                <span className="menu__title">Guide</span>
+                <span className="menu__desc">How it works, every instruction, and the story of 1961.</span>
+              </span>
+              <CaretRight size={20} weight="bold" aria-hidden="true" />
             </button>
-            <span className="darwin__hint">How it works, every instruction, and the story of 1961.</span>
           </li>
           {coachDone && (
-            <li>
+            <li className="menu__footer">
               <button
                 type="button"
-                className="nb-button"
+                className="nb-button nb-button--quiet menu__tour"
                 onClick={() => {
                   setSheet(null);
                   useDarwinStore.getState().setProgress({ coachDone: false });

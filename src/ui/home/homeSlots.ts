@@ -36,7 +36,7 @@ export const DARWIN_SUBTITLE = 'The original rules, nearly as the Bell Labs engi
 /** The heads-up sheet shown before Darwin 1961 opens. */
 export const DARWIN_WARNING_LEAD = 'Not for the faint of heart.';
 export const DARWIN_WARNING_BODY =
-  'This is a real programming game, made for developers who love a hard puzzle, like the Bell Labs engineers who invented it in 1961. It is much harder than the rest of chompchomp. Ready to take it on?';
+  'This is a real programming game, made for developers who love a hard puzzle, like the Bell Labs engineers who invented it in 1961. It is much harder than the rest of bumbergeist. Ready to take it on?';
 export const DARWIN_WARNING_DECLINE = 'Not now';
 export const DARWIN_WARNING_CONFIRM = "I'm ready";
 

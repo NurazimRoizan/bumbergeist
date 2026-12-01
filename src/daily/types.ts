@@ -17,7 +17,7 @@ export interface TodayAttempt {
 
 export const DAILY_VERSION = 1;
 
-/** Everything the daily puzzle saves under `chompchomp.daily` (requirement 5.3). */
+/** Everything the daily puzzle saves under `bumbergeist.daily` (requirement 5.3). */
 export interface DailyState extends StreakState {
   readonly version: typeof DAILY_VERSION;
   readonly today: TodayAttempt | null;

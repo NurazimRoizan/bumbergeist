@@ -11,7 +11,7 @@
     <!-- The page defaults to dark (#15112B); initTheme() keeps both of these in sync with the active theme. -->
     <meta name="theme-color" content="#15112B" />
     <meta name="color-scheme" content="dark light" />
-    <title>chompchomp: a sticker puzzle game</title>
+    <title>Bumbergeist: a sticker puzzle game</title>
     <meta
       name="description"
       content="Program your critters with stickers, then watch them chomp, clone and hide. A cozy puzzle game for kids and grown-ups."
@@ -19,8 +19,8 @@
     <!-- Link previews (Discord, WhatsApp, iMessage, Slack). Crawlers do not run scripts, so these must stay static.
          %VITE_SITE_URL% comes from .env, so changing the domain is a one-line edit. -->
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="chompchomp" />
-    <meta property="og:title" content="chompchomp" />
+    <meta property="og:site_name" content="Bumbergeist" />
+    <meta property="og:title" content="Bumbergeist" />
     <meta
       property="og:description"
       content="Program your critters with stickers, then watch them chomp, clone and hide. A cozy puzzle game for kids and grown-ups."
@@ -30,9 +30,9 @@
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="The chompchomp ghost next to the game name" />
+    <meta property="og:image:alt" content="The Bumbergeist ghost next to the game name" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="chompchomp" />
+    <meta name="twitter:title" content="Bumbergeist" />
     <meta
       name="twitter:description"
       content="Program your critters with stickers, then watch them chomp, clone and hide. A cozy puzzle game for kids and grown-ups."
@@ -228,7 +228,7 @@
     <script>
       // Pick the splash colors from the saved theme (default dark, decision D11). Storage may be blocked.
       try {
-        document.documentElement.dataset.theme = localStorage.getItem('chompchomp.theme') === 'bath-light' ? 'bath-light' : 'spooky-dark';
+        document.documentElement.dataset.theme = localStorage.getItem('bumbergeist.theme') === 'bath-light' ? 'bath-light' : 'spooky-dark';
       } catch (e) {
         document.documentElement.dataset.theme = 'spooky-dark';
       }
@@ -273,7 +273,7 @@
             <circle class="sp-accent" cx="26" cy="-22" r="6" opacity="0.7" />
           </svg>
         </div>
-        <p class="splash__name">chompchomp</p>
+        <p class="splash__name">Bumbergeist</p>
         <div class="splash__busy" aria-hidden="true">
           <div class="splash__dots"><span></span><span></span><span></span></div>
           <p class="splash__text">Getting ready...</p>

@@ -72,7 +72,7 @@ describe('darwin setup storage', () => {
 });
 
 describe('createDarwinStorage', () => {
-  it('reads and writes the four chompchomp.darwin keys, and Reset saved data clears them all', () => {
+  it('reads and writes the four bumbergeist.darwin keys, and Reset saved data clears them all', () => {
     const { data, raw } = memory();
     raw.setItem('other.key', 'keep');
     const storage = createDarwinStorage(createSafeStorage(raw));
@@ -83,7 +83,7 @@ describe('createDarwinStorage', () => {
     storage.saveSetup(DEFAULT_SETUP);
     storage.saveSeenIntro(true);
     storage.saveProgress({ stars: { 'wake-up': 2 }, coachDone: true, lastTab: 'build', lastCreature: 'a', lastMission: 'wake-up' });
-    expect(Object.values(DARWIN_KEYS).every((key) => data.has(key) && key.startsWith('chompchomp.'))).toBe(true);
+    expect(Object.values(DARWIN_KEYS).every((key) => data.has(key) && key.startsWith('bumbergeist.'))).toBe(true);
     expect(storage.loadPrograms()).toHaveLength(1);
     expect(storage.loadSetup()).toEqual(DEFAULT_SETUP);
     expect(storage.loadSeenIntro()).toBe(true);

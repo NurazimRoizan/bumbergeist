@@ -27,8 +27,8 @@ const WON = recordResult(EMPTY_PROGRESS, levelById('C1-1')!, {
 });
 
 describe('progress storage', () => {
-  it('uses a chompchomp. key', () => {
-    expect(PROGRESS_STORAGE_KEY).toBe('chompchomp.progress');
+  it('uses a bumbergeist. key', () => {
+    expect(PROGRESS_STORAGE_KEY).toBe('bumbergeist.progress');
   });
 
   it('saves and loads', () => {

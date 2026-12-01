@@ -1,4 +1,4 @@
-﻿// Checks "Run 20 seeds" in a browser (darwin-1961 task 10.1): it finishes, the page keeps drawing frames while it
+// Checks "Run 20 seeds" in a browser (darwin-1961 task 10.1): it finishes, the page keeps drawing frames while it
 // runs, Cancel stops it, and Watch opens the same game (same winner, same length).
 //   npm run build && node scripts/darwin-batch-check.mjs
 import { sleep, withPage } from './cdp.mjs';
@@ -7,7 +7,7 @@ const report = await withPage({ appPort: 4184, debugPort: 9338 }, async ({ evalu
   const out = {};
   await setViewport(1400, 1000);
   await navigate('/');
-  await evaluate(`localStorage.setItem('chompchomp.darwin.seenIntro', '1')`);
+  await evaluate(`localStorage.setItem('bumbergeist.darwin.seenIntro', '1')`);
   await navigate('/');
   await waitFor(`!!document.querySelector('.home__darwin')`);
   await evaluate(`document.querySelector('.home__darwin').click()`);

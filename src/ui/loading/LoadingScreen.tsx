@@ -37,7 +37,7 @@ export function LoadingScreen({ message, failed = false, leaving = false, onRetr
         <FigureSolo themeId={themeId} species="PLAYER" />
       </div>
       <p className="loading__name" aria-hidden="true">
-        chompchomp
+        Bumbergeist
       </p>
       {failed ? (
         <div className="loading__group">

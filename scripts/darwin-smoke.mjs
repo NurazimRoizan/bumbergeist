@@ -121,7 +121,7 @@ try {
   report.coach = await evaluate(`!!document.querySelector('.darwin-tour')`);
   await click('Skip the tour');
   await sleep(150);
-  report.coachGone = await evaluate(`!document.querySelector('.darwin-tour') && JSON.parse(localStorage.getItem('chompchomp.darwin.progress') ?? '{}').coachDone === true`);
+  report.coachGone = await evaluate(`!document.querySelector('.darwin-tour') && JSON.parse(localStorage.getItem('bumbergeist.darwin.progress') ?? '{}').coachDone === true`);
   // The rest of this check plays free games, as before.
   // The mission chip opens the mission drawer, which has the way out.
   await evaluate(`document.querySelector('#mission-chip').click()`);
@@ -396,7 +396,7 @@ try {
   await sleep(200);
   report.setupReady = await evaluate(`document.querySelector('.setup .darwin__status')?.textContent`);
   await evaluate(`document.querySelector('dialog[open]')?.close()`);
-  report.savedKeys = await evaluate(`Object.keys(localStorage).filter((k) => k.startsWith('chompchomp.darwin'))`);
+  report.savedKeys = await evaluate(`Object.keys(localStorage).filter((k) => k.startsWith('bumbergeist.darwin'))`);
   report.consoleProblems = problems;
   console.log(JSON.stringify(report, null, 2));
   ws.close();

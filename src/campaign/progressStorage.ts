@@ -7,11 +7,11 @@ import type { CampaignLevel } from './types';
 
 /**
  * Safe reading and writing of campaign progress (campaign requirement 5.1). One JSON value under
- * `chompchomp.progress`; the `chompchomp.` prefix means Reset saved data clears it (requirement 5.7). Never throws:
+ * `bumbergeist.progress`; the `bumbergeist.` prefix means Reset saved data clears it (requirement 5.7). Never throws:
  * a missing, blocked or corrupt store gives empty progress, and a failed write returns false.
  */
 
-export const PROGRESS_STORAGE_KEY = 'chompchomp.progress';
+export const PROGRESS_STORAGE_KEY = 'bumbergeist.progress';
 
 export interface ProgressStorage {
   load(): Progress;

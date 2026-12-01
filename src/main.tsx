@@ -22,11 +22,11 @@ persistSettings()
 // The tutorial watches the stores while a lesson runs (it does nothing otherwise).
 tutorialController.attach()
 
-// The campaign records each finished campaign match and saves it (chompchomp.progress).
+// The campaign records each finished campaign match and saves it (bumbergeist.progress).
 useCampaignStore.getState().attach()
 // The board starts on the next campaign level to beat (level 1 for a new player): what Play continues with (D115).
 useCampaignStore.getState().startNext()
-// The daily puzzle records each finished daily match, watches the date and saves (chompchomp.daily).
+// The daily puzzle records each finished daily match, watches the date and saves (bumbergeist.daily).
 useDailyStore.getState().attach()
 
 // Sound: silent until the first tap or key press. It follows the scene theme (decision D28).

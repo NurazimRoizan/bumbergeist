@@ -19,7 +19,7 @@ import { TICK_MS, useGameStore } from '../store/useGameStore';
 import type { ThemeId } from '../ui/theme/themes';
 import { cuesForEffect } from './cueMap';
 import type { AudioEngine } from './engineTypes';
-import { gainOfStep, useSoundStore } from './soundStore';
+import { gainOfLevel, useSoundStore } from './soundStore';
 import type { SoundStore } from './soundStore';
 
 type GameStoreApi = typeof useGameStore;
@@ -56,7 +56,7 @@ export const startAudioWiring = (deps: WiringDeps): (() => void) => {
 
   // 5. Settings first, so nothing plays at the wrong volume or while muted.
   const settings = sound.getState();
-  engine.setVolume(gainOfStep(settings.volume));
+  engine.setVolume(gainOfLevel(settings.volume));
   engine.setMuted(settings.muted);
   engine.setAmbience(settings.ambience);
   cleanups.push(
@@ -67,7 +67,7 @@ export const startAudioWiring = (deps: WiringDeps): (() => void) => {
         if (!muted) engine.play('uiTap');
       },
     ),
-    sound.subscribe((s) => s.volume, (step) => engine.setVolume(gainOfStep(step))),
+    sound.subscribe((s) => s.volume, (level) => engine.setVolume(gainOfLevel(level))),
     sound.subscribe((s) => s.ambience, (on) => engine.setAmbience(on)),
   );
 

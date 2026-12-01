@@ -22,15 +22,15 @@ function fakeStorage(initial: Record<string, string>, options: { failRemove?: st
 }
 
 describe('resetSavedData', () => {
-  it('uses the chompchomp. prefix', () => {
-    expect(SAVED_DATA_PREFIX).toBe('chompchomp.');
+  it('uses the bumbergeist. prefix', () => {
+    expect(SAVED_DATA_PREFIX).toBe('bumbergeist.');
   });
 
-  it('removes every chompchomp. key', () => {
+  it('removes every bumbergeist. key', () => {
     const { storage, data } = fakeStorage({
-      'chompchomp.theme': 'bath-light',
-      'chompchomp.sound': '{}',
-      'chompchomp.settings': '{}',
+      'bumbergeist.theme': 'bath-light',
+      'bumbergeist.sound': '{}',
+      'bumbergeist.settings': '{}',
     });
     expect(resetSavedData(storage)).toBe(3);
     expect(data.size).toBe(0);
@@ -38,7 +38,7 @@ describe('resetSavedData', () => {
 
   it('removes all of them even though the indexes shift while removing', () => {
     const initial: Record<string, string> = {};
-    for (let i = 0; i < 20; i++) initial[`chompchomp.k${i}`] = 'x';
+    for (let i = 0; i < 20; i++) initial[`bumbergeist.k${i}`] = 'x';
     const { storage, data } = fakeStorage(initial);
     expect(resetSavedData(storage)).toBe(20);
     expect(data.size).toBe(0);
@@ -46,15 +46,15 @@ describe('resetSavedData', () => {
 
   it('leaves other keys alone, including look-alikes', () => {
     const { storage, data } = fakeStorage({
-      'chompchomp.theme': 'x',
+      'bumbergeist.theme': 'x',
       other: '1',
-      chompchomp: '2',
-      'Chompchomp.theme': '3',
-      'xchompchomp.theme': '4',
-      'chompchompx.theme': '5',
+      bumbergeist: '2',
+      'Bumbergeist.theme': '3',
+      'xbumbergeist.theme': '4',
+      'bumbergeistx.theme': '5',
     });
     expect(resetSavedData(storage)).toBe(1);
-    expect([...data.keys()].sort()).toEqual(['Chompchomp.theme', 'chompchomp', 'chompchompx.theme', 'other', 'xchompchomp.theme']);
+    expect([...data.keys()].sort()).toEqual(['Bumbergeist.theme', 'bumbergeist', 'bumbergeistx.theme', 'other', 'xbumbergeist.theme']);
   });
 
   it('does nothing and does not throw with no storage', () => {
@@ -67,18 +67,18 @@ describe('resetSavedData', () => {
   });
 
   it('does not throw when the storage cannot be read, and clears nothing', () => {
-    const { storage, data } = fakeStorage({ 'chompchomp.theme': 'x' }, { failKey: true });
+    const { storage, data } = fakeStorage({ 'bumbergeist.theme': 'x' }, { failKey: true });
     expect(() => resetSavedData(storage)).not.toThrow();
     expect(data.size).toBe(1);
   });
 
   it('does not throw when one key cannot be removed, and still clears the others', () => {
     const { storage, data } = fakeStorage(
-      { 'chompchomp.a': '1', 'chompchomp.b': '2', 'chompchomp.c': '3' },
-      { failRemove: 'chompchomp.b' },
+      { 'bumbergeist.a': '1', 'bumbergeist.b': '2', 'bumbergeist.c': '3' },
+      { failRemove: 'bumbergeist.b' },
     );
     expect(resetSavedData(storage)).toBe(2);
-    expect([...data.keys()]).toEqual(['chompchomp.b']);
+    expect([...data.keys()]).toEqual(['bumbergeist.b']);
   });
 
   it('does not throw when reading the length throws', () => {

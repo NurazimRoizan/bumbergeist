@@ -1,5 +1,5 @@
-﻿import { DEFAULT_SOUND_SETTINGS } from '../../audio/soundSettings';
-import type { VolumeStep } from '../../audio/soundSettings';
+import { DEFAULT_SOUND_SETTINGS } from '../../audio/soundSettings';
+import type { VolumeLevel } from '../../audio/soundSettings';
 import { resetSavedData } from '../../store/resetSavedData';
 import type { EnumerableStorage } from '../../store/resetSavedData';
 import { DEFAULT_THEME_ID } from '../theme/themes';
@@ -20,7 +20,7 @@ export interface ResetDeps {
   darwin: { reset(): void };
   settings: { resetSettings(): void };
   theme: { setTheme(id: ThemeId): void };
-  sound: { setMuted(muted: boolean): void; setVolume(step: VolumeStep): void; setAmbience(on: boolean): void };
+  sound: { setMuted(muted: boolean): void; setVolume(level: VolumeLevel): void; setAmbience(on: boolean): void };
   screen: { goHome(): void };
   storage: EnumerableStorage | null | undefined;
 }
@@ -29,7 +29,7 @@ export interface ResetDeps {
  * Puts the app back to its first-launch state (home-and-settings requirement 4.3): campaign level 1, the default theme,
  * the default sound settings, no saved level or light level, the home screen. The in-memory stores are reset
  * FIRST, because they save themselves on every change; the saved keys are cleared LAST, so nothing is written
- * back after the clear. Only `chompchomp.` keys are touched (`resetSavedData`). Never throws on a blocked storage.
+ * back after the clear. Only `bumbergeist.` keys are touched (`resetSavedData`). Never throws on a blocked storage.
  *
  * @returns how many saved keys were removed.
  */

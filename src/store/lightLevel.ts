@@ -15,9 +15,9 @@ export const DEFAULT_LIGHT_LEVEL: LightLevel = 'normal';
  * proposal; the owner approves the look of Dim and Bright in screenshots at task 7.3. One table, one place.
  */
 export const LIGHT_LEVEL_SCALE: Readonly<Record<LightLevel, number>> = {
-  dim: 0.7,
+  dim: 0.35,
   normal: 1,
-  bright: 1.35,
+  bright: 1.9,
 };
 
 export const isLightLevel = (value: unknown): value is LightLevel =>

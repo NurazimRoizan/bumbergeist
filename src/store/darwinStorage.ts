@@ -13,15 +13,15 @@ import type { Brain, PresetId } from '../core/darwin';
 import type { SafeStorage } from './keyValueStorage';
 
 /**
- * What the Darwin 1961 mode saves on the device (requirement 8.5, design 10). Every key starts with `chompchomp.`
+ * What the Darwin 1961 mode saves on the device (requirement 8.5, design 10). Every key starts with `bumbergeist.`
  * so "Reset saved data" clears it. Parsing never throws: a missing, corrupt or older value gives the defaults,
  * and bad entries are dropped one by one.
  */
 export const DARWIN_KEYS = {
-  programs: 'chompchomp.darwin.programs',
-  setup: 'chompchomp.darwin.setup',
-  seenIntro: 'chompchomp.darwin.seenIntro',
-  progress: 'chompchomp.darwin.progress',
+  programs: 'bumbergeist.darwin.programs',
+  setup: 'bumbergeist.darwin.setup',
+  seenIntro: 'bumbergeist.darwin.seenIntro',
+  progress: 'bumbergeist.darwin.progress',
 } as const;
 
 /** Where the player is (spec `darwin-playable`, requirement 1.5, 4.7): stars, the coach, and where they left off. */

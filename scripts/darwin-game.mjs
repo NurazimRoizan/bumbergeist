@@ -38,7 +38,7 @@ const report = await withPage({ appPort: 4185, debugPort: 9339 }, async ({ evalu
     for (const [width, height, mobile] of WIDTHS) {
       await setViewport(width, height, mobile);
       await navigate('/');
-      await evaluate(`(() => { localStorage.clear(); localStorage.setItem('chompchomp.theme', ${JSON.stringify(theme)}); return true; })()`);
+      await evaluate(`(() => { localStorage.clear(); localStorage.setItem('bumbergeist.theme', ${JSON.stringify(theme)}); return true; })()`);
       await navigate('/');
       await waitFor(`!!document.querySelector('.home__darwin')`);
       await evaluate(`document.querySelector('.home__darwin').click()`);
@@ -80,7 +80,7 @@ const report = await withPage({ appPort: 4185, debugPort: 9339 }, async ({ evalu
       const noteAfterEdit = await text('#darwin-play-note');
       const pressedAfterEdit = await pressMain();
       await sleep(300);
-      const tourDone = { coach: await shown('.darwin-tour'), saved: await evaluate(`JSON.parse(localStorage.getItem('chompchomp.darwin.progress') ?? '{}').coachDone === true`) };
+      const tourDone = { coach: await shown('.darwin-tour'), saved: await evaluate(`JSON.parse(localStorage.getItem('bumbergeist.darwin.progress') ?? '{}').coachDone === true`) };
       await evaluate(`(() => { const s = document.querySelector('.controlbar__speed select'); s.value = 'Infinity'; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
       const ended = await waitFor(`[...document.querySelectorAll('h2, h1')].some((x) => x.textContent.trim() === 'Game over' && x.offsetParent !== null)`, 20000);
       await sleep(300);
@@ -90,7 +90,7 @@ const report = await withPage({ appPort: 4185, debugPort: 9339 }, async ({ evalu
         sentence: await evaluate(`[...document.querySelectorAll('.mission-result > p')].map((p) => p.textContent).join(' | ')`),
         best: await shown('.mission-result__best'),
         buttons: await evaluate(`[...document.querySelectorAll('dialog[open] .confirm-sheet__buttons button')].map((b) => b.textContent.trim())`),
-        saved: await evaluate(`JSON.parse(localStorage.getItem('chompchomp.darwin.progress') ?? '{}').stars ?? null`),
+        saved: await evaluate(`JSON.parse(localStorage.getItem('bumbergeist.darwin.progress') ?? '{}').stars ?? null`),
         playLabel: await text('.darwin__play'),
       };
       await screenshot(`docs/darwin-result-${width}-${theme}.png`);

@@ -56,7 +56,7 @@ const report = await withPage({ appPort: 4189, debugPort: 9343 }, async ({ send,
       await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
       await setViewport(width, height, mobile);
       await navigate('/');
-      await evaluate(`(() => { localStorage.clear(); localStorage.setItem('chompchomp.theme', ${JSON.stringify(theme)}); return true; })()`);
+      await evaluate(`(() => { localStorage.clear(); localStorage.setItem('bumbergeist.theme', ${JSON.stringify(theme)}); return true; })()`);
       await navigate('/');
       await waitFor(`!!document.querySelector('.home__darwin')`);
       await evaluate(`document.querySelector('.home__darwin').click()`);

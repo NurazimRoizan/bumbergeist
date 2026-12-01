@@ -14,6 +14,8 @@ interface BottomSheetProps {
    * body that scrolls by itself, remembering its place while the drawer is closed.
    */
   placement?: 'bottom' | 'side';
+  /** A drawer that fills the screen from the bottom, with a body that does not scroll by itself (the content does). */
+  tall?: boolean;
 }
 
 /**
@@ -22,7 +24,7 @@ interface BottomSheetProps {
  * bottom edge over everything, including the control bar; on a wider screen it is a centered card. It has a
  * heading and a 48 px Close button, and a tap on the backdrop closes it. The lessons sheet and the level card use it.
  */
-export function BottomSheet({ open, onClose, title, children, placement }: BottomSheetProps) {
+export function BottomSheet({ open, onClose, title, children, placement, tall }: BottomSheetProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const scrolled = useRef(0);
@@ -45,7 +47,7 @@ export function BottomSheet({ open, onClose, title, children, placement }: Botto
   return (
     <dialog
       ref={ref}
-      className={placement === undefined ? 'bottom-sheet' : `bottom-sheet bottom-sheet--drawer bottom-sheet--${placement}`}
+      className={placement === undefined ? 'bottom-sheet' : `bottom-sheet bottom-sheet--drawer bottom-sheet--${placement}${tall === true ? ' bottom-sheet--tall' : ''}`}
       aria-labelledby={titleId}
       onClose={onClose}
       onClick={(event) => {

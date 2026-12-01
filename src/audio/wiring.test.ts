@@ -4,7 +4,7 @@ import { createGameStore } from '../store/useGameStore';
 import type { ThemeId } from '../ui/theme/themes';
 import type { CueName } from './catalog';
 import type { AudioEngine, PlayOptions } from './engineTypes';
-import { createSoundStore } from './soundStore';
+import { createSoundStore, gainOfLevel } from './soundStore';
 import { startAudioWiring } from './wiring';
 import type { GestureTarget, SceneThemeSource } from './wiring';
 
@@ -88,7 +88,7 @@ const finishMatch = (game: ReturnType<typeof setup>['game']): void => {
 describe('start-up', () => {
   it('syncs settings and the scene theme into the engine', () => {
     const engine = fakeEngine();
-    const sound = createSoundStore({ muted: true, volume: 2, ambience: true });
+    const sound = createSoundStore({ muted: true, volume: 1, ambience: true });
     startAudioWiring({ engine, sound, sceneTheme: fakeScene('bath-light'), gestures: null, game: createGameStore() });
     expect(engine.calls).toEqual([
       { op: 'volume', value: 0.8 },
@@ -205,12 +205,12 @@ describe('settings', () => {
   it('passes mute, volume and ambience to the engine; unmuting confirms with one uiTap', () => {
     const { engine, sound } = setup();
     sound.getState().setMuted(true);
-    sound.getState().setVolume(0);
+    sound.getState().setVolume(0.25);
     sound.getState().setAmbience(false); // Music is on by default (D35)
     sound.getState().setMuted(false);
     expect(engine.calls).toEqual([
       { op: 'muted', value: true },
-      { op: 'volume', value: 0.25 },
+      { op: 'volume', value: gainOfLevel(0.25) },
       { op: 'ambience', value: false },
       { op: 'muted', value: false },
       { op: 'play', cue: 'uiTap', delayMs: 0 },

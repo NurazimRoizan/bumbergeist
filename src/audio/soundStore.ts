@@ -6,15 +6,15 @@
  */
 import { create } from 'zustand';
 import { subscribeWithSelector } from 'zustand/middleware';
-import { DEFAULT_SOUND_SETTINGS, VOLUME_GAINS, createSoundSettingsStorage, isVolumeStep } from './soundSettings';
-import type { SoundSettings, SoundSettingsStorage, VolumeStep } from './soundSettings';
+import { DEFAULT_SOUND_SETTINGS, createSoundSettingsStorage, gainOfLevel, isVolumeLevel } from './soundSettings';
+import type { SoundSettings, SoundSettingsStorage, VolumeLevel } from './soundSettings';
 
-export type { SoundSettings, VolumeStep };
+export type { SoundSettings, VolumeLevel };
 
 export interface SoundState extends SoundSettings {
   setMuted(muted: boolean): void;
   toggleMuted(): void;
-  setVolume(step: VolumeStep): void;
+  setVolume(level: VolumeLevel): void;
   setAmbience(on: boolean): void;
 }
 
@@ -30,8 +30,8 @@ export const createSoundStore = (initial: SoundSettings = DEFAULT_SOUND_SETTINGS
       toggleMuted() {
         set({ muted: !get().muted });
       },
-      setVolume(step) {
-        if (isVolumeStep(step) && step !== get().volume) set({ volume: step });
+      setVolume(level) {
+        if (isVolumeLevel(level) && level !== get().volume) set({ volume: level });
       },
       setAmbience(on) {
         if (on !== get().ambience) set({ ambience: on });
@@ -51,8 +51,8 @@ export const settingsOf = (state: SoundSettings): SoundSettings => ({
   ambience: state.ambience,
 });
 
-/** The master gain for a volume step. */
-export const gainOfStep = (step: VolumeStep): number => VOLUME_GAINS[step];
+/** The master gain for a volume level. */
+export { gainOfLevel };
 
 /** Saves every change of the store; returns an unsubscribe. A failing write is ignored (never throws). */
 export const persistSoundSettings = (

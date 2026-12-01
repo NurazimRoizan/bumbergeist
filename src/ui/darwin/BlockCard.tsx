@@ -267,7 +267,7 @@ function BlockCard({ block, index, count, parent, depth, actions, selected, high
           <p>{entry.help}</p>
           {entry.more !== null && (
             <details className="darwin__details">
-              <summary>More</summary>
+              <summary>More about this block</summary>
               <p>{entry.more}</p>
             </details>
           )}

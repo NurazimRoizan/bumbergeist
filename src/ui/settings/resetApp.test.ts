@@ -1,4 +1,4 @@
-﻿import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { resetApp } from './resetApp';
 import type { ResetDeps } from './resetApp';
 
@@ -42,19 +42,19 @@ describe('resetApp', () => {
   it('puts the stores back to the first-launch values and goes home', () => {
     const { calls, deps } = setup([]);
     resetApp(deps);
-    expect(calls).toEqual(['tutorial', 'daily', 'darwin', 'campaign', 'level 1', 'settings', 'theme spooky-dark', 'muted false', 'volume 1', 'music true', 'home']);
+    expect(calls).toEqual(['tutorial', 'daily', 'darwin', 'campaign', 'level 1', 'settings', 'theme spooky-dark', 'muted false', 'volume 0.5', 'music true', 'home']);
   });
 
   it('clears the saved keys last, so nothing is written back after the clear', () => {
-    const { calls, deps } = setup(['chompchomp.theme', 'chompchomp.sound']);
+    const { calls, deps } = setup(['bumbergeist.theme', 'bumbergeist.sound']);
     resetApp(deps);
     const firstRemove = calls.findIndex((c) => c.startsWith('remove '));
     expect(firstRemove).toBeGreaterThan(calls.indexOf('home'));
     expect(calls.slice(firstRemove).every((c) => c.startsWith('remove '))).toBe(true);
   });
 
-  it('removes only chompchomp. keys and reports how many', () => {
-    const { data, deps } = setup(['chompchomp.theme', 'chompchomp.settings', 'other.key']);
+  it('removes only bumbergeist. keys and reports how many', () => {
+    const { data, deps } = setup(['bumbergeist.theme', 'bumbergeist.settings', 'other.key']);
     expect(resetApp(deps)).toBe(2);
     expect([...data]).toEqual(['other.key']);
   });

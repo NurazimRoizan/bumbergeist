@@ -41,8 +41,8 @@ const FULL: DailyState = {
 const parse = (value: unknown): DailyState => parseDailyState(JSON.stringify(value));
 
 describe('daily storage', () => {
-  it('uses a chompchomp. key', () => {
-    expect(DAILY_STORAGE_KEY).toBe('chompchomp.daily');
+  it('uses a bumbergeist. key', () => {
+    expect(DAILY_STORAGE_KEY).toBe('bumbergeist.daily');
   });
 
   it('starts empty and round-trips a full state', () => {

@@ -1,4 +1,4 @@
-import { ArrowUUpLeft, ArrowUUpRight, Code, Flask, GraduationCap, Lightbulb, Play, Plus, Shield } from '@phosphor-icons/react';
+﻿import { ArrowUUpLeft, ArrowUUpRight, Code, Flask, GraduationCap, Lightbulb, PencilSimple, Play, Plus, Shield } from '@phosphor-icons/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
@@ -28,6 +28,7 @@ import { BLOCK_ICONS } from './blockIcons';
 import { CodeView } from './CodeView';
 import { Drawer } from './Drawer';
 import { StripPreview } from './EditorPane';
+import { useIsWide } from './shellMedia';
 import { TestCard } from './TestCard';
 import { HIDE_HELP, HIDE_MORE, kindsInBrain, sentence, SHELF, shelfEntry } from './workshopModel';
 
@@ -82,6 +83,15 @@ export function Workshop({ onPlay, onEditAsCode, playLabel, testConfig, drawer, 
   useEffect(() => {
     if (target.parent !== null) document.querySelector('.block__slot')?.scrollIntoView({ block: 'nearest' });
   }, [target.parent]);
+  const isWide = useIsWide();
+  // On a phone the brain is edited in its own full-height drawer, with the block shelf docked under it.
+  const [brainOpen, setBrainOpen] = useState(false);
+  const seenSelection = useRef(selected);
+  useEffect(() => {
+    // A block picked from outside (Advice, a result) is shown by opening the brain.
+    if (selected !== null && selected !== seenSelection.current && !isWide) setBrainOpen(true);
+    seenSelection.current = selected;
+  }, [selected, isWide]);
   const [announce, setAnnounce] = useState('');
   const dragging = useRef<string | null>(null);
 
@@ -164,6 +174,9 @@ export function Workshop({ onPlay, onEditAsCode, playLabel, testConfig, drawer, 
   const sizeText = size === null ? 'Fix the problems to see the size.' : `Body: ${size} of ${cap} cells${size > cap ? ', too big for this arena' : ''}.`;
   const statusText = `${sizeText}${errors.length > 0 ? ` ${errors.length} to fix.` : ''}${tips > 0 ? ` ${tips} ${tips === 1 ? 'tip' : 'tips'}.` : ''}`;
 
+  /** The same status in a few words, for a small phone screen. */
+  const shortStatus = [size === null ? 'Needs fixes' : `${size} of ${cap} cells`, errors.length > 0 ? `${errors.length} to fix` : '', tips > 0 ? `${tips} ${tips === 1 ? 'tip' : 'tips'}` : ''].filter((part) => part !== '').join(' \u00b7 ');
+
   const show = (id: string): void => {
     setSelected(id);
     if (drawer === 'advice') onCloseDrawer('advice');
@@ -173,6 +186,97 @@ export function Workshop({ onPlay, onEditAsCode, playLabel, testConfig, drawer, 
     if (change !== undefined) edit((current) => applyFix(current, change, idMakerAfter(current)), 'Fixed.');
   };
 
+  const brainPanel = (
+    <div className="brain-panel">
+      <div className="workshop__hide-help">
+        <p className="darwin__hint">{HIDE_HELP}</p>
+        <p className="darwin__meta">
+          {nowHidden} of {setup.protectedLimit} allowed
+        </p>
+        <details className="darwin__details">
+          <summary>More about hiding</summary>
+          <p>{HIDE_MORE}</p>
+        </details>
+      </div>
+      <section className="brain" aria-labelledby="brain-title">
+        <h3 id="brain-title">Brain</h3>
+        <p className="darwin__hint">Runs top to bottom, then starts over.</p>
+        {brain.steps.length === 0 && <p className="darwin__hint">Empty. Add a block below, Look around is a good first one.</p>}
+        <BlockList blocks={brain.steps} parent={null} depth={0} actions={actions} selected={selected} highlighted={highlighted} />
+      </section>
+      <details className="darwin__details">
+        <summary>The brain as text</summary>
+        <ol className="workshop__outline">
+          {brainOutline(brain, sentence).map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ol>
+      </details>
+    </div>
+  );
+
+  const shelf = (
+    <section className={target.parent === null ? 'shelf' : 'shelf shelf--inside'} aria-labelledby="shelf-title">
+      <h3 id="shelf-title" className="shelf__title visually-hidden">
+        Add a block
+      </h3>
+      <div className={target.parent === null ? 'shelf__head shelf__head--idle' : 'shelf__head'}>
+        <p className="darwin__hint shelf__target" title={`Next block goes ${target.parent === null ? TOP.label : target.label}.`}>
+          Next block goes {target.parent === null ? TOP.label : target.label}.
+        </p>
+        {target.parent !== null && (
+          <button type="button" className="nb-button" onClick={() => setTarget(TOP)}>
+            Add at the end instead
+          </button>
+        )}
+      </div>
+      <div id="workshop-shelf" className="shelf__tiles" tabIndex={-1}>
+        {SHELF.map((entry) => {
+          const TileIcon = BLOCK_ICONS[entry.kind];
+          // The mission's tag goes away once the block is in the brain.
+          const suggested = tryBlocks.includes(entry.kind) && !used.has(entry.kind);
+          return (
+            <button
+              key={entry.kind}
+              type="button"
+              className={`shelf__tile shelf__tile--${entry.kind}${suggested ? ' shelf__tile--try' : ''}`}
+              title={entry.help}
+              aria-label={`${entry.name}: ${entry.blurb}${suggested ? '. Worth trying in this mission' : ''}`}
+              onClick={() => add(entry.kind)}
+            >
+              <TileIcon size={24} weight="bold" aria-hidden="true" />
+              <strong>{entry.short}</strong>
+              <span>{entry.blurb}</span>
+              {suggested && <em className="shelf__try">Try this</em>}
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+
+  const outline = brainOutline(brain, sentence);
+  const brainCard = (
+    <section className="brain-card" aria-labelledby="brain-card-title">
+      <div className="brain-card__head">
+        <h3 id="brain-card-title">Brain</h3>
+        <span className="darwin__meta">{brain.steps.length === 0 ? 'No blocks yet' : `${brain.steps.length} ${brain.steps.length === 1 ? 'block' : 'blocks'}`}</span>
+      </div>
+      {outline.length === 0 ? (
+        <p className="darwin__hint">Empty. Open the brain to add your first block.</p>
+      ) : (
+        <ol className="brain-card__lines">
+          {outline.slice(0, 4).map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+          {outline.length > 4 && <li className="brain-card__more">and {outline.length - 4} more</li>}
+        </ol>
+      )}
+      <button type="button" className="nb-button brain-card__edit" aria-haspopup="dialog" onClick={() => setBrainOpen(true)}>
+        <PencilSimple size={22} weight="bold" aria-hidden="true" /> {brain.steps.length === 0 ? 'Add blocks' : 'Edit the brain'}
+      </button>
+    </section>
+  );
   return (
     <div className="workshop">
       <p className="darwin__live" aria-live="polite">
@@ -186,6 +290,14 @@ export function Workshop({ onPlay, onEditAsCode, playLabel, testConfig, drawer, 
             <span className="workshop__label">Name</span>
             <input value={brain.name} maxLength={40} onChange={(event) => edit((current) => ({ ...current, name: event.target.value }))} />
           </label>
+        </div>
+        <div className="workshop__row">
+          <div className="workshop__hide">
+            <Shield size={24} weight="bold" aria-hidden="true" />
+            <span>Hide</span>
+            <Stepper label="Cells to hide" value={brain.hide} min={0} max={MAX_HIDE} onChange={(hide) => edit((current) => ({ ...current, hide }))} />
+            <span className="workshop__cells-word">cells</span>
+          </div>
           <div className="workshop__history">
             <button type="button" className="nb-button icon-button" aria-label="Undo" disabled={workshop.past.length === 0} onClick={() => useDarwinStore.getState().undoBrain()}>
               <ArrowUUpLeft size={22} weight="bold" aria-hidden="true" />
@@ -195,58 +307,26 @@ export function Workshop({ onPlay, onEditAsCode, playLabel, testConfig, drawer, 
             </button>
           </div>
         </div>
-        <div className="workshop__row">
-          <div className="workshop__hide">
-            <Shield size={24} weight="bold" aria-hidden="true" />
-            <span>Hide</span>
-            <Stepper label="Cells to hide" value={brain.hide} min={0} max={MAX_HIDE} onChange={(hide) => edit((current) => ({ ...current, hide }))} />
-            <span>cells</span>
-          </div>
-          <div className="workshop__actions">
-            <button type="button" className="nb-button nb-button--go" disabled={!canPlay} onClick={onPlay}>
-              <Play size={22} weight="bold" aria-hidden="true" /> {playLabel}
-            </button>
-            <button type="button" className="nb-button" aria-haspopup="dialog" onClick={() => onOpenDrawer('test')}>
-              <Flask size={22} weight="bold" aria-hidden="true" /> <span className="workshop__btn-text">Test</span>
-            </button>
-            <button type="button" className="nb-button" aria-haspopup="dialog" aria-label="Show the code" onClick={() => onOpenDrawer('code')}>
-              <Code size={22} weight="bold" aria-hidden="true" /> <span className="workshop__btn-text">Code</span>
-            </button>
-          </div>
+        <div className="workshop__actions">
+          <button type="button" className="nb-button nb-button--go" disabled={!canPlay} onClick={onPlay}>
+            <Play size={22} weight="bold" aria-hidden="true" /> {playLabel}
+          </button>
+          <button type="button" className="nb-button" aria-haspopup="dialog" onClick={() => onOpenDrawer('test')}>
+            <Flask size={22} weight="bold" aria-hidden="true" /> <span className="workshop__btn-text">Test</span>
+          </button>
+          <button type="button" className="nb-button" aria-haspopup="dialog" aria-label="Show the code" onClick={() => onOpenDrawer('code')}>
+            <Code size={22} weight="bold" aria-hidden="true" /> <span className="workshop__btn-text">Code</span>
+          </button>
         </div>
       </div>
 
-      <div className="brain-panel">
-        <div className="workshop__hide-help">
-          <p className="darwin__hint">{HIDE_HELP}</p>
-          <p className="darwin__meta">
-            {nowHidden} of {setup.protectedLimit} allowed
-          </p>
-          <details className="darwin__details">
-            <summary>More</summary>
-            <p>{HIDE_MORE}</p>
-          </details>
-        </div>
-        <section className="brain" aria-labelledby="brain-title">
-          <h3 id="brain-title">Brain</h3>
-          <p className="darwin__hint">Runs top to bottom, then starts over.</p>
-          {brain.steps.length === 0 && <p className="darwin__hint">Empty. Add a block below, Look around is a good first one.</p>}
-          <BlockList blocks={brain.steps} parent={null} depth={0} actions={actions} selected={selected} highlighted={highlighted} />
-        </section>
-        <details className="darwin__details">
-          <summary>The brain as text</summary>
-          <ol className="workshop__outline">
-            {brainOutline(brain, sentence).map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ol>
-        </details>
-      </div>
+      {isWide ? brainPanel : brainCard}
 
       <section className="workshop__check" aria-label="Size and advice">
         <div className="workshop__statusrow">
           <p className="workshop__size" role="status">
-            {statusText}
+            <span className="workshop__size-long">{statusText}</span>
+            <span className="workshop__size-short" aria-hidden="true">{shortStatus}</span>
           </p>
           <div className="workshop__statusbuttons">
             {problems.length > 0 && (
@@ -263,44 +343,16 @@ export function Workshop({ onPlay, onEditAsCode, playLabel, testConfig, drawer, 
         {errors.length > 2 && <p className="darwin__hint">And {errors.length - 2} more to fix. Open Advice to see them.</p>}
       </section>
 
-      <section className={target.parent === null ? 'shelf' : 'shelf shelf--inside'} aria-labelledby="shelf-title">
-        <h3 id="shelf-title" className="shelf__title visually-hidden">
-          Add a block
-        </h3>
-        <div className="shelf__head">
-          <p className="darwin__hint shelf__target" title={`Next block goes ${target.parent === null ? TOP.label : target.label}.`}>
-            Next block goes {target.parent === null ? TOP.label : target.label}.
-          </p>
-          {target.parent !== null && (
-            <button type="button" className="nb-button" onClick={() => setTarget(TOP)}>
-              Add at the end instead
-            </button>
-          )}
-        </div>
-        <div id="workshop-shelf" className="shelf__tiles" tabIndex={-1}>
-          {SHELF.map((entry) => {
-            const TileIcon = BLOCK_ICONS[entry.kind];
-            // The mission's tag goes away once the block is in the brain.
-            const suggested = tryBlocks.includes(entry.kind) && !used.has(entry.kind);
-            return (
-              <button
-                key={entry.kind}
-                type="button"
-                className={`shelf__tile shelf__tile--${entry.kind}${suggested ? ' shelf__tile--try' : ''}`}
-                title={entry.help}
-                aria-label={`${entry.name}: ${entry.blurb}${suggested ? '. Worth trying in this mission' : ''}`}
-                onClick={() => add(entry.kind)}
-              >
-                <TileIcon size={24} weight="bold" aria-hidden="true" />
-                <strong>{entry.short}</strong>
-                <span>{entry.blurb}</span>
-                {suggested && <em className="shelf__try">Try this</em>}
-              </button>
-            );
-          })}
-        </div>
-      </section>
+      {isWide && shelf}
 
+      {!isWide && (
+        <Drawer open={brainOpen} onClose={() => setBrainOpen(false)} title="Brain" tall>
+          <div className="brain-editor">
+            {brainPanel}
+            {shelf}
+          </div>
+        </Drawer>
+      )}
       <Drawer open={drawer === 'test'} onClose={() => onCloseDrawer('test')} title="Test">
         <TestCard brain={brain} testConfig={testConfig} onWatch={() => { onCloseDrawer('test'); onPlay(); }} onShowBlock={() => onCloseDrawer('test')} />
       </Drawer>

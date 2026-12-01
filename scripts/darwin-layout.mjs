@@ -33,7 +33,7 @@ const report = await withPage({}, async ({ send, evaluate, waitFor, click, scree
     for (const [width, height, mobile, kind, scale = 1] of SIZES) {
       await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile });
       await navigate('/');
-      await evaluate(`(() => { localStorage.setItem('chompchomp.theme', ${JSON.stringify(theme)}); localStorage.setItem('chompchomp.darwin.seenIntro', '1'); return true; })()`);
+      await evaluate(`(() => { localStorage.setItem('bumbergeist.theme', ${JSON.stringify(theme)}); localStorage.setItem('bumbergeist.darwin.seenIntro', '1'); return true; })()`);
       await navigate('/');
       await waitFor(`!!document.querySelector('.home__darwin')`);
       await sleep(600);

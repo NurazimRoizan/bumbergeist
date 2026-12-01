@@ -8,7 +8,7 @@ export function AboutSection() {
   return (
     <div className="settings-about">
       <p className="settings-note">
-        <strong>chompchomp</strong> version {VERSION}
+        <strong>Bumbergeist</strong> version {VERSION}
       </p>
       <h4 className="settings-subheading">Credits</h4>
       <ul className="settings-credits">

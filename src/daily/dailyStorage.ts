@@ -10,12 +10,12 @@ import type { DailyState, TodayAttempt } from './types';
 
 /**
  * Safe reading and writing of the daily puzzle's saved data (daily-puzzle requirement 5.3). One JSON value under
- * `chompchomp.daily`; the `chompchomp.` prefix means Reset saved data clears the key (requirement 5.5). Never
+ * `bumbergeist.daily`; the `bumbergeist.` prefix means Reset saved data clears the key (requirement 5.5). Never
  * throws: a missing, blocked or corrupt store gives the empty state, a bad field falls back to its empty value, and a
  * failed write returns false.
  */
 
-export const DAILY_STORAGE_KEY = 'chompchomp.daily';
+export const DAILY_STORAGE_KEY = 'bumbergeist.daily';
 
 export const EMPTY_DAILY_STATE: DailyState = { ...EMPTY_STREAK_STATE, version: DAILY_VERSION, today: null };
 

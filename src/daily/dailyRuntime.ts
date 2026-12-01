@@ -6,7 +6,7 @@ import { parsePoolJson } from './generator/load';
 import poolText from './pool.json?raw';
 
 /**
- * The app's daily puzzle store, wired to the real game store, the browser's storage (`chompchomp.daily`), the device
+ * The app's daily puzzle store, wired to the real game store, the browser's storage (`bumbergeist.daily`), the device
  * clock and the committed pool. It records nothing and watches no date until `useDailyStore.getState().attach()` is
  * called once at startup (`main.tsx`).
  */

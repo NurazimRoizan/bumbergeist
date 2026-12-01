@@ -73,12 +73,12 @@ describe('createSettingsStorage', () => {
     expect(createSettingsStorage(memory()).load()).toEqual(DEFAULT_SETTINGS);
   });
 
-  it('saves under chompchomp.settings and loads it back', () => {
+  it('saves under bumbergeist.settings and loads it back', () => {
     const raw = memory();
     const storage = createSettingsStorage(raw);
     expect(storage.save({ lightLevel: 'dim' })).toBe(true);
-    expect(raw.data.has('chompchomp.settings')).toBe(true);
-    expect(SETTINGS_STORAGE_KEY).toBe('chompchomp.settings');
+    expect(raw.data.has('bumbergeist.settings')).toBe(true);
+    expect(SETTINGS_STORAGE_KEY).toBe('bumbergeist.settings');
     expect(createSettingsStorage(raw).load()).toEqual({ lightLevel: 'dim' });
   });
 
@@ -137,10 +137,10 @@ describe('persistSettings', () => {
     const stop = persistSettings(store, createSettingsStorage(raw));
     expect(raw.data.size).toBe(0);
     store.getState().setLightLevel('bright');
-    expect(parseSettings(raw.data.get('chompchomp.settings') ?? null)).toEqual({ lightLevel: 'bright' });
+    expect(parseSettings(raw.data.get('bumbergeist.settings') ?? null)).toEqual({ lightLevel: 'bright' });
     stop();
     store.getState().setLightLevel('dim');
-    expect(parseSettings(raw.data.get('chompchomp.settings') ?? null).lightLevel).toBe('bright');
+    expect(parseSettings(raw.data.get('bumbergeist.settings') ?? null).lightLevel).toBe('bright');
   });
 
   it('does not throw when the write fails', () => {

@@ -67,12 +67,12 @@ describe('hasSeenTutorial', () => {
 });
 
 describe('createTutorialStorage', () => {
-  it('saves under chompchomp.tutorial, which Reset saved data clears', () => {
+  it('saves under bumbergeist.tutorial, which Reset saved data clears', () => {
     const store = fakeStore();
     const storage = createTutorialStorage(store);
     expect(storage.save({ 'spot-and-bonk': 'done' })).toBe(true);
-    expect(TUTORIAL_STORAGE_KEY.startsWith('chompchomp.')).toBe(true);
-    expect(store.data.has('chompchomp.tutorial')).toBe(true);
+    expect(TUTORIAL_STORAGE_KEY.startsWith('bumbergeist.')).toBe(true);
+    expect(store.data.has('bumbergeist.tutorial')).toBe(true);
     expect(storage.load()).toEqual({ 'spot-and-bonk': 'done' });
   });
 

@@ -89,7 +89,7 @@
   font: inherit;
 }
 
-.darwin__row input {
+.darwin__row input:not([type='checkbox']) {
   width: 9ch;
 }
 
@@ -130,13 +130,6 @@
   white-space: nowrap;
 }
 
-.darwin__details summary {
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  cursor: pointer;
-  font-weight: 700;
-}
 
 .darwin__table {
   border-collapse: collapse;
@@ -850,8 +843,41 @@
   min-height: 44px;
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 0 var(--space-3);
+  border: var(--border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface2);
+  color: var(--color-ink);
   cursor: pointer;
   font-weight: 700;
+}
+
+.darwin summary:hover {
+  border-color: var(--color-focus);
+}
+
+/* The chevron every collapsible shares: points right when closed, down when open. */
+.darwin summary::after {
+  content: '';
+  flex: none;
+  width: 0.55em;
+  height: 0.55em;
+  border-right: 3px solid currentColor;
+  border-bottom: 3px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 150ms ease;
+}
+
+.darwin details[open] > summary::after {
+  transform: rotate(45deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .darwin summary::after {
+    transition: none;
+  }
 }
 
 /* The amber glow around Play (dark theme) is dropped on this screen: it reads as a stain beside the purple outlines (owner decision Q4). */
@@ -1371,7 +1397,7 @@ html[data-theme='spooky-dark'] .darwin .nb-button--go:not(:active) {
 .shelf__tiles {
   display: flex;
   gap: var(--space-2);
-  padding: var(--space-3) var(--space-7) var(--space-1) var(--space-1);
+  padding: var(--space-5) var(--space-7) var(--space-2) var(--space-2); /* room for the Try this tag, the dashed outline and the shadow, which the scrolling row would clip */
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scroll-snap-type: x proximity;
@@ -1743,15 +1769,56 @@ html[data-theme='spooky-dark'] .darwin .nb-button--go:not(:active) {
   list-style: none;
 }
 
+/* Menu rows: each is one big button, title and description together, with a caret that says it opens something. */
 .menu li {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
 }
 
-.menu .nb-button {
-  min-width: 9rem;
+.nb-button.menu__item {
+  flex: 1 1 auto;
+  flex-direction: row;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 72px;
+  padding: var(--space-3) var(--space-4);
+  text-align: left;
+}
+
+.menu__text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.menu__title {
+  font-size: var(--fs-lg);
+}
+
+.menu__desc {
+  color: var(--color-ink-soft);
+  font-size: var(--fs-md);
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.menu__item > svg {
+  flex: none;
+}
+
+.menu__footer {
+  justify-content: center;
+  margin-top: var(--space-2);
+}
+
+.nb-button.menu__tour {
+  margin-inline-start: 0;
+}
+
+.darwin__tagline {
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid color-mix(in srgb, var(--color-border) 30%, transparent);
+  margin-bottom: var(--space-4);
 }
 
 /* "Try this" on the shelf during a mission: a word, not only a colour. */
@@ -1869,7 +1936,7 @@ html[data-theme='spooky-dark'] .darwin .nb-button--go:not(:active) {
 /* Phone: top bar, the stage, and the tab bar. The page itself never scrolls. */
 .darwin {
   --top-h: 56px;
-  --tab-h: 58px; /* 56 px of buttons and the bar's 2 px edge */
+  --tab-h: 66px; /* 64 px of buttons and the bar's 2 px edge */
   --rail-w: 64px;
   /* A drawer rising from the bottom takes at most 85% of the stage. */
   --drawer-max: calc((100dvh - var(--top-h) - var(--tab-h)) * 0.85);
@@ -1940,10 +2007,6 @@ html[data-theme='spooky-dark'] .darwin .nb-button--go:not(:active) {
   }
 }
 
-.darwin__tagline {
-  margin: 0 0 var(--space-3);
-}
-
 /* The stage: Arena and Build, one at a time on phones. */
 .darwin__main {
   position: relative;
@@ -1993,13 +2056,14 @@ html[data-theme='spooky-dark'] .darwin .nb-button--go:not(:active) {
 }
 
 .darwin__nav-button {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: var(--space-1);
-  min-height: 56px;
-  padding: 0 var(--space-2);
+  min-height: 64px;
+  padding: var(--space-3) var(--space-2) var(--space-1);
   border: 0;
   background: transparent;
   color: var(--color-ink);
@@ -2011,8 +2075,20 @@ html[data-theme='spooky-dark'] .darwin .nb-button--go:not(:active) {
 
 /* The current page is shown by a filled icon, a bar and bold text, not by colour alone. */
 .darwin__nav-button[aria-current='page'] {
-  box-shadow: inset 0 6px 0 var(--color-ink);
   font-weight: 900;
+}
+
+/* The current page also gets a short bar on the bar's top edge: a rounded tab, not a full-width stripe. */
+.darwin__nav-button[aria-current='page']::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 44px;
+  height: 4px;
+  border-radius: 0 0 4px 4px;
+  background: var(--color-ink);
+  transform: translateX(-50%);
 }
 
 .darwin__nav-button:focus-visible {
@@ -2227,6 +2303,7 @@ html[data-theme='spooky-dark'] .darwin .nb-button--go:not(:active) {
 /* From 1,000 px: the area buttons move into the top bar, and Arena and Build sit side by side. */
 @media (min-width: 1000px) {
   .darwin {
+    --top-h: 72px; /* room above and below the 48 px area buttons */
     --tab-h: 0px;
     --drawer-max: 100dvh;
     grid-template-columns: auto minmax(0, 1fr) auto;
@@ -2256,15 +2333,16 @@ html[data-theme='spooky-dark'] .darwin .nb-button--go:not(:active) {
   .darwin__nav {
     display: flex;
     justify-self: center;
-    gap: var(--space-2);
+    align-items: center;
+    gap: var(--space-3);
     border-top: 0;
     background: transparent;
   }
 
   .darwin__nav-button {
     flex-direction: row;
-    min-height: 44px;
-    padding: 0 var(--space-4);
+    min-height: 48px;
+    padding: var(--space-2) var(--space-4);
     border: var(--border);
     border-radius: var(--radius-md);
     background: var(--color-surface);
@@ -2276,6 +2354,10 @@ html[data-theme='spooky-dark'] .darwin .nb-button--go:not(:active) {
     background: var(--color-ink);
     box-shadow: var(--shadow);
     color: var(--color-surface);
+  }
+
+  .darwin__nav-button[aria-current='page']::before {
+    display: none;
   }
 
   .darwin__nav-button:focus-visible {
@@ -2399,6 +2481,10 @@ html[data-theme='spooky-dark'] .darwin .nb-button--go:not(:active) {
 
   .darwin:not([data-shell='scroll']) .darwin__nav-button[aria-current='page'] {
     box-shadow: inset 4px 0 0 var(--color-ink);
+  }
+
+  .darwin:not([data-shell='scroll']) .darwin__nav-button[aria-current='page']::before {
+    display: none;
   }
 
   .darwin:not([data-shell='scroll']) .darwin__main {
@@ -2642,4 +2728,222 @@ html[data-theme='spooky-dark'] .darwin .nb-button--go:not(:active) {
 /* A slider has a 2 px margin of its own; it made a full-width slider stick out of its drawer. */
 .darwin input[type='range'] {
   margin: 0;
+}
+
+/* The event log filters: the species list on its own line, then the switches in a tidy grid. */
+.darwin__filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: var(--space-1) var(--space-3);
+}
+
+.darwin__filters-species {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 700;
+}
+
+.darwin__filters .darwin__check {
+  min-width: 0;
+}
+
+.darwin__filters .darwin__check input {
+  flex: none;
+}
+
+/* Phones: the workbench fits the screen, so the block shelf is always in reach. The brain list is the part that
+   scrolls; the size and advice are one line (the Advice drawer has the rest), and the buttons sit in one row. */
+@media (max-width: 999px) {
+  .workshop__actions {
+    flex-wrap: nowrap;
+  }
+
+  .workshop__actions .nb-button--go {
+    flex: 1 1 auto;
+    min-width: 0;
+    justify-content: center;
+  }
+
+  .workshop__row {
+    flex-wrap: nowrap;
+    justify-content: space-between;
+  }
+
+  .workshop__hide {
+    flex-wrap: nowrap;
+  }
+
+  .workshop__cells-word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .workshop__check .advice,
+  .workshop__check > .darwin__hint {
+    display: none;
+  }
+
+  .brain-panel {
+    min-height: 9rem;
+  }
+
+  .brain-panel > .brain {
+    order: -1;
+  }
+
+  .shelf__head {
+    flex-wrap: nowrap;
+  }
+
+  .shelf__target {
+    flex-basis: 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .shelf__tile {
+    min-height: 60px;
+  }
+}
+
+/* Small screens: one line for the status, no "Next block goes" line unless a block is being added inside another,
+   the Try button on one line, and a smaller brain frame, so the brain list gets the room and the shelf is never cut off. */
+.workshop__size-short {
+  display: none;
+}
+
+@media (max-width: 999px) {
+  .workshop__size-long {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .workshop__size-short {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .workshop__size {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .workshop__statusrow {
+    flex-wrap: nowrap;
+  }
+
+  .workshop__actions .nb-button--go {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .shelf__head--idle {
+    display: none;
+  }
+
+  .brain-panel {
+    min-height: 5rem;
+    padding: var(--space-2);
+  }
+
+  .darwin__panel--build,
+  .workshop {
+    gap: var(--space-1);
+  }
+}
+
+@media (max-width: 519px) {
+  .workshop__btn-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* The phone's brain: a short card on the Build tab, and the full editor in its own tall drawer with the block shelf
+   docked under the list. From 1,000 px the brain and the shelf are on the page as before. */
+.brain-card {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+  padding: var(--space-3);
+  overflow-y: auto;
+  border: var(--border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface2);
+}
+
+.brain-card__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.brain-card__lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: var(--space-5);
+  color: var(--color-ink-soft);
+}
+
+.brain-card__more {
+  list-style: none;
+  margin-left: calc(-1 * var(--space-5));
+}
+
+.nb-button.brain-card__edit {
+  flex-direction: row;
+  gap: var(--space-2);
+  min-height: 52px;
+  margin-top: auto;
+}
+
+.bottom-sheet--tall.bottom-sheet--bottom.bottom-sheet--drawer {
+  height: calc(100dvh - var(--space-3));
+  max-height: none;
+}
+
+.bottom-sheet--tall .bottom-sheet__body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.brain-editor {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+}
+
+.brain-editor > .brain-panel {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.brain-editor > .shelf {
+  flex: none;
 }

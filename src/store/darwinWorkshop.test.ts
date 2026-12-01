@@ -105,7 +105,7 @@ describe('brains in storage and in games', () => {
     expect(programs[0]).toEqual({ id: 'old', name: 'Old', text: 'NOP', updatedAt: 1 });
     expect(programs[1]).toEqual({ id: 'bad', name: 'Bad', text: 'JMP 0', updatedAt: 1 });
     expect(programs[2].brain).toEqual(presetBrain('virus'));
-    expect(DARWIN_KEYS.programs).toBe('chompchomp.darwin.programs');
+    expect(DARWIN_KEYS.programs).toBe('bumbergeist.darwin.programs');
   });
 
   it('compiles a brain for the game\'s own limits', () => {
@@ -150,7 +150,7 @@ describe('progress', () => {
     expect(parseProgress('{oops')).toEqual(EMPTY_PROGRESS);
     expect(parseProgress(JSON.stringify({ version: 2, stars: { a: 3 } }))).toEqual(EMPTY_PROGRESS);
     expect(parseProgress(JSON.stringify({ version: 1, stars: { a: 3, b: 7, c: '2' }, lastTab: 'nope', coachDone: 'yes' }))).toEqual({ ...EMPTY_PROGRESS, stars: { a: 3 } });
-    expect(DARWIN_KEYS.progress).toBe('chompchomp.darwin.progress');
+    expect(DARWIN_KEYS.progress).toBe('bumbergeist.darwin.progress');
   });
 });
 

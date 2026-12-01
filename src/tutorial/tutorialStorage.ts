@@ -5,12 +5,12 @@ import type { LessonId } from './tutorialBelts';
 
 /**
  * What the tutorial remembers (requirements 1.4, 1.5 and 11.7, decisions D68 and D69): for each lesson, whether it was
- * finished or skipped. Saved as one JSON value under `chompchomp.tutorial`: `{ "version": 1, "lessons": { "spot-and-bonk": "done" } }`.
- * Reading never throws; unknown lessons and bad values are dropped one by one. The key starts with `chompchomp.`, so
+ * finished or skipped. Saved as one JSON value under `bumbergeist.tutorial`: `{ "version": 1, "lessons": { "spot-and-bonk": "done" } }`.
+ * Reading never throws; unknown lessons and bad values are dropped one by one. The key starts with `bumbergeist.`, so
  * Reset saved data clears it. Pure: the browser storage is injected.
  */
 
-export const TUTORIAL_STORAGE_KEY = 'chompchomp.tutorial';
+export const TUTORIAL_STORAGE_KEY = 'bumbergeist.tutorial';
 export const TUTORIAL_VERSION = 1;
 
 export type LessonStatus = 'done' | 'skipped';
