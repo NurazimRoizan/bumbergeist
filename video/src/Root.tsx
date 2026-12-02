@@ -1,5 +1,6 @@
 import { Composition } from 'remotion';
 import { Demo } from './Demo';
+import { BonusScene } from './scenes/BonusScene';
 import { EndScene } from './scenes/EndScene';
 import { FamousScene } from './scenes/FamousScene';
 import { HookScene } from './scenes/HookScene';
@@ -19,6 +20,7 @@ export const RemotionRoot: React.FC = () => (
     <Composition id="ModernScene" component={ModernScene} durationInFrames={SCENES.modern} fps={FPS} width={WIDTH} height={HEIGHT} />
     <Composition id="FamousScene" component={FamousScene} durationInFrames={SCENES.famous} fps={FPS} width={WIDTH} height={HEIGHT} />
     <Composition id="KiroScene" component={KiroScene} durationInFrames={SCENES.kiro} fps={FPS} width={WIDTH} height={HEIGHT} />
+    <Composition id="BonusScene" component={BonusScene} durationInFrames={SCENES.bonus} fps={FPS} width={WIDTH} height={HEIGHT} />
     <Composition id="EndScene" component={EndScene} durationInFrames={SCENES.end} fps={FPS} width={WIDTH} height={HEIGHT} />
     <Composition id="IntroScene" component={IntroScene} durationInFrames={SCENES.intro} fps={FPS} width={WIDTH} height={HEIGHT} />
   </>

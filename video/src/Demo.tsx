@@ -7,10 +7,10 @@ import { IdeaScene } from './scenes/IdeaScene';
 import { ModernScene } from './scenes/ModernScene';
 import { KiroScene } from './scenes/KiroScene';
 import { MatchScene } from './scenes/MatchScene';
-import { Placeholder } from './scenes/Placeholder';
+import { BonusScene } from './scenes/BonusScene';
 import { SCENES } from './timeline';
 
-/** The whole video. Only the live match is built so far; the other slots hold their length and title. */
+/** The whole video. All scenes are built. */
 export const Demo: React.FC = () => (
   <AbsoluteFill>
     <Series>
@@ -33,7 +33,7 @@ export const Demo: React.FC = () => (
         <ModernScene />
       </Series.Sequence>
       <Series.Sequence durationInFrames={SCENES.bonus}>
-        <Placeholder title="Bonus: campaign" line="Screen recording goes here." />
+        <BonusScene />
       </Series.Sequence>
       <Series.Sequence durationInFrames={SCENES.kiro}>
         <KiroScene />
