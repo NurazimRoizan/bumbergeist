@@ -6,6 +6,7 @@ import { IntroScene } from './scenes/IntroScene';
 import { IdeaScene } from './scenes/IdeaScene';
 import { ModernScene } from './scenes/ModernScene';
 import { KiroScene } from './scenes/KiroScene';
+import { Music } from './Music';
 import { MatchScene } from './scenes/MatchScene';
 import { BonusScene } from './scenes/BonusScene';
 import { SCENES } from './timeline';
@@ -13,6 +14,7 @@ import { SCENES } from './timeline';
 /** The whole video. All scenes are built. */
 export const Demo: React.FC = () => (
   <AbsoluteFill>
+    <Music />
     <Series>
       <Series.Sequence durationInFrames={SCENES.intro}>
         <IntroScene />
