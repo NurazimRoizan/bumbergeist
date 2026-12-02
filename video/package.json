@@ -9,6 +9,7 @@
     "gen:kiro": "tsx scripts/generate-kiro.ts",
     "studio": "remotion studio src/index.ts",
     "render": "remotion render src/index.ts Demo out/demo.mp4",
+    "sfx": "node scripts/render-sfx.mjs",
     "still": "remotion still src/index.ts Demo out/still.png",
     "typecheck": "tsc --noEmit"
   },

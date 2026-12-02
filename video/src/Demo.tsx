@@ -7,6 +7,7 @@ import { IdeaScene } from './scenes/IdeaScene';
 import { ModernScene } from './scenes/ModernScene';
 import { KiroScene } from './scenes/KiroScene';
 import { Music } from './Music';
+import { Sfx } from './Sfx';
 import { MatchScene } from './scenes/MatchScene';
 import { BonusScene } from './scenes/BonusScene';
 import { SCENES } from './timeline';
@@ -15,6 +16,7 @@ import { SCENES } from './timeline';
 export const Demo: React.FC = () => (
   <AbsoluteFill>
     <Music />
+    <Sfx />
     <Series>
       <Series.Sequence durationInFrames={SCENES.intro}>
         <IntroScene />
