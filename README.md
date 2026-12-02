@@ -66,6 +66,19 @@ The decision log at the top of [`theme-foundation/requirements.md`](.kiro/specs/
 
 TypeScript (strict), React, Three.js with React Three Fiber, Zustand, anime.js, Vite and Vitest.
 
+## Run it locally
+
+You need [Node.js](https://nodejs.org) (built and tested on version 24).
+
+```bash
+git clone https://github.com/NurazimRoizan/bumbergeist.git
+cd bumbergeist
+npm install
+npm run dev
+```
+
+Then open the address Vite prints, usually http://localhost:5173. To run the tests, use `npm test`. To make a production build, use `npm run build`.
+
 ## About the 1961 rules
 
 Our rules follow the 1971 letter that describes the game. A transcript and notes are in [`docs/references`](docs/references). The famous programs in the game are our reconstructions from that description, not the original code, and the original paper does not say whether the arena wrapped around, so the game does not claim it did.
