@@ -8,7 +8,7 @@ const CROSSFADE = 60; // 2 s overlap where the second pass fades in
 const FADE_IN = 30; // 1 s at the very start
 const FADE_OUT = 75; // 2.5 s at the very end, under the end card
 /** Overall level, 0 to 1. The video has no other audio, so this is the only level to tune. */
-const LEVEL = 0.6;
+const LEVEL = 0.25;
 
 const SECOND_START = TRACK_FRAMES - CROSSFADE;
 
