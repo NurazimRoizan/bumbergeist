@@ -2,6 +2,7 @@ import { Composition } from 'remotion';
 import { Demo } from './Demo';
 import { BonusScene } from './scenes/BonusScene';
 import { Thumbnail } from './scenes/Thumbnail';
+import { GALLERY_H, GALLERY_W, GalleryCover, GalleryShot } from './scenes/Gallery';
 import { EndScene } from './scenes/EndScene';
 import { FamousScene } from './scenes/FamousScene';
 import { HookScene } from './scenes/HookScene';
@@ -23,6 +24,8 @@ export const RemotionRoot: React.FC = () => (
     <Composition id="KiroScene" component={KiroScene} durationInFrames={SCENES.kiro} fps={FPS} width={WIDTH} height={HEIGHT} />
     <Composition id="BonusScene" component={BonusScene} durationInFrames={SCENES.bonus} fps={FPS} width={WIDTH} height={HEIGHT} />
     <Composition id="Thumbnail" component={Thumbnail} durationInFrames={1} fps={FPS} width={1280} height={720} />
+    <Composition id="GalleryCover" component={GalleryCover} durationInFrames={1} fps={FPS} width={GALLERY_W} height={GALLERY_H} />
+    <Composition id="GalleryShot" component={GalleryShot} durationInFrames={1} fps={FPS} width={GALLERY_W} height={GALLERY_H} defaultProps={{ src: 'gallery/match.png', caption: '', ratio: 16 / 9 }} />
     <Composition id="EndScene" component={EndScene} durationInFrames={SCENES.end} fps={FPS} width={WIDTH} height={HEIGHT} />
     <Composition id="IntroScene" component={IntroScene} durationInFrames={SCENES.intro} fps={FPS} width={WIDTH} height={HEIGHT} />
   </>
