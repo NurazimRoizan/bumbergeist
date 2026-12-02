@@ -6,6 +6,8 @@ Write a small program, drop it into shared memory, and watch it fight a rival un
 
 **Play it:** https://bumbergeist.jimiroi.com
 
+**Watch the demo:** https://youtu.be/R7XU67d3wPA
+
 Built with [Kiro](https://kiro.dev) for the Kiroween hackathon (Resurrection category).
 
 ![A live match between two programs](docs/images/live-match.png)
