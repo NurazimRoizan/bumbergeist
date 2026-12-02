@@ -60,3 +60,19 @@ export const GalleryShot: React.FC<GalleryShotProps> = ({ src, caption, ratio })
     </AbsoluteFill>
   );
 };
+
+/** The dev.to cover: wide (about 2.4:1) so the site does not crop it. 2000x840. */
+export const DevCover: React.FC = () => (
+  <AbsoluteFill style={{ background: C.canvas, fontFamily: FONT, color: C.ink, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 20 }}>
+      <div style={{ fontSize: 96, fontWeight: 700, color: C.peek, textShadow: `0 5px 0 ${C.lock}` }}>1961</div>
+      <div style={{ fontSize: 210, fontWeight: 700, lineHeight: 1 }}>{GAME_NAME}</div>
+      <div style={{ fontSize: 70, fontWeight: 600, color: C.go }}>A game where your program plays.</div>
+      <div style={{ display: 'flex', gap: GAP, marginTop: 30 }}>
+        {Array.from({ length: CELLS }, (_, i) => (
+          <div key={i} style={{ width: 40, height: 40, borderRadius: 10, background: owner(i) }} />
+        ))}
+      </div>
+    </div>
+  </AbsoluteFill>
+);
