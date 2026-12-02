@@ -13,7 +13,8 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const STATE_FILE = '.kiro/.verify-state.json';
+// Kept inside .git so it is never committed and .gitignore needs no entry under .kiro.
+const STATE_FILE = '.git/kiro-verify-state.json';
 const MAX_FAILED_TURNS = 3;
 const FORBIDDEN = /from\s+['"](react|react-dom|three|@react-three\/[^'"]+|zustand|animejs)(\/[^'"]*)?['"]|require\(\s*['"](react|three|zustand|animejs)['"]\s*\)/;
 
@@ -43,7 +44,13 @@ const readState = () => {
     return { signature: '', ok: false, failedTurns: 0 };
   }
 };
-const writeState = (state) => writeFileSync(STATE_FILE, JSON.stringify(state));
+const writeState = (state) => {
+  try {
+    writeFileSync(STATE_FILE, JSON.stringify(state));
+  } catch {
+    // No .git folder (a zip download, say): skip the cache, the checks still run every time.
+  }
+};
 
 const run = (command, args) => spawnSync(command, args, { encoding: 'utf8', shell: process.platform === 'win32', maxBuffer: 20 * 1024 * 1024 });
 const tail = (text, lines = 25) => text.trim().split('\n').slice(-lines).join('\n');

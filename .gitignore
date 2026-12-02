@@ -23,5 +23,3 @@ dist-ssr
 *.sln
 *.sw?
 
-# Kiro hook state
-.kiro/.verify-state.json
